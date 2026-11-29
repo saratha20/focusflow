@@ -10,6 +10,7 @@ import {
   groupPoolTasks,
   poolCount,
   restoreTask,
+  sameTaskEdits,
   scheduleTask,
   setSubTaskDone,
   toTaskEdits,
@@ -397,5 +398,28 @@ describe('completing and restoring', () => {
     const oneDone = setSubTaskDone(task, task.subTasks[0]!.id, true, 1);
     expect(allSubTasksDone(oneDone)).toBe(false);
     expect(allSubTasksDone(setSubTaskDone(oneDone, task.subTasks[1]!.id, true, 2))).toBe(true);
+  });
+});
+
+describe('sameTaskEdits (spotting unsaved changes)', () => {
+  const task = make({ subTasks: [{ title: 'A', plannedDate: null, deadline: null }] });
+  const start = toTaskEdits(task);
+
+  it('is true when nothing changed', () => {
+    expect(sameTaskEdits(toTaskEdits(task), start)).toBe(true);
+  });
+
+  it('notices a changed name, notes, colour or date', () => {
+    expect(sameTaskEdits({ ...start, title: 'New' }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, notes: 'x' }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, color: CARD_PALETTE[2]! }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, deadline: '2026-12-05' }, start)).toBe(false);
+  });
+
+  it('notices sub-tasks that were added, renamed or moved', () => {
+    const extra = { title: 'B', plannedDate: null, deadline: null };
+    expect(sameTaskEdits({ ...start, subTasks: [...start.subTasks, extra] }, start)).toBe(false);
+    const renamed = [{ ...start.subTasks[0]!, title: 'A2' }];
+    expect(sameTaskEdits({ ...start, subTasks: renamed }, start)).toBe(false);
   });
 });

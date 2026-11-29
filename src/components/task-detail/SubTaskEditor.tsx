@@ -19,7 +19,7 @@ interface Props {
   onTick: (subTaskId: string, done: boolean) => void;
   /** Start the focus timer on one saved sub-task. */
   onStart: (subTaskId: string) => void;
-  /** The sub-task the timer is running on right now (its ▶ button is hidden). */
+  /** The sub-task the timer is running on right now (shows "Running" instead of ▶). */
   runningSubTaskId: string | null;
 }
 
@@ -80,20 +80,19 @@ export function SubTaskEditor(props: Props) {
                 onChange={(e) => change(i, { title: e.target.value })}
               />
               <div className={styles.tools}>
-                {sub.id && !sub.done && (
+                {sub.id && !sub.done && sub.id === runningSubTaskId && (
+                  // Same green "Running" label as on the cards.
+                  <span className={styles.runningTag}>Running</span>
+                )}
+                {sub.id && !sub.done && sub.id !== runningSubTaskId && (
                   <button
                     type="button"
                     className={`${styles.tool} ${styles.startTool}`}
-                    aria-label={
-                      sub.id === runningSubTaskId
-                        ? `Timer running on sub-task ${n}`
-                        : `Start timer on sub-task ${n}`
-                    }
-                    title={sub.id === runningSubTaskId ? 'Timer running' : 'Start timer'}
-                    disabled={sub.id === runningSubTaskId}
+                    aria-label={`Start timer on sub-task ${n}`}
+                    title="Start timer"
                     onClick={() => onStart(sub.id!)}
                   >
-                    {sub.id === runningSubTaskId ? '⏱' : '▶'}
+                    ▶
                   </button>
                 )}
                 <button

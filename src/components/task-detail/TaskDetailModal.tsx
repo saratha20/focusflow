@@ -1,7 +1,8 @@
 // "Task details" popup, opened by clicking a card on the Today board or a task in the Task Pool.
-// Change name, category, dates, colour, notes and sub-tasks; tick sub-tasks; delete the task.
+// Change name, category, dates, colour, notes and sub-tasks; tick sub-tasks; delete the task;
+// start the timer on a sub-task (this closes the popup so the timer bar can be seen).
 import { useRef, useState, type FormEvent } from 'react';
-import { deleteConfirmMessage, MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '../../logic/tasks';
+import { deleteConfirmMessage } from '../../logic/tasks';
 import { useAppData } from '../../state/useAppData';
 import { useTasks } from '../../state/useTasks';
 import { useTimerFlow } from '../../state/useTimerFlow';
@@ -14,9 +15,13 @@ import { AllSubTasksDoneDialog } from '../celebrations/AllSubTasksDoneDialog';
 import form from '../common/Form.module.css';
 import { ColorPicker } from './ColorPicker';
 import { ConfirmDelete } from './ConfirmDelete';
+import { NameField } from './NameField';
+import { NotesField } from './NotesField';
+import { SaveBeforeStartDialog } from './SaveBeforeStartDialog';
 import { SubTasksField } from './SubTasksField';
 import { TaskDateFields } from './TaskDateFields';
 import styles from './TaskDetailModal.module.css';
+import { useSubTaskStart } from './useSubTaskStart';
 import { useSubTaskTicks } from './useSubTaskTicks';
 import { useTaskForm } from './useTaskForm';
 
@@ -30,7 +35,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
   const { today } = useAppData();
   const { completeWithCelebration } = useTimerFlow();
   const { tick, askComplete, closeAskComplete } = useSubTaskTicks(task);
-  const { values, set, edits, problem, trySave } = useTaskForm(task);
+  const { values, set, edits, isDirty, problem, trySave } = useTaskForm(task);
   const { title, category, priority, plannedDate, deadline, color, notes, subTasks } = values;
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,15 +44,22 @@ export function TaskDetailModal({ task, onClose }: Props) {
 
   const message = problem ?? saveError;
 
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!trySave()) return;
+  /** Saves the popup's changes. Returns false (and shows why) if something is wrong. */
+  async function saveEdits(): Promise<boolean> {
+    if (!trySave()) return false;
     setBusy(true);
     const failed = await updateTask(task.id, edits);
     setBusy(false);
-    if (failed) setSaveError(failed);
-    else onClose();
+    setSaveError(failed);
+    return !failed;
   }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (await saveEdits()) onClose();
+  }
+
+  const subTaskStart = useSubTaskStart({ taskId: task.id, isDirty, saveEdits, onClose });
 
   async function confirmDelete() {
     setBusy(true);
@@ -59,6 +71,17 @@ export function TaskDetailModal({ task, onClose }: Props) {
     setConfirmingDelete(false);
     // Put the cursor back on "Delete task" once the form is showing again.
     requestAnimationFrame(() => deleteButtonRef.current?.focus());
+  }
+
+  if (subTaskStart.asking) {
+    return (
+      <SaveBeforeStartDialog
+        busy={busy}
+        onSave={() => void subTaskStart.save()}
+        onDiscard={subTaskStart.discard}
+        onCancel={subTaskStart.cancel}
+      />
+    );
   }
 
   if (askComplete) {
@@ -91,19 +114,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
     <Modal title="Task details" onClose={onClose}>
       <form className={styles.form} onSubmit={save} noValidate>
         <div className={styles.colorBar} style={{ background: color.label }} aria-hidden="true" />
-        <div className={form.field}>
-          <label htmlFor="edit-title" className={form.label}>
-            Name
-          </label>
-          <input
-            id="edit-title"
-            className={form.input}
-            value={title}
-            maxLength={MAX_TITLE_LENGTH}
-            onChange={(e) => set.setTitle(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
+        <NameField value={title} onChange={set.setTitle} />
         <CategoryToggle value={category} onChange={set.setCategory} />
         <PriorityPicker value={priority} onChange={set.setPriority} />
         <TaskDateFields
@@ -120,22 +131,10 @@ export function TaskDetailModal({ task, onClose }: Props) {
           parentDeadline={deadline || null}
           onChange={set.setSubTasks}
           onTick={(id, done) => void tick(id, done)}
+          onStart={subTaskStart.start}
         />
         <ColorPicker value={color} onChange={set.setColor} />
-        <div className={form.field}>
-          <label htmlFor="edit-notes" className={form.label}>
-            Notes <span className={form.optional}>(optional)</span>
-          </label>
-          <textarea
-            id="edit-notes"
-            className={`${form.input} ${styles.notes}`}
-            value={notes}
-            maxLength={MAX_NOTES_LENGTH}
-            rows={3}
-            onChange={(e) => set.setNotes(e.target.value)}
-            placeholder="Links, ideas, who to ask…"
-          />
-        </div>
+        <NotesField value={notes} onChange={set.setNotes} />
 
         {message && (
           <p className={form.error} role="alert">

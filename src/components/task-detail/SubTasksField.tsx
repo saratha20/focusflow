@@ -1,6 +1,5 @@
-// The "Sub-tasks" part of the Task details popup, connected to the focus timer.
+// The "Sub-tasks" part of the Task details popup. Knows which sub-task the timer is running on.
 import { useAppData } from '../../state/useAppData';
-import { useTimerFlow } from '../../state/useTimerFlow';
 import type { Id, LocalDate } from '../../types';
 import form from '../common/Form.module.css';
 import { SubTaskEditor, type EditableSubTask } from './SubTaskEditor';
@@ -11,11 +10,13 @@ interface Props {
   parentDeadline: LocalDate | null;
   onChange: (subTasks: EditableSubTask[]) => void;
   onTick: (subTaskId: Id, done: boolean) => void;
+  /** ▶ clicked on a saved sub-task. */
+  onStart: (subTaskId: Id) => void;
 }
 
-export function SubTasksField({ taskId, subTasks, parentDeadline, onChange, onTick }: Props) {
+export function SubTasksField(props: Props) {
+  const { taskId, subTasks, parentDeadline, onChange, onTick, onStart } = props;
   const { activeTimer } = useAppData();
-  const { requestStart } = useTimerFlow();
   const doneCount = subTasks.filter((s) => s.done).length;
   const running = activeTimer?.taskId === taskId && activeTimer.status === 'running';
 
@@ -34,7 +35,7 @@ export function SubTasksField({ taskId, subTasks, parentDeadline, onChange, onTi
         parentDeadline={parentDeadline}
         onChange={onChange}
         onTick={onTick}
-        onStart={(id) => requestStart(taskId, id)}
+        onStart={onStart}
         runningSubTaskId={running ? activeTimer.subTaskId : null}
       />
     </div>

@@ -324,3 +324,20 @@ export function restoreTask(task: Task, today: LocalDate): Task {
     rolloverCount: task.plannedDate === today ? task.rolloverCount : 0,
   };
 }
+
+/** True when two sets of popup values are the same (used to spot unsaved changes). */
+export function sameTaskEdits(a: TaskEdits, b: TaskEdits): boolean {
+  const simple = ['title', 'plannedDate', 'deadline', 'category', 'priority', 'notes'] as const;
+  if (simple.some((field) => a[field] !== b[field])) return false;
+  if (a.color.bg !== b.color.bg || a.color.label !== b.color.label) return false;
+  if (a.subTasks.length !== b.subTasks.length) return false;
+  return a.subTasks.every((sub, i) => {
+    const other = b.subTasks[i]!;
+    return (
+      sub.id === other.id &&
+      sub.title === other.title &&
+      sub.plannedDate === other.plannedDate &&
+      sub.deadline === other.deadline
+    );
+  });
+}

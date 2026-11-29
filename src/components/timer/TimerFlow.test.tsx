@@ -170,7 +170,8 @@ describe('timer on a sub-task', () => {
     ]);
     await user.click(screen.getByRole('button', { name: 'Report' })); // open Task details
     await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    // Starting closes Task details, so the timer bar can be seen.
+    expect(screen.queryByRole('dialog', { name: 'Task details' })).not.toBeInTheDocument();
     expect(timerBar()).toHaveTextContent('Report ›, sub-task: Collect data');
 
     vi.setSystemTime(at(9, 25));
@@ -199,6 +200,92 @@ describe('timer on a sub-task', () => {
     const party = await screen.findByRole('dialog', { name: 'Task complete!' });
     expect(party).toHaveTextContent("You completed 'Report'!"); // never timed: no time shown
     expect((await getTasks())[0]).toMatchObject({ status: 'completed' });
+  });
+});
+
+describe('starting a sub-task timer from Task details', () => {
+  const twoSubs = () => [
+    task('Report', { subTasks: [sub('Collect data'), { ...sub('Charts'), order: 1 }] }),
+  ];
+  const details = () => screen.getByRole('dialog', { name: 'Task details' });
+
+  it('shows a green "Running" label on the running sub-task when reopened', async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+
+    await user.click(screen.getByRole('button', { name: 'Report' })); // reopen
+    const rows = within(details()).getAllByRole('group', { name: /^Sub-task/ });
+    expect(within(rows[0]!).getByText('Running')).toBeInTheDocument();
+    expect(within(rows[0]!).queryByRole('button', { name: /Start timer/ })).not.toBeInTheDocument();
+    expect(
+      within(rows[1]!).getByRole('button', { name: 'Start timer on sub-task 2' }),
+    ).toBeVisible();
+  });
+
+  it("another sub-task's ▶ switches the timer like a card does, keeping the time spent", async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+    vi.setSystemTime(at(9, 20));
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 2' }));
+    const ask = screen.getByRole('dialog', { name: 'Switch tasks?' });
+    expect(screen.queryByRole('dialog', { name: 'Task details' })).not.toBeInTheDocument();
+    await user.click(within(ask).getByRole('button', { name: 'Stop and start this one' }));
+
+    expect(await getActiveTimer()).toMatchObject({ taskId: 'Report', subTaskId: 'Charts' });
+    const [saved] = await getSessions();
+    expect(saved).toMatchObject({ subTaskId: 'Collect data', end: at(9, 20).getTime() });
+    expect(timerBar()).toHaveTextContent('Report ›, sub-task: Charts');
+  });
+
+  it('with unsaved changes asks first: Cancel keeps the window and the changes', async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.type(screen.getByLabelText('Notes (optional)'), 'Ask Sam');
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+
+    const ask = screen.getByRole('dialog', { name: 'Save changes before starting the timer?' });
+    await user.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText('Notes (optional)')).toHaveValue('Ask Sam');
+    expect(await getActiveTimer()).toBeNull();
+  });
+
+  it('Save: saves the changes, closes the window and starts the timer', async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.type(screen.getByLabelText('Notes (optional)'), 'Ask Sam');
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Task details' })).not.toBeInTheDocument();
+    expect((await getTasks())[0]).toMatchObject({ notes: 'Ask Sam' });
+    expect(await getActiveTimer()).toMatchObject({ subTaskId: 'Collect data' });
+  });
+
+  it('Discard: drops the changes, closes the window and starts the timer', async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.type(screen.getByLabelText('Notes (optional)'), 'Ask Sam');
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Task details' })).not.toBeInTheDocument();
+    expect((await getTasks())[0]).toMatchObject({ notes: '' });
+    expect(await getActiveTimer()).toMatchObject({ subTaskId: 'Collect data' });
+  });
+
+  it('Save with a problem (e.g. empty name) goes back to the window and shows it', async () => {
+    const { user } = await openApp(twoSubs());
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.clear(screen.getByLabelText('Name'));
+    await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(within(details()).getByRole('alert')).toHaveTextContent('The task needs a name.');
+    expect(await getActiveTimer()).toBeNull();
   });
 });
 

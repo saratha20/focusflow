@@ -627,6 +627,10 @@ is now the rule we build.
     ("Stop current task and start this one?") saves the time but doesn't ask about completion.
 32. A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
     and a "Running" tag. Sub-tasks get a ▶ button in Task details to time just that sub-task.
+    Pressing ▶ closes Task details (so the timer bar can be seen) and starts the timer exactly like
+    Start on a card (so "Switch tasks?" is asked if another timer is running). With unsaved changes
+    it first asks "Save changes before starting the timer?" (Save / Discard / Cancel). The running
+    sub-task's row shows the same green "Running" label as the cards.
 33. Ticking the last sub-task (in Task details, or by answering "Yes" after timing it) asks
     "All sub-tasks done — mark '…' as complete?". A task that was never timed celebrates without a time.
 34. Sub-task celebrations are a small message at the bottom ("✓ 'Collect data' done in 25 min!")
