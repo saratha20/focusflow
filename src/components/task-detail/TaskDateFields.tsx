@@ -1,7 +1,7 @@
 import { formatShortDate } from '../../logic/dates';
 import type { LocalDate } from '../../types';
 import form from '../common/Form.module.css';
-import styles from './EditTaskModal.module.css';
+import styles from './TaskDetailModal.module.css';
 
 interface Props {
   plannedDate: string; // "" = no date

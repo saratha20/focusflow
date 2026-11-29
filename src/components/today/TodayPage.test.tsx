@@ -1,0 +1,176 @@
+// The Today board, tested through the real app with "today" fixed to Sunday 29 Nov 2026.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../App';
+import { AppDataProvider } from '../../state/AppDataContext';
+import { CARD_PALETTE } from '../../logic/colors';
+import { getSettings, getTasks, saveTasks } from '../../storage';
+import type { SubTask, Task } from '../../types';
+
+const sub = (id: string, overrides: Partial<SubTask> = {}): SubTask => ({
+  id,
+  title: id,
+  plannedDate: null,
+  deadline: null,
+  done: false,
+  completedAt: null,
+  order: 0,
+  ...overrides,
+});
+
+const task = (title: string, overrides: Partial<Task> = {}): Task => ({
+  id: title,
+  title,
+  notes: '',
+  category: 'official',
+  plannedDate: '2026-11-29',
+  deadline: null,
+  color: CARD_PALETTE[3]!,
+  order: 0,
+  subTasks: [],
+  status: 'active',
+  createdAt: 1,
+  completedAt: null,
+  rolloverCount: 0,
+  ...overrides,
+  // A task is first planned for the day it's planned for, unless the test says otherwise.
+  originalPlannedDate: overrides.originalPlannedDate ?? overrides.plannedDate ?? '2026-11-29',
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 29, 9, 0));
+  localStorage.setItem('focusflow:user', JSON.stringify({ name: 'Priya', onboardedAt: 1 }));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function openApp(tasks: Task[]) {
+  await saveTasks(tasks);
+  const user = userEvent.setup();
+  render(
+    <AppDataProvider>
+      <App />
+    </AppDataProvider>,
+  );
+  await screen.findByText('Sunday, 29 November');
+  return user;
+}
+
+const column = (name: 'Personal' | 'Official') =>
+  screen.getByRole('region', { name: `${name} tasks` });
+
+describe('Today board', () => {
+  it("shows today's tasks in two columns with counts, and hides other days", async () => {
+    await openApp([
+      task('Prepare Q4 client report', { deadline: '2026-11-30' }),
+      task('Update project timeline', { order: 1 }),
+      task('Gym: leg day', { category: 'personal' }),
+      task('Next week thing', { plannedDate: '2026-12-05' }),
+      task('Done already', { status: 'completed' }),
+    ]);
+    expect(within(column('Official')).getByText('2 tasks')).toBeInTheDocument();
+    expect(within(column('Personal')).getByText('1 task')).toBeInTheDocument();
+    expect(within(column('Official')).getByText('Due 30 Nov')).toBeInTheDocument();
+    expect(screen.queryByText('Next week thing')).not.toBeInTheDocument();
+    expect(screen.queryByText('Done already')).not.toBeInTheDocument();
+  });
+
+  it('switches focus mode, and remembers it', async () => {
+    const user = await openApp([task('Report'), task('Gym', { category: 'personal' })]);
+    expect(within(column('Official')).getByText('IN FOCUS')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Official mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Personal mode' }));
+    expect(within(column('Personal')).getByText('IN FOCUS')).toBeInTheDocument();
+    expect(within(column('Official')).queryByText('IN FOCUS')).not.toBeInTheDocument();
+    expect((await getSettings()).focusMode).toBe('personal');
+  });
+
+  it('shows sub-task progress on the card', async () => {
+    await openApp([task('Report', { subTasks: [sub('a', { done: true }), sub('b'), sub('c')] })]);
+    expect(screen.getByText('1 / 3 sub-tasks')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: '1 of 3 sub-tasks done' })).toBeInTheDocument();
+  });
+
+  it('shows a card on the day one of its sub-tasks is planned', async () => {
+    await openApp([
+      task('Prepare client report', {
+        plannedDate: '2026-12-02',
+        subTasks: [sub('Collect sales data', { plannedDate: '2026-11-29' })],
+      }),
+    ]);
+    expect(screen.getByText('📌 Today: Collect sales data')).toBeInTheDocument();
+  });
+});
+
+describe('rollover', () => {
+  it('moves unfinished tasks from earlier days to today, with badges', async () => {
+    await openApp([
+      task('Pay electricity bill', { category: 'personal', plannedDate: '2026-11-28' }),
+      task('Write review notes', { plannedDate: '2026-11-27', deadline: '2026-12-02' }),
+      task('Reply to invoice emails', { plannedDate: '2026-11-28', deadline: '2026-11-28' }),
+    ]);
+    expect(within(column('Personal')).getByText('From yesterday')).toBeInTheDocument();
+    expect(within(column('Official')).getByText('Rolled over 2×')).toBeInTheDocument();
+    const invoice = screen.getByText('Reply to invoice emails').closest('article')!;
+    expect(within(invoice).getByText('Overdue')).toBeInTheDocument();
+
+    const saved = await getTasks();
+    const review = saved.find((t) => t.id === 'Write review notes')!;
+    expect(review).toMatchObject({
+      plannedDate: '2026-11-29',
+      originalPlannedDate: '2026-11-27',
+      rolloverCount: 2,
+    });
+  });
+
+  it('happens by itself when a new day starts while the app is open', async () => {
+    vi.setSystemTime(new Date(2026, 10, 29, 23, 59));
+    await openApp([task('Late-night task')]);
+    expect(screen.queryByText('From yesterday')).not.toBeInTheDocument();
+
+    vi.setSystemTime(new Date(2026, 10, 30, 7, 0));
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange')); // e.g. the laptop wakes up
+    });
+    expect(await screen.findByText('Monday, 30 November')).toBeInTheDocument();
+    expect(screen.getByText('From yesterday')).toBeInTheDocument();
+  });
+});
+
+describe('task details from the board', () => {
+  it('opens on click; ticking a sub-task saves straight away', async () => {
+    const user = await openApp([task('Report', { subTasks: [sub('a'), sub('b')] })]);
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Sub-task 1 done' }));
+    expect((await getTasks())[0]!.subTasks[0]!.done).toBe(true); // saved without "Save changes"
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // back on the board
+    expect(screen.getByText('1 / 2 sub-tasks')).toBeInTheDocument();
+  });
+
+  it('changes the card colour and notes', async () => {
+    const user = await openApp([task('Report')]);
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Violet' }));
+    await user.type(within(dialog).getByLabelText(/Notes/), 'Ask Sam for the figures');
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    const [saved] = await getTasks();
+    expect(saved!.color).toEqual(CARD_PALETTE[4]);
+    expect(saved!.notes).toBe('Ask Sam for the figures');
+    const card = screen.getByText('Report').closest('article')!;
+    expect(card).toHaveStyle({ background: CARD_PALETTE[4]!.bg });
+  });
+});

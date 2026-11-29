@@ -43,12 +43,12 @@ async function openEditPopup() {
     </AppDataProvider>,
   );
   await user.click(await screen.findByRole('button', { name: 'Task Pool, 1 task' }));
-  await user.click(screen.getByRole('button', { name: 'Edit Prepare client report' }));
-  const dialog = screen.getByRole('dialog', { name: 'Edit task' });
+  await user.click(screen.getByRole('button', { name: 'Open Prepare client report' }));
+  const dialog = screen.getByRole('dialog', { name: 'Task details' });
   return { user, dialog };
 }
 
-describe('Edit task popup', () => {
+describe('Task details popup', () => {
   it('opens when a task in the Task Pool is clicked, filled in with the task', async () => {
     const { dialog } = await openEditPopup();
     expect(within(dialog).getByLabelText('Name')).toHaveValue('Prepare client report');
@@ -75,7 +75,7 @@ describe('Edit task popup', () => {
 
     // Back in the Task Pool, showing the new values
     expect(await screen.findByText('Prepare family budget')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Task details' })).not.toBeInTheDocument();
 
     const [saved] = await getTasks();
     expect(saved).toMatchObject({
@@ -146,8 +146,10 @@ describe('Edit task popup', () => {
       </AppDataProvider>,
     );
     await user.click(await screen.findByRole('button', { name: 'Task Pool, 1 task' }));
-    await user.click(screen.getByText('Due 2 Dec'));
-    expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Task Pool' })).getByText('Due 2 Dec'),
+    );
+    expect(screen.getByRole('dialog', { name: 'Task details' })).toBeInTheDocument();
   });
 });
 

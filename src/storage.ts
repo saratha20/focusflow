@@ -7,14 +7,18 @@
 // So far: settings, user, tasks, classifier memory. Habits, sessions etc. come in later sprints.
 import type { ClassifierMemory, Id, Settings, Task, User } from './types';
 
-const PREFIX = 'focusflow:';
-const KEYS = {
-  schemaVersion: `${PREFIX}schemaVersion`,
-  settings: `${PREFIX}settings`,
-  user: `${PREFIX}user`,
-  tasks: `${PREFIX}tasks`,
-  classifier: `${PREFIX}classifier`,
-} as const;
+import { isPretendDateActive } from './logic/dates';
+
+type KeyName = 'schemaVersion' | 'settings' | 'user' | 'tasks' | 'classifier';
+
+/**
+ * The localStorage key for one kind of data.
+ * Test mode (a "?today=…" link) uses SEPARATE keys, so pretending it's another day
+ * (which makes rollover move tasks) never changes the user's real data.
+ */
+function key(name: KeyName): string {
+  return `${isPretendDateActive() ? 'focusflow-test:' : 'focusflow:'}${name}`;
+}
 
 /** Bump this when the shape of saved data changes, and add a migration below. */
 export const SCHEMA_VERSION = 1;
@@ -66,10 +70,10 @@ function writeKey(key: string, value: unknown): void {
  * upgrades older saved data to the new shape ("migrations").
  */
 export async function initStorage(): Promise<void> {
-  const saved = readKey<number | null>(KEYS.schemaVersion, null);
+  const saved = readKey<number | null>(key('schemaVersion'), null);
   if (saved === SCHEMA_VERSION) return;
   // Future example: if (saved === 1) migrateV1toV2();
-  writeKey(KEYS.schemaVersion, SCHEMA_VERSION);
+  writeKey(key('schemaVersion'), SCHEMA_VERSION);
 }
 
 // ---------------------------------------------------------------------------
@@ -78,12 +82,12 @@ export async function initStorage(): Promise<void> {
 
 /** Returns saved settings, filling in defaults for anything missing. */
 export async function getSettings(): Promise<Settings> {
-  const saved = readKey<Partial<Settings>>(KEYS.settings, {});
+  const saved = readKey<Partial<Settings>>(key('settings'), {});
   return { ...DEFAULT_SETTINGS, ...saved };
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
-  writeKey(KEYS.settings, settings);
+  writeKey(key('settings'), settings);
 }
 
 // ---------------------------------------------------------------------------
@@ -92,12 +96,12 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 /** Returns the user, or null on the very first visit (the app then shows the welcome screen). */
 export async function getUser(): Promise<User | null> {
-  const user = readKey<User | null>(KEYS.user, null);
+  const user = readKey<User | null>(key('user'), null);
   return user && typeof user.name === 'string' && user.name.trim() ? user : null;
 }
 
 export async function saveUser(user: User): Promise<void> {
-  writeKey(KEYS.user, user);
+  writeKey(key('user'), user);
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +109,7 @@ export async function saveUser(user: User): Promise<void> {
 // ---------------------------------------------------------------------------
 
 function readTasks(): Task[] {
-  const tasks = readKey<unknown>(KEYS.tasks, []);
+  const tasks = readKey<unknown>(key('tasks'), []);
   return Array.isArray(tasks) ? (tasks as Task[]) : [];
 }
 
@@ -130,12 +134,12 @@ export async function saveTask(task: Task): Promise<void> {
 export async function saveTasks(changed: Task[]): Promise<void> {
   const byId = new Map(readTasks().map((t) => [t.id, t]));
   for (const task of changed) byId.set(task.id, task);
-  writeKey(KEYS.tasks, [...byId.values()]);
+  writeKey(key('tasks'), [...byId.values()]);
 }
 
 export async function deleteTask(id: Id): Promise<void> {
   writeKey(
-    KEYS.tasks,
+    key('tasks'),
     readTasks().filter((t) => t.id !== id),
   );
 }
@@ -145,12 +149,12 @@ export async function deleteTask(id: Id): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function getClassifierMemory(): Promise<ClassifierMemory> {
-  const memory = readKey<unknown>(KEYS.classifier, {});
+  const memory = readKey<unknown>(key('classifier'), {});
   return memory && typeof memory === 'object' && !Array.isArray(memory)
     ? (memory as ClassifierMemory)
     : {};
 }
 
 export async function saveClassifierMemory(memory: ClassifierMemory): Promise<void> {
-  writeKey(KEYS.classifier, memory);
+  writeKey(key('classifier'), memory);
 }

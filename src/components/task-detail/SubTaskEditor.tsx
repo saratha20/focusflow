@@ -15,10 +15,12 @@ interface Props {
   subTasks: EditableSubTask[];
   parentDeadline: LocalDate | null;
   onChange: (subTasks: EditableSubTask[]) => void;
+  /** Ticking a saved sub-task saves it straight away (no "Save changes" needed). */
+  onTick: (subTaskId: string, done: boolean) => void;
 }
 
-/** Edit, add, remove and reorder sub-tasks (inside the edit popup). */
-export function SubTaskEditor({ subTasks, parentDeadline, onChange }: Props) {
+/** Checklist of sub-tasks: tick, edit, add, remove and reorder (inside the task popup). */
+export function SubTaskEditor({ subTasks, parentDeadline, onChange, onTick }: Props) {
   const change = (index: number, changes: Partial<EditableSubTask>) =>
     onChange(subTasks.map((s, i) => (i === index ? { ...s, ...changes } : s)));
 
@@ -48,12 +50,25 @@ export function SubTaskEditor({ subTasks, parentDeadline, onChange }: Props) {
               Sub-task {n} {sub.done && <span className={styles.done}>✓ Done</span>}
             </legend>
             <div className={styles.titleLine}>
+              {/* New rows can be ticked once the task is saved (they don't exist yet). */}
+              <input
+                type="checkbox"
+                className={styles.check}
+                checked={sub.done}
+                disabled={!sub.id}
+                title={sub.id ? undefined : 'Save first to tick this sub-task'}
+                aria-label={`Sub-task ${n} done`}
+                onChange={(e) => {
+                  change(i, { done: e.target.checked });
+                  onTick(sub.id!, e.target.checked);
+                }}
+              />
               <label htmlFor={`${id}-title`} className={styles.srOnly}>
                 Sub-task {n} name
               </label>
               <input
                 id={`${id}-title`}
-                className={form.input}
+                className={sub.done ? `${form.input} ${styles.doneTitle}` : form.input}
                 value={sub.title}
                 maxLength={MAX_TITLE_LENGTH}
                 placeholder="Sub-task name"

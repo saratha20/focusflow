@@ -1,6 +1,6 @@
 // Rules for creating and scheduling tasks. Plain functions (no React, no storage),
 // so they are easy to test. Components call these, then save the result via storage.ts.
-import type { Category, Id, LocalDate, SubTask, Task, Timestamp } from '../types';
+import type { CardColor, Category, Id, LocalDate, SubTask, Task, Timestamp } from '../types';
 import { pickColor } from './colors';
 import { daysBetween, formatShortDate } from './dates';
 
@@ -159,8 +159,12 @@ export interface TaskEdits {
   plannedDate: LocalDate | null;
   deadline: LocalDate | null;
   category: Category;
+  color: CardColor;
+  notes: string;
   subTasks: SubTaskEdit[];
 }
+
+export const MAX_NOTES_LENGTH = 2000;
 
 /** Same checks as the wizard. Returns the first problem as a friendly message, or null. */
 export function validateTaskEdits(edits: TaskEdits): string | null {
@@ -220,8 +224,12 @@ export function applyTaskEdits(task: Task, edits: TaskEdits, options: EditOption
     originalPlannedDate: task.originalPlannedDate ?? edits.plannedDate,
     deadline: edits.deadline,
     category: edits.category,
+    color: edits.color,
+    notes: edits.notes.trim(),
     order,
     subTasks,
+    // Moving the planned day by hand is a fresh plan, so the "rolled over" badge is cleared.
+    rolloverCount: edits.plannedDate === task.plannedDate ? task.rolloverCount : 0,
   };
 }
 
@@ -232,6 +240,8 @@ export function toTaskEdits(task: Task): TaskEdits {
     plannedDate: task.plannedDate,
     deadline: task.deadline,
     category: task.category,
+    color: task.color,
+    notes: task.notes,
     subTasks: [...task.subTasks]
       .sort((a, b) => a.order - b.order)
       .map(({ id, title, plannedDate, deadline }) => ({ id, title, plannedDate, deadline })),
@@ -243,4 +253,14 @@ export function deleteConfirmMessage(task: Pick<Task, 'title' | 'subTasks'>): st
   const count = task.subTasks.length;
   const subs = count === 0 ? '' : ` and its ${count} sub-task${count === 1 ? '' : 's'}`;
   return `Delete '${task.title}'${subs}? This can't be undone.`;
+}
+
+/** Ticks (or unticks) one sub-task. Saved straight away from the checklist. */
+export function setSubTaskDone(task: Task, subTaskId: Id, done: boolean, now: Timestamp): Task {
+  return {
+    ...task,
+    subTasks: task.subTasks.map((s) =>
+      s.id === subTaskId ? { ...s, done, completedAt: done ? now : null } : s,
+    ),
+  };
 }

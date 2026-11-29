@@ -8,6 +8,7 @@ import {
   groupPoolTasks,
   poolCount,
   scheduleTask,
+  setSubTaskDone,
   toTaskEdits,
   validateSubTaskDates,
   validateTaskDates,
@@ -242,5 +243,48 @@ describe('deleteConfirmMessage', () => {
     expect(deleteConfirmMessage(make({ title: 'Gym', subTasks: [] }))).toBe(
       "Delete 'Gym'? This can't be undone.",
     );
+  });
+});
+
+describe('colour, notes and rollover badge in edits', () => {
+  it('saves a new colour and trimmed notes', () => {
+    const task = make();
+    const edited = applyTaskEdits(
+      task,
+      { ...toTaskEdits(task), color: CARD_PALETTE[4]!, notes: '  Ask Sam for figures \n' },
+      { existing: [task] },
+    );
+    expect(edited.color).toEqual(CARD_PALETTE[4]);
+    expect(edited.notes).toBe('Ask Sam for figures');
+  });
+
+  it('clears the "rolled over" badge when the planned day is changed by hand', () => {
+    const rolled = { ...make(), rolloverCount: 2 };
+    const sameDay = applyTaskEdits(
+      rolled,
+      { ...toTaskEdits(rolled), title: 'x' },
+      { existing: [] },
+    );
+    expect(sameDay.rolloverCount).toBe(2);
+    const moved = applyTaskEdits(
+      rolled,
+      { ...toTaskEdits(rolled), plannedDate: '2026-12-04' },
+      { existing: [] },
+    );
+    expect(moved.rolloverCount).toBe(0);
+  });
+});
+
+describe('setSubTaskDone', () => {
+  it('ticks and unticks one sub-task, recording when', () => {
+    const task = make({ subTasks: [{ title: 'A', plannedDate: null, deadline: null }] });
+    const id = task.subTasks[0]!.id;
+    const ticked = setSubTaskDone(task, id, true, 5000);
+    expect(ticked.subTasks[0]).toMatchObject({ done: true, completedAt: 5000 });
+    expect(task.subTasks[0]!.done).toBe(false); // original unchanged
+    expect(setSubTaskDone(ticked, id, false, 6000).subTasks[0]).toMatchObject({
+      done: false,
+      completedAt: null,
+    });
   });
 });

@@ -1,10 +1,12 @@
 import { createContext } from 'react';
-import type { ClassifierMemory, Id, Settings, Task, User } from '../types';
+import type { ClassifierMemory, Id, LocalDate, Settings, Task, User } from '../types';
 
 /** Everything the app has loaded from storage, plus the basic actions that change it. */
 export interface AppData {
   user: User | null;
   settings: Settings;
+  /** Today's date. Changes by itself at midnight (and rollover runs). */
+  today: LocalDate;
   tasks: Task[];
   classifierMemory: ClassifierMemory;
   /** Saves the name from the welcome screen. */

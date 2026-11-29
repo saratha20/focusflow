@@ -141,3 +141,18 @@ describe('classifier memory', () => {
     expect(await getClassifierMemory()).toEqual({ dentist: { personal: 1, official: 0 } });
   });
 });
+
+describe('test mode (?today=… links)', () => {
+  it('keeps its own separate data, so real tasks are never changed', async () => {
+    await saveTask(task('real'));
+    window.history.pushState({}, '', '/?today=2026-12-02');
+    try {
+      expect(await getTasks()).toEqual([]); // test mode starts empty
+      await saveTask(task('pretend'));
+      expect(localStorage.getItem('focusflow-test:tasks')).toContain('pretend');
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+    expect((await getTasks()).map((t) => t.id)).toEqual(['real']);
+  });
+});

@@ -1,0 +1,144 @@
+.column {
+  flex-basis: 300px;
+  flex-shrink: 1;
+  min-width: 0;
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  border-top: 5px solid var(--column-color);
+  transition:
+    flex-grow 0.35s ease,
+    background-color 0.15s ease;
+}
+
+.personal {
+  --column-color: var(--personal);
+  --column-soft: var(--personal-soft);
+}
+
+.official {
+  --column-color: var(--official);
+  --column-soft: var(--official-soft);
+}
+
+/* In focus: ~65% of the width. The other column: ~35%. */
+.focused {
+  flex-grow: 65;
+}
+
+.small {
+  flex-grow: 35;
+}
+
+.over {
+  background: var(--drop-zone);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--column-color);
+  transition: font-size 0.35s ease;
+}
+
+.focused .name {
+  font-size: 22px;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--column-color);
+  background: var(--column-soft);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.inFocus {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--column-color);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.collapse {
+  display: none; /* only on phones, see below */
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 60px; /* room to drop a card into an empty column */
+}
+
+/* The column in focus shows its cards in a grid when there's room (like the mockup). */
+.focused .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 18px 8px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-card);
+  grid-column: 1 / -1;
+}
+
+/* Phones: columns stack, the focused one first; the other can be folded away. */
+@media (max-width: 767px) {
+  .column {
+    flex-basis: 100%;
+    padding: 14px;
+  }
+
+  .focused {
+    order: -1;
+  }
+
+  .focused .cards {
+    display: flex;
+  }
+
+  .collapse {
+    display: block;
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .collapsed .cards {
+    display: none;
+  }
+
+  .collapsed .header {
+    margin-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column,
+  .name {
+    transition: none;
+  }
+}

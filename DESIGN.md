@@ -571,6 +571,16 @@ is now the rule we build.
 19. Sessions **outside 6 AM–12 AM** (e.g. 1 AM)? *Decision: timeline grows to show them.*
 20. Excel "Time spent" format? *Decision: `h:mm` (e.g. 1:25) plus a minutes column for sums.*
 
+**Added during Sprint 2**
+24. Test mode (`?today=…`) saves into **separate storage** (`focusflow-test:` keys), so pretend
+    dates (which make rollover move tasks) never change real data.
+25. Changing a task's planned day **by hand** clears its "rolled over" count (it's a fresh plan).
+26. One **Task details** popup (opened from the board or the Task Pool) edits everything; sub-task
+    ticks save straight away, other changes need "Save changes".
+27. Drag-and-drop: mouse drags the whole card, phones press-and-hold (250 ms), keyboard users use
+    the ⠿ handle (Space to pick up, arrow keys, Space to drop). Dropping on the other column
+    teaches the classifier.
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*
