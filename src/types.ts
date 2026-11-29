@@ -103,20 +103,27 @@ export interface User {
 /** What the classifier has learned: per word, how often the user chose each category. */
 export type ClassifierMemory = Record<string, { personal: number; official: number }>;
 
-/** Everything in one object — used for JSON backup export/import. */
+/**
+ * A backup file (Export backup, and the auto-backup file). `data` holds every saved
+ * FocusFlow item exactly as stored, by name without the "focusflow:" prefix
+ * (e.g. data.tasks, data.settings, data.user, data.classifier, data.sessions …),
+ * so data added in future versions (like habits) is included automatically.
+ */
 export interface BackupFile {
   app: 'focusflow';
-  schemaVersion: number;
+  formatVersion: number; // layout of this file (see BACKUP_FORMAT_VERSION)
+  schemaVersion: number; // data version, so older backups can be upgraded on import
   exportedAt: Timestamp;
-  user: User | null;
-  settings: Settings;
-  tasks: Task[];
-  habits: Habit[];
-  habitLogs: HabitLog[];
-  sessions: Session[];
-  classifierMemory: ClassifierMemory;
-  activeTimer: ActiveTimer | null;
+  exportedAtText: string; // the same moment, readable, e.g. "2026-11-29T14:05:00.000Z"
+  data: Record<string, unknown>;
 }
+
+/** What Settings shows about auto-backup (Chrome/Edge on a computer only). */
+export type AutoBackupStatus =
+  | 'unsupported' // browser can't do it (Safari, Firefox, phones) → option hidden
+  | 'off'
+  | 'on'
+  | 'paused'; // browser forgot the permission (e.g. after a restart) → "Reconnect"
 
 /** The three main tabs in the header. */
 export type TabId = 'today' | 'habits' | 'productivity';
