@@ -2,6 +2,7 @@
 // Stop → "Did you complete this task?" → celebration (or "All sub-tasks done?" for sub-tasks).
 // It keeps track of which question is showing; TimerFlowDialogs draws it.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { dayStats, finishedTheDay } from '../../logic/allDone';
 import { nowMs } from '../../logic/dates';
 import { allSubTasksDone, completeTask, restoreTask, setSubTaskDone } from '../../logic/tasks';
 import { formatDuration, timeSpentMs } from '../../logic/timer';
@@ -46,12 +47,31 @@ export function TimerFlowProvider({ children }: { children: ReactNode }) {
       }
       const task = tasks.find((t) => t.id === taskId);
       if (!task) return;
-      await putTasks([completeTask(task, nowMs())]);
-      play('levelUp');
+      const now = nowMs();
+      const completed = completeTask(task, now);
+      await putTasks([completed]);
       const totalMs = timeSpentMs(sessions, taskId) + justSavedMs;
+      const after = tasks.map((t) => (t.id === taskId ? completed : t));
+
+      if (finishedTheDay(tasks, after, today)) {
+        // That was the last card on today's board: the big all-done screen instead.
+        play('fanfare');
+        // `sessions` doesn't include the one saved just now, so add it to today's focused time.
+        const stats = dayStats(after, sessions, today);
+        setStep({
+          kind: 'allDone',
+          taskId,
+          title: task.title,
+          totalMs,
+          tasksDone: stats.tasksDone,
+          focusedMs: stats.focusedMs + justSavedMs,
+        });
+        return;
+      }
+      play('levelUp');
       setStep({ kind: 'celebrate', taskId, title: task.title, totalMs });
     },
-    [activeTimer, timer, tasks, sessions, putTasks, play],
+    [activeTimer, timer, tasks, sessions, today, putTasks, play],
   );
 
   /** "Yes" to "Did you complete this sub-task?": tick it, small celebration, maybe ask about the task. */

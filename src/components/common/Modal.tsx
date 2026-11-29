@@ -9,8 +9,11 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  /** "center" = normal popup; "side" = panel that slides in from the right. */
-  variant?: 'center' | 'side';
+  /**
+   * "center" = normal popup; "side" = panel that slides in from the right;
+   * "full" = covers the whole screen (the "All done for today!" celebration).
+   */
+  variant?: 'center' | 'side' | 'full';
 }
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -81,7 +84,7 @@ export function Modal({ title, onClose, children, variant = 'center' }: Props) {
     >
       <div
         ref={boxRef}
-        className={variant === 'side' ? `${styles.box} ${styles.side}` : styles.box}
+        className={variant === 'center' ? styles.box : `${styles.box} ${styles[variant]}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
