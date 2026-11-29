@@ -136,20 +136,23 @@ export interface User {
 /** What the classifier has learned: per word, how often the user chose each category. */
 export type ClassifierMemory = Record<string, { personal: number; official: number }>;
 
-/** Everything in one object — used for JSON backup export/import. */
+/**
+ * A backup file (Export backup and the auto-backup file). `data` holds every saved
+ * FocusFlow item exactly as stored, by name without the "focusflow:" prefix
+ * (data.tasks, data.settings, data.user, data.classifier, data.sessions, data.activeTimer …),
+ * so data added later (habits) is included automatically.
+ */
 export interface BackupFile {
   app: 'focusflow';
-  schemaVersion: number;
+  formatVersion: number;          // layout of this file (BACKUP_FORMAT_VERSION = 1)
+  schemaVersion: number;          // data version → older backups are upgraded on import
   exportedAt: Timestamp;
-  user: User | null;
-  settings: Settings;
-  tasks: Task[];
-  habits: Habit[];
-  habitLogs: HabitLog[];
-  sessions: Session[];
-  classifierMemory: ClassifierMemory;
-  activeTimer: ActiveTimer | null;
+  exportedAtText: string;         // same moment, readable (ISO text)
+  data: Record<string, unknown>;
 }
+
+/** Auto-backup state shown in Settings / on the board. */
+export type AutoBackupStatus = 'unsupported' | 'off' | 'on' | 'paused';
 ```
 
 **Key decisions**
@@ -178,6 +181,7 @@ focusflow/
 │  ├─ App.tsx                 welcome screen OR header + current tab
 │  ├─ types.ts                all shared types (section 2)
 │  ├─ storage.ts              THE ONLY file that saves/loads data
+│  ├─ fileBackup.ts           browser file helpers: download, read chosen file, auto-backup file
 │  ├─ classifier.ts           Personal/Official keyword rules + learning
 │  ├─ logic/                  pure functions, no React, fully unit-tested
 │  │  ├─ dates.ts             todayLocal(), daysBetween(), week/month ranges, preview "pretend date"
@@ -190,6 +194,7 @@ focusflow/
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
 │  │  ├─ quotes.ts            built-in quotes + quoteForDate()
+│  │  ├─ backup.ts            check a backup file, file name, "Last backup: …", reminder rule
 │  │  └─ *.test.ts            tests next to each file
 │  ├─ sound/
 │  │  └─ sounds.ts            Web Audio jingles per theme (levelUp, pop, chime, fanfare)
@@ -199,6 +204,8 @@ focusflow/
 │  │  ├─ AppDataContext.tsx   loads everything from storage once, provides it to the app
 │  │  ├─ useTasks.ts          add / update / complete / move tasks (calls storage)
 │  │  ├─ useTimer.ts          timer actions + 1-second tick
+│  │  ├─ BackupProvider.tsx   last backup time, export/restore, reminder, auto-backup
+│  │  ├─ useAutoBackup.ts     auto-backup to a file (debounced writes, pause/reconnect)
 │  │  ├─ useHabits.ts
 │  │  └─ useSettings.ts
 │  ├─ components/
@@ -214,7 +221,8 @@ focusflow/
 │  │  │                       HabitOverview, WeekGrid, MonthGrid, HabitCalendar, HabitStats
 │  │  ├─ productivity/        ProductivityPage, DayPicker, DayTimeline, DaySummary,
 │  │  │                       WeeklyBarChart, CompletedHistory
-│  │  └─ settings/            SettingsPanel, SoundSettings, BackupSection
+│  │  └─ settings/            SettingsPanel, SoundSettings, BackupSection,
+│  │                          ImportBackupButton, AutoBackupSettings
 │  └─ styles/
 │     ├─ tokens.css           colours, radii, shadows, fonts (from the mockup)
 │     └─ global.css           page background, font, reset
@@ -295,7 +303,10 @@ focusflow/
 |---|---|
 | `SettingsPanel` | Popup opened from ⚙: name, sound settings, backup, "data is saved only in this browser" note. |
 | `SoundSettings` | On/off, volume slider, theme picker with "preview" button. |
-| `BackupSection` | Export backup (JSON download) and Import backup (file picker + confirm). |
+| `BackupSection` | "Last backup: …", Export backup (JSON download) and Import backup. |
+| `ImportBackupButton` | File picker → checks the file → "Replace your current data…? (N tasks)" → "Backup restored". |
+| `AutoBackupSettings` | Chrome/Edge only: Turn on auto-backup / On · saving to … / Paused · Reconnect / Turn off. |
+| `BackupReminder` (today/) | Pastel strip on the board: "Last backup: N days ago · Back up now" or "Auto-backup paused · Reconnect"; ✕ hides it for a day. |
 
 ### Shared
 `Button`, `IconButton`, `Modal` (focus-trapped, closes on Esc), `Badge`, `ProgressBar`,
@@ -347,9 +358,26 @@ getClassifierMemory(): Promise<ClassifierMemory>
 saveClassifierMemory(m: ClassifierMemory): Promise<void>
 
 // Backup
-exportBackup(): Promise<BackupFile>
-importBackup(file: BackupFile): Promise<void>   // validates, then replaces all data
+exportBackup(now: Timestamp): Promise<BackupFile>  // every focusflow:* item (real data only)
+importBackup(file: BackupFile): Promise<void>      // replaces all data, then runs migrations
+getLastBackupAt() / saveLastBackupAt(time)
+getBackupReminderHiddenUntil() / saveBackupReminderHiddenUntil(time)
+onDataChange(listener): () => void                  // auto-backup listens; returns "stop"
+getAutoBackupHandle() / saveAutoBackupHandle(handle | null)   // IndexedDB
 ```
+
+**Backups in detail**
+- `exportBackup` copies every `focusflow:` item as-is into `data`, so Export → clear → Import
+  gives back exactly the same data (a test checks this). Test-mode `focusflow-test:` items are
+  never included in a real backup. `lastBackupAt`, `backupReminderHiddenUntil` and
+  `schemaVersion` are notes about *this browser*: they are not in `data`, an import leaves them
+  alone, and changing them doesn't trigger an auto-backup.
+- `importBackup` removes the current data, writes the backup's items, then calls `initStorage()`
+  so older backups are upgraded. Check the file first with `parseBackup()` (`logic/backup.ts`).
+- The auto-backup file handle can't go in localStorage, so `storage.ts` keeps it in
+  **IndexedDB** (database `focusflow`, store `handles`). `fileBackup.ts` only talks to the
+  browser's file features (download, `showSaveFilePicker`, permissions, writing); the text it
+  writes always comes from `exportBackup`.
 
 ### Inside (localStorage version)
 - One key per collection, all prefixed: `focusflow:tasks`, `focusflow:habits`,
@@ -556,6 +584,12 @@ happen in Claude's cloud session.
 - `quotes.ts` + test, quote in `DayHeading`, `AllDoneScreen` + fanfare.
 - *Done when:* quote changes by date; finishing the last task of the day shows the all-done screen.
 
+**Mini-sprint — Backup & restore (done before Sprint 5)**
+- `logic/backup.ts` + tests, storage export/import + round-trip test, `BackupSection`,
+  `BackupReminder`, auto-backup to a file on Chrome/Edge (`useAutoBackup` + tests).
+- *Done when:* Export → clear site data → Import brings everything back; the reminder shows
+  after 7 days without a backup; auto-backup keeps a chosen file up to date.
+
 **Sprint 5 — Habits tab**
 - `habits.ts` + tests (streaks, %, grids, creation date), habit storage.
 - `HabitsPage`, `TodayHabitList`, `HabitForm`, `HabitOverview`, `WeekGrid`, `MonthGrid`,
@@ -568,12 +602,12 @@ happen in Claude's cloud session.
 - `ProductivityPage`, `DayPicker`, `DayTimeline`, `DaySummary`, `WeeklyBarChart`.
 - *Done when:* the timeline shows each work session as a coloured block with breaks as gaps.
 
-**Sprint 7 — Completed history, Excel export, backup/import**
+**Sprint 7 — Completed history, Excel export**
 - `CompletedHistory` with **Restore** button (`restoreTask` + tests), `excel.ts` (Completed
-  sheet with a **Priority** column and sub-tasks under parents; Sessions sheet with Sub-task column), `BackupSection` (export/import with validation + confirm),
-  "data is saved only in this browser" note.
+  sheet with a **Priority** column and sub-tasks under parents; Sessions sheet with Sub-task column).
+  (Backup/import was built early, in the mini-sprint before Sprint 5.)
 - *Done when:* the downloaded `.xlsx` opens in Excel with both sheets; Restore puts a completed
-  task back on Today; a backup exported from one browser imports correctly into another.
+  task back on Today.
 
 ---
 
@@ -685,7 +719,7 @@ is now the rule we build.
 34. Sub-task celebrations are a small message at the bottom ("✓ 'Collect data' done in 25 min!")
     plus the "pop" sound; finishing a whole task gets the big popup, confetti and "level up" jingle.
 35. Settings (⚙) has sound on/off, volume and theme with "Preview" (preview plays even when sound is
-    off). Name and Export/Import backup are added to Settings in Sprint 7.
+    off). Export/Import backup were added in the Backup mini-sprint; Name comes in Sprint 7.
 
 **Added during Sprint 4**
 36. **Daily quote** sits under the greeting on the Today screen (italic, with a soft lilac bar and
@@ -697,6 +731,16 @@ is now the rule we build.
     pastel background, three bursts of confetti and the victory fanfare, and shows today's numbers
     (tasks done today, focused time today). Buttons: mute, **Undo** (task goes back on Today) and
     **See you tomorrow**. A day that had no tasks planned never shows it.
+
+**Added for Backup & restore (mini-sprint before Sprint 5)**
+38. A backup holds **every** `focusflow:*` item as stored (not a hand-picked list), so new kinds of
+    data are backed up automatically. Real backups never contain test-mode data.
+39. "Last backup" counts **calendar days** ("today", "yesterday", "9 days ago", "never"). The
+    board reminder appears when there are tasks and the last backup is never or more than 7 days
+    old; ✕ hides it for 24 hours; it is not shown while auto-backup is on.
+40. **Auto-backup** (Chrome/Edge on a computer only, hidden elsewhere and in test mode) rewrites
+    the chosen file ~3 s after the last change. If the browser forgets the permission, it shows
+    "Auto-backup paused · Reconnect" — never an error. Its file imports with the normal Import.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

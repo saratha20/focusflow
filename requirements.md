@@ -184,8 +184,40 @@ a focus timer with game-style celebrations, and automatic rollover.
 - Sorted by completion date, newest first
 - (A browser app cannot auto-write to a file on the laptop; the user downloads the latest file when needed)
 
-## 9. Data safety
-- **Export backup** (download all tasks as a JSON file) and **Import backup** buttons in settings
+## 9. Data safety (backup & restore)
+Why: all data lives only in the browser, so clearing "Cookies and other site data" deletes
+everything. Backups are the safety net. They live in a **Backup** section in Settings.
+
+**Manual export / import (all browsers)**
+- **Export backup** downloads one JSON file named `focusflow-backup-YYYY-MM-DD.json` with ALL
+  real FocusFlow data (every `focusflow:*` item: tasks, sub-tasks, sessions, timer, settings,
+  classifier learning, user name, and anything added later such as habits) plus the app name, a
+  format version, the data version and the export date/time. Test-mode (`?today=`) data is
+  never included.
+- **Import backup** opens a file picker and checks the file is a FocusFlow backup (friendly
+  message if not, or if it was made by a newer version). Before replacing anything it asks
+  "Replace your current data with this backup from &lt;date&gt;? (N tasks)" with Cancel /
+  Replace. Replace swaps in the backup, reloads the app's data and shows "Backup restored".
+  Older backups are upgraded on import (e.g. tasks without priority become Medium).
+- The time of the last successful backup (manual or auto) is saved. Settings shows
+  "Last backup: today / yesterday / N days ago / never".
+- **Reminder:** when there are tasks and the last backup is never or more than 7 days old, a
+  small dismissible pastel strip on the Today board says "Last backup: N days ago · Back up now".
+  ✕ hides it for 1 day. Not shown on the welcome screen, nor while auto-backup is on.
+
+**Auto-save to a file (Chrome / Edge on a computer only)**
+- Uses the browser's File System Access feature. Browsers without it (Safari, Firefox, phones)
+  don't see the option at all. Test mode (`?today=`) never writes to the file.
+- "Turn on auto-backup" → pick a file once (suggested `focusflow-autobackup.json`). The browser's
+  link to that file is remembered (in IndexedDB).
+- After any data change the app waits ~3 seconds of quiet, then rewrites the file in the same
+  format as Export backup, and updates "Last backup".
+- After a browser restart the permission may be gone: the board and Settings then show
+  "Auto-backup paused · Reconnect" (Reconnect is a button, because the browser needs a click).
+  Never a scary error.
+- Settings shows "Auto-backup: On · saving to focusflow-autobackup.json" (or Off / Paused) with a
+  "Turn off" button.
+- The auto-backup file can be imported with the same Import backup button.
 
 ## Build order (do one phase at a time, test, then continue)
 1. Task pool + scheduling questions + classification
@@ -194,7 +226,7 @@ a focus timer with game-style celebrations, and automatic rollover.
 4. Motivation messages + all-done celebration
 5. Habits tab
 6. Productivity tab (timeline, summaries, weekly chart)
-7. Completed history, Excel export, backup/import
+7. Completed history, Excel export (backup/import was done early, before Sprint 5)
 
 ## Sharing with friends (v1)
 - The app is hosted on one public Vercel link; each friend opens it in their own browser
