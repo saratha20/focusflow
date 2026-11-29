@@ -50,7 +50,7 @@ a focus timer with game-style celebrations, and automatic rollover.
 - Words like **"urgent", "asap", "important"** (also "urgently", "critical") in the task name
   pre-select **High**, with a short hint saying why. The user can change it.
 - Cards show a **priority badge** that differs by **shape, fill and icon**, never colour alone:
-  - **High:** solid red pill, white bold text, icon ▲, text "HIGH", one font size bigger
+  - **High:** solid red pill (`#DC2626`), white bold text, icon ▲, text "HIGH", one font size bigger
   - **Medium:** light yellow pill, dark brown text, thin border, icon ●, "Medium"
   - **Low:** grey outline pill (no fill), grey text, icon ▼, "Low"
   - The same badges are used on cards, in the Task Pool and in the priority picker
@@ -132,7 +132,9 @@ a focus timer with game-style celebrations, and automatic rollover.
 - When the app opens on a new day, unfinished tasks from previous days move to today
 - Because each card has its own colour, status is shown with badges/borders:
   - Rolled-over tasks: an **amber badge "from yesterday"** (or "rolled over 3×") on the card
-  - Tasks past their deadline: a **red border + red "Overdue" badge**
+  - Tasks past their deadline: a **red border on the card + a red OUTLINE "⏰ Overdue" badge**
+    (white background, red border and text, clock icon), so it can't be confused with the solid
+    red "▲ HIGH" priority badge
 
 ## 7. Look & feel
 - Professional, attractive palette:

@@ -46,4 +46,10 @@ describe('priority badge contrast (WCAG AA ≥ 4.5:1)', () => {
       expect(contrast(token('priority-low-text'), background)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('Overdue: red text on the white outline pill', () => {
+    expect(contrast(token('overdue-badge-text'), token('overdue-badge-bg'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
 });

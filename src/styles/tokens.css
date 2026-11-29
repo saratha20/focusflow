@@ -32,11 +32,15 @@
   --rolled-text: #78350f;
   --overdue: #dc2626;
   --overdue-hover: #b91c1c;
+  /* Overdue badge: red OUTLINE pill (not filled), so it never looks like the solid HIGH badge */
+  --overdue-badge-bg: #ffffff;
+  --overdue-badge-text: #b91c1c; /* 6.5:1 on white */
+  --overdue-badge-border: #dc2626;
 
   /* Priority badges: different shape, fill and icon, not colour alone.
      All text/background pairs pass WCAG AA (checked in src/styles/contrast.test.ts). */
-  --priority-high-bg: #b91c1c; /* solid red pill */
-  --priority-high-text: #ffffff; /* 6.5:1 */
+  --priority-high-bg: #dc2626; /* solid red pill (a little lighter) */
+  --priority-high-text: #ffffff; /* 4.8:1 */
   --priority-medium-bg: #fef3c7; /* light yellow pill */
   --priority-medium-text: #78350f; /* dark brown, 8.1:1 */
   --priority-medium-border: #d97706; /* thin border */

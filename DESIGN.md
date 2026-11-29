@@ -430,12 +430,13 @@ function. Screens never wait for storage to redraw.
 | `--running` | `#34D399` (dot), `#A7F3D0`/`#065F46` (tag) | Running indicator |
 | `--stop` | `#F43F5E` | Stop button |
 | `--rolled-bg` / `--rolled-text` | `#FDE68A` / `#78350F` | Amber rolled-over badge |
-| `--overdue` | `#DC2626` | Red border + "Overdue" badge |
-| `--priority-high-bg` / `-text` | `#B91C1C` / `#FFFFFF` (6.5:1) | Solid "▲ HIGH" badge |
+| `--overdue` | `#DC2626` | Red border on overdue cards |
+| `--overdue-badge-bg` / `-text` / `-border` | `#FFFFFF` / `#B91C1C` (6.5:1) / `#DC2626` | Outline "⏰ Overdue" badge with clock icon (never filled, so it differs from HIGH) |
+| `--priority-high-bg` / `-text` | `#DC2626` / `#FFFFFF` (4.8:1) | Solid "▲ HIGH" badge (cards, Task Pool, pickers) |
 | `--priority-medium-bg` / `-text` / `-border` | `#FEF3C7` / `#78350F` (8.1:1) / `#D97706` | "● Medium" badge |
 | `--priority-low-text` / `-border` | `#475569` (6.2–7.6:1 on white and card colours) / `#94A3B8` | Outline "▼ Low" badge |
 
-Badge contrast is checked automatically by `src/styles/contrast.test.ts`.
+Badge contrast (priority and Overdue) is checked automatically by `src/styles/contrast.test.ts`.
 | Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
 | Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |

@@ -155,7 +155,11 @@ describe('rollover', () => {
     ]);
     expect(within(column('Official')).getByText('Rolled over 2×')).toBeInTheDocument();
     const invoice = screen.getByText('Reply to invoice emails').closest('article')!;
-    expect(within(invoice).getByText('Overdue')).toBeInTheDocument();
+    // Overdue = red border on the card + an outline badge with a clock icon (not the solid HIGH style)
+    const overdueBadge = within(invoice).getByText('Overdue');
+    expect(overdueBadge.querySelector('svg[data-icon="clock"]')).not.toBeNull();
+    expect(overdueBadge.className).toMatch(/overdueBadge/);
+    expect(invoice.className).toMatch(/overdue/);
 
     // The Personal task rolled over too: switch to Personal mode to see it.
     await userEvent.click(strip('Personal'));
