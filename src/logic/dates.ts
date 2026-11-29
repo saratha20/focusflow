@@ -37,6 +37,11 @@ export function formatLongDate(day: LocalDate): string {
   return format(fromLocalDate(day), 'EEEE, d MMMM');
 }
 
+/** e.g. "2 Dec" — used for due dates on cards and in the pool. */
+export function formatShortDate(day: LocalDate): string {
+  return format(fromLocalDate(day), 'd MMM');
+}
+
 // ---------------------------------------------------------------------------
 // Pretend date (for testing on Vercel preview links only)
 // Adding ?today=2026-12-02 to a preview link makes the app act as if it is that day.

@@ -1,0 +1,16 @@
+.category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius-card);
+  background: var(--surface-muted);
+}
+
+.switch {
+  margin-left: auto;
+  min-height: 36px;
+  font-size: 13px;
+  color: var(--official);
+}

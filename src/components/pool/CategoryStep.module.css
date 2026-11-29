@@ -1,0 +1,36 @@
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.choice {
+  min-height: 64px;
+  border-radius: var(--radius-card);
+  border: 2px solid transparent;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: border-color 0.15s ease;
+}
+
+.personal {
+  background: var(--personal-soft);
+  color: var(--personal);
+}
+
+.personal:hover {
+  border-color: var(--personal);
+}
+
+.official {
+  background: var(--official-soft);
+  color: var(--official);
+}
+
+.official:hover {
+  border-color: var(--official);
+}

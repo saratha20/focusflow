@@ -4,14 +4,16 @@
 // even though localStorage is instant — that way, when we switch to a real database
 // (e.g. Supabase), we only rewrite the inside of these functions and nothing else changes.
 //
-// Sprint 0: settings + user. Tasks, habits, sessions etc. are added in later sprints.
-import type { Settings, User } from './types';
+// So far: settings, user, tasks, classifier memory. Habits, sessions etc. come in later sprints.
+import type { ClassifierMemory, Id, Settings, Task, User } from './types';
 
 const PREFIX = 'focusflow:';
 const KEYS = {
   schemaVersion: `${PREFIX}schemaVersion`,
   settings: `${PREFIX}settings`,
   user: `${PREFIX}user`,
+  tasks: `${PREFIX}tasks`,
+  classifier: `${PREFIX}classifier`,
 } as const;
 
 /** Bump this when the shape of saved data changes, and add a migration below. */
@@ -96,4 +98,59 @@ export async function getUser(): Promise<User | null> {
 
 export async function saveUser(user: User): Promise<void> {
   writeKey(KEYS.user, user);
+}
+
+// ---------------------------------------------------------------------------
+// Tasks (active and completed are kept together; `status` tells them apart)
+// ---------------------------------------------------------------------------
+
+function readTasks(): Task[] {
+  const tasks = readKey<unknown>(KEYS.tasks, []);
+  return Array.isArray(tasks) ? (tasks as Task[]) : [];
+}
+
+/** All tasks, active and completed. */
+export async function getTasks(): Promise<Task[]> {
+  return readTasks();
+}
+
+/** Only completed tasks, newest first (for Completed history). */
+export async function getCompletedTasks(): Promise<Task[]> {
+  return readTasks()
+    .filter((t) => t.status === 'completed')
+    .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+}
+
+/** Adds a new task, or replaces the saved task with the same id. */
+export async function saveTask(task: Task): Promise<void> {
+  await saveTasks([task]);
+}
+
+/** Saves several tasks at once (e.g. after rollover or drag-and-drop). */
+export async function saveTasks(changed: Task[]): Promise<void> {
+  const byId = new Map(readTasks().map((t) => [t.id, t]));
+  for (const task of changed) byId.set(task.id, task);
+  writeKey(KEYS.tasks, [...byId.values()]);
+}
+
+export async function deleteTask(id: Id): Promise<void> {
+  writeKey(
+    KEYS.tasks,
+    readTasks().filter((t) => t.id !== id),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Classifier memory (words learned from the user's Personal/Official answers)
+// ---------------------------------------------------------------------------
+
+export async function getClassifierMemory(): Promise<ClassifierMemory> {
+  const memory = readKey<unknown>(KEYS.classifier, {});
+  return memory && typeof memory === 'object' && !Array.isArray(memory)
+    ? (memory as ClassifierMemory)
+    : {};
+}
+
+export async function saveClassifierMemory(memory: ClassifierMemory): Promise<void> {
+  writeKey(KEYS.classifier, memory);
 }

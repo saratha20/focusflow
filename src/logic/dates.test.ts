@@ -3,6 +3,7 @@ import {
   addDays,
   daysBetween,
   formatLongDate,
+  formatShortDate,
   isValidLocalDate,
   parsePretendDate,
   toLocalDate,
@@ -67,5 +68,11 @@ describe('parsePretendDate', () => {
     expect(parsePretendDate('', true)).toBeNull();
     expect(parsePretendDate('?today=tomorrow', true)).toBeNull();
     expect(parsePretendDate('?today=2026-02-30', true)).toBeNull();
+  });
+});
+
+describe('formatShortDate', () => {
+  it('matches the mockup due-date style', () => {
+    expect(formatShortDate('2026-12-02')).toBe('2 Dec');
   });
 });
