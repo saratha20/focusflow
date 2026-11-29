@@ -1,0 +1,28 @@
+.segment {
+  display: flex;
+  gap: 4px;
+  background: var(--toggle-track);
+  padding: 4px;
+  border-radius: var(--radius-card);
+}
+
+.option {
+  flex: 1;
+  min-height: 40px;
+  border: none;
+  border-radius: var(--radius-tab);
+  background: transparent;
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.personal[aria-pressed='true'] {
+  background: var(--personal);
+  color: var(--surface);
+}
+
+.official[aria-pressed='true'] {
+  background: var(--official);
+  color: var(--surface);
+}

@@ -4,6 +4,7 @@ import { CARD_PALETTE } from './colors';
 import {
   applyTaskEdits,
   createTask,
+  deleteConfirmMessage,
   groupPoolTasks,
   poolCount,
   scheduleTask,
@@ -226,5 +227,20 @@ describe('editing a task', () => {
     expect(
       validateTaskEdits({ ...edits, subTasks: [{ title: '', plannedDate: null, deadline: null }] }),
     ).toMatch(/Sub-task 1 needs a name/);
+  });
+});
+
+describe('deleteConfirmMessage', () => {
+  it('names the task and counts its sub-tasks', () => {
+    const sub = { title: 's', plannedDate: null, deadline: null };
+    expect(
+      deleteConfirmMessage(make({ title: 'Prepare Q4 client report', subTasks: [sub, sub] })),
+    ).toBe("Delete 'Prepare Q4 client report' and its 2 sub-tasks? This can't be undone.");
+    expect(deleteConfirmMessage(make({ title: 'Report', subTasks: [sub] }))).toBe(
+      "Delete 'Report' and its 1 sub-task? This can't be undone.",
+    );
+    expect(deleteConfirmMessage(make({ title: 'Gym', subTasks: [] }))).toBe(
+      "Delete 'Gym'? This can't be undone.",
+    );
   });
 });

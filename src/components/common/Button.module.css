@@ -50,6 +50,27 @@
   color: var(--text);
 }
 
+.danger {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--overdue);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--error-bg);
+  border-color: var(--overdue);
+}
+
+.dangerFilled {
+  border: none;
+  background: var(--overdue);
+  color: var(--surface);
+}
+
+.dangerFilled:hover:not(:disabled) {
+  background: var(--overdue-hover);
+}
+
 .full {
   width: 100%;
 }

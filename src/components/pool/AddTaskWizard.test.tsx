@@ -212,3 +212,40 @@ describe('focus (where the typing cursor is)', () => {
     expect(screen.getByLabelText('When do you want to do this?')).toHaveFocus();
   });
 });
+
+describe('red error message in the wizard', () => {
+  it('disappears as soon as a valid last day is picked', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Client meeting');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const lastDay = screen.getByLabelText('What is the last day to complete it?');
+    fireEvent.change(lastDay, { target: { value: '2026-11-28' } });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(lastDay, { target: { value: '2026-11-27' } });
+    expect(screen.getByRole('alert')).toBeInTheDocument(); // still wrong
+
+    await user.click(screen.getByRole('button', { name: 'Same day' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('disappears as soon as a valid sub-task date is picked', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Client report');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(screen.getByLabelText('What is the last day to complete it?'), {
+      target: { value: '2026-12-02' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, add sub-tasks' }));
+    await user.type(screen.getByLabelText('Sub-task name'), 'Charts');
+    const subLastDay = screen.getByLabelText(/Last day/);
+    fireEvent.change(subLastDay, { target: { value: '2026-12-05' } });
+    await user.click(screen.getByRole('button', { name: 'Add another' }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(subLastDay, { target: { value: '2026-12-02' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

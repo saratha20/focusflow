@@ -15,7 +15,7 @@ import type { Category, Id, LocalDate, Task } from '../types';
 import { useAppData } from './useAppData';
 
 export function useTasks() {
-  const { tasks, classifierMemory, putTasks, setClassifierMemory } = useAppData();
+  const { tasks, classifierMemory, putTasks, removeTask, setClassifierMemory } = useAppData();
 
   /** Creates a task from the "Add to pool" wizard and returns it. */
   const addTask = useCallback(
@@ -63,5 +63,8 @@ export function useTasks() {
     [tasks, putTasks, rememberCategory],
   );
 
-  return { tasks, classifierMemory, addTask, schedule, rememberCategory, updateTask };
+  /** Deletes a task and its sub-tasks for good. */
+  const deleteTask = useCallback((id: Id) => removeTask(id), [removeTask]);
+
+  return { tasks, classifierMemory, addTask, schedule, rememberCategory, updateTask, deleteTask };
 }

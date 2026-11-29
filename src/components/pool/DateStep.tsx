@@ -35,20 +35,19 @@ export function DateStep(props: Props) {
   } = props;
   const inputId = useId();
   const [value, setValue] = useState<LocalDate>(initial ?? '');
-  const [error, setError] = useState<string | null>(null);
+  /** true after a "Next" click with a bad date: from then on the check runs on every change. */
+  const [triedNext, setTriedNext] = useState(false);
+  // Live check, so the red message disappears as soon as a valid date is picked.
+  const error = triedNext && value ? (validate?.(value) ?? null) : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!value) return;
-    const problem = validate?.(value) ?? null;
-    if (problem) setError(problem);
-    else onNext(value);
+    setTriedNext(true);
+    if (!validate?.(value)) onNext(value);
   }
 
-  function choose(day: LocalDate) {
-    setValue(day);
-    setError(null);
-  }
+  const choose = (day: LocalDate) => setValue(day);
 
   return (
     <form className={styles.step} onSubmit={submit} noValidate>

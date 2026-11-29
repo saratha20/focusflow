@@ -22,15 +22,17 @@ export function SubTaskStep(props: Props) {
   const [title, setTitle] = useState('');
   const [planned, setPlanned] = useState('');
   const [deadline, setDeadline] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  /** true after a failed "Add another"/"Done": from then on the dates are checked on every change. */
+  const [triedToAdd, setTriedToAdd] = useState(false);
+  const draft = { title: title.trim(), plannedDate: planned || null, deadline: deadline || null };
+  // Live check, so the red message disappears as soon as the dates are fixed.
+  const error = triedToAdd ? validateSubTaskDates(draft, parentDeadline) : null;
 
   /** Checks the form; returns the list with the new sub-task added, or null if there's a problem. */
   function withCurrent(): SubTaskDraft[] | null {
-    if (!title.trim()) return subTasks;
-    const draft = { title: title.trim(), plannedDate: planned || null, deadline: deadline || null };
-    const problem = validateSubTaskDates(draft, parentDeadline);
-    if (problem) {
-      setError(problem);
+    if (!draft.title) return subTasks;
+    if (validateSubTaskDates(draft, parentDeadline)) {
+      setTriedToAdd(true);
       return null;
     }
     return [...subTasks, draft];
@@ -45,7 +47,7 @@ export function SubTaskStep(props: Props) {
     setTitle('');
     setPlanned('');
     setDeadline('');
-    setError(null);
+    setTriedToAdd(false);
     document.getElementById('subtask-name')?.focus();
   }
 

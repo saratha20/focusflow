@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { ClassifierMemory, Settings, Task, User } from '../types';
+import type { ClassifierMemory, Id, Settings, Task, User } from '../types';
 
 /** Everything the app has loaded from storage, plus the basic actions that change it. */
 export interface AppData {
@@ -12,6 +12,8 @@ export interface AppData {
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
   /** Adds or replaces tasks (matched by id) on screen and in storage. */
   putTasks: (changed: Task[]) => Promise<void>;
+  /** Deletes a task (and its sub-tasks, which live inside it) on screen and in storage. */
+  removeTask: (id: Id) => Promise<void>;
   setClassifierMemory: (memory: ClassifierMemory) => Promise<void>;
 }
 

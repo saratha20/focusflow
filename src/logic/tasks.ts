@@ -237,3 +237,10 @@ export function toTaskEdits(task: Task): TaskEdits {
       .map(({ id, title, plannedDate, deadline }) => ({ id, title, plannedDate, deadline })),
   };
 }
+
+/** The question shown before deleting, e.g. "Delete 'Gym' and its 2 sub-tasks? This can't be undone." */
+export function deleteConfirmMessage(task: Pick<Task, 'title' | 'subTasks'>): string {
+  const count = task.subTasks.length;
+  const subs = count === 0 ? '' : ` and its ${count} sub-task${count === 1 ? '' : 's'}`;
+  return `Delete '${task.title}'${subs}? This can't be undone.`;
+}

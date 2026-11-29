@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as storage from '../storage';
 import { nowMs } from '../logic/dates';
-import type { ClassifierMemory, Settings, Task, User } from '../types';
+import type { ClassifierMemory, Id, Settings, Task, User } from '../types';
 import { AppDataContext, type AppData } from './appData';
 
 interface Loaded {
@@ -62,6 +62,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setLoaded((prev) => (prev ? { ...prev, tasks: mergeTasks(prev.tasks, changed) } : prev));
   }, []);
 
+  const removeTask = useCallback(async (id: Id) => {
+    await storage.deleteTask(id);
+    setLoaded((prev) => (prev ? { ...prev, tasks: prev.tasks.filter((t) => t.id !== id) } : prev));
+  }, []);
+
   const setClassifierMemory = useCallback(async (classifierMemory: ClassifierMemory) => {
     await storage.saveClassifierMemory(classifierMemory);
     setLoaded((prev) => (prev ? { ...prev, classifierMemory } : prev));
@@ -70,9 +75,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppData | null>(
     () =>
       loaded
-        ? { ...loaded, completeOnboarding, updateSettings, putTasks, setClassifierMemory }
+        ? {
+            ...loaded,
+            completeOnboarding,
+            updateSettings,
+            putTasks,
+            removeTask,
+            setClassifierMemory,
+          }
         : null,
-    [loaded, completeOnboarding, updateSettings, putTasks, setClassifierMemory],
+    [loaded, completeOnboarding, updateSettings, putTasks, removeTask, setClassifierMemory],
   );
 
   // Storage is instant today, so this blank moment is too short to notice.

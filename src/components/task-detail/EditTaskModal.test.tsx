@@ -150,3 +150,74 @@ describe('Edit task popup', () => {
     expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument();
   });
 });
+
+describe('Delete task', () => {
+  it('asks for confirmation inside the app, and Cancel keeps the task', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
+    const { user, dialog } = await openEditPopup();
+
+    // Delete is on the left, before Cancel and Save
+    const buttons = within(dialog)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(buttons.slice(-3)).toEqual(['Delete task', 'Cancel', 'Save changes']);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
+    const question = screen.getByRole('group', {
+      name: "Delete 'Prepare client report' and its 2 sub-tasks? This can't be undone.",
+    });
+    expect(confirmSpy).not.toHaveBeenCalled(); // no browser pop-up
+    expect(within(question).getByRole('button', { name: 'Cancel' })).toHaveFocus(); // safe default
+
+    await user.click(within(question).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('Prepare client report');
+    expect(await getTasks()).toHaveLength(1);
+  });
+
+  it('Delete removes the task and its sub-tasks, and the pool count updates', async () => {
+    const { user, dialog } = await openEditPopup();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    // Back in the Task Pool, now empty, and the badge says 0
+    expect(await screen.findByText(/Your pool is empty/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Task Pool, 0 tasks' })).toBeInTheDocument();
+    expect(await getTasks()).toEqual([]);
+  });
+
+  it('keeps unsaved edits when the delete is cancelled', async () => {
+    const { user, dialog } = await openEditPopup();
+    await user.type(within(dialog).getByLabelText('Name'), ' v2');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('Prepare client report v2');
+  });
+});
+
+describe('red error message', () => {
+  it('disappears as soon as the dates become valid, without clicking Save again', async () => {
+    const { user, dialog } = await openEditPopup();
+    const lastDay = within(dialog).getByLabelText(/^Last day/);
+
+    fireEvent.change(lastDay, { target: { value: '2026-11-28' } });
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument(); // not before trying to save
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent("can't be before the planned day");
+
+    fireEvent.change(lastDay, { target: { value: '2026-11-27' } }); // still wrong → stays
+    expect(within(dialog).getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(lastDay, { target: { value: '2026-11-30' } }); // fixed → gone
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('also clears for sub-task dates', async () => {
+    const { user, dialog } = await openEditPopup();
+    const subLastDay = within(dialog).getByLabelText('Sub-task 1 Last day (optional)');
+    fireEvent.change(subLastDay, { target: { value: '2026-12-09' } });
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Sub-task 1');
+    fireEvent.change(subLastDay, { target: { value: '2026-12-01' } });
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
