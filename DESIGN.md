@@ -1,0 +1,546 @@
+# FocusFlow — Technical Design (v1)
+
+This document explains **how** we will build what `requirements.md` describes.
+The visual source of truth is `today-screen-mockup.html` / `Today screen@1x.png`.
+
+---
+
+## 1. Tech stack and libraries
+
+| Library | Why we use it |
+|---|---|
+| **React 18** | Builds the screen from small reusable components. |
+| **Vite** | Very fast dev server and build tool; Vercel supports it out of the box. |
+| **TypeScript** (strict) | Catches mistakes (like a missing field) before the app runs. |
+| **CSS Modules** + CSS variables | Plain CSS scoped to each component; no extra styling library to learn. |
+| **@dnd-kit/core** + **@dnd-kit/sortable** | Drag-and-drop cards within and between columns (required by spec), works with touch and keyboard. |
+| **date-fns** | Small, reliable helpers for "add 1 day", "start of week", "days between" etc. |
+| **canvas-confetti** | Lightweight confetti effect for celebrations. |
+| **xlsx (SheetJS)** | Creates the `.xlsx` download. Install the current version from the SheetJS CDN (`npm i https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`) because the copy on npm is old. Loaded only when the user clicks "Download Excel" so the app stays fast. |
+| **Web Audio API** (built into browsers) | Generates the celebration sounds in code, so there are no copyright risks and no sound files to download. |
+| **crypto.randomUUID()** (built in) | Makes unique ids for tasks, habits, sessions. |
+| **Vitest** | Unit test runner that works natively with Vite. |
+| **@testing-library/react** + **jsdom** | Lets us test a few key components (e.g. the add-task wizard) in a fake browser. |
+| **ESLint + Prettier** | Keep code style consistent and catch common errors. |
+| **Vercel** | Free hosting; auto-deploys every push to `main`. |
+
+Deliberately **not** used: Redux (React context is enough), a router library (three tabs can be a
+simple state value), a chart library (the weekly bar chart is a few `<div>`s), a CSS framework.
+
+---
+
+## 2. Data model (`src/types.ts`)
+
+```ts
+/** A calendar day in the user's local time, e.g. "2026-11-29". */
+export type LocalDate = string;
+/** An exact moment: milliseconds since 1 Jan 1970 (Date.now()). */
+export type Timestamp = number;
+export type Id = string;
+
+export type Category = 'personal' | 'official';
+
+/** One colour pair from the card palette (see section 7). */
+export interface CardColor {
+  bg: string;    // card background, e.g. "#DBEAFE"
+  label: string; // small top bar + progress bar, e.g. "#2563EB"
+}
+
+export interface SubTask {
+  id: Id;
+  title: string;
+  plannedDate: LocalDate | null; // null = same as parent task
+  deadline: LocalDate | null;    // must be <= parent deadline
+  done: boolean;
+  completedAt: Timestamp | null;
+  order: number;                 // position inside the checklist
+}
+
+export interface Task {
+  id: Id;
+  title: string;
+  notes: string;
+  category: Category;
+  plannedDate: LocalDate | null; // null = sits in the pool, not on any day
+  deadline: LocalDate | null;    // must be >= plannedDate
+  color: CardColor;
+  order: number;                 // position inside its column
+  subTasks: SubTask[];           // stored inside the task (simple for localStorage)
+  status: 'active' | 'completed';
+  createdAt: Timestamp;
+  completedAt: Timestamp | null;
+  rolloverCount: number;         // 0 = never rolled over; drives "From yesterday" / "Rolled over 2×"
+}
+
+export interface Habit {
+  id: Id;
+  name: string;
+  emoji: string | null;          // e.g. "💧"
+  createdAt: Timestamp;          // stats only count days from this date
+  order: number;
+}
+
+/** One tick: "habit X was done on day Y". No row = not done. */
+export interface HabitLog {
+  habitId: Id;
+  date: LocalDate;
+  tickedAt: Timestamp;
+}
+
+/** One continuous block of focused work (pausing ends a session). */
+export interface Session {
+  id: Id;
+  taskId: Id;
+  subTaskId: Id | null;
+  // Copies of names/category at the time, so history still reads correctly
+  // if the task is renamed, recategorised or deleted later.
+  taskTitle: string;
+  subTaskTitle: string | null;
+  category: Category;
+  start: Timestamp;
+  end: Timestamp;
+}
+
+/** The timer that is currently running or paused (only one at a time). Saved so it survives refresh. */
+export interface ActiveTimer {
+  taskId: Id;
+  subTaskId: Id | null;
+  status: 'running' | 'paused';
+  segmentStart: Timestamp | null; // when the current running segment began (null while paused)
+  runStartedAt: Timestamp;        // when Start was first clicked (sessions since then belong to this run)
+}
+
+export type SoundTheme = 'arcade' | 'soft-chimes' | 'classic';
+
+export interface Settings {
+  soundOn: boolean;
+  volume: number;                 // 0 to 1
+  soundTheme: SoundTheme;
+  focusMode: Category;            // which column is large on the Today screen
+  timelineStartHour: number;      // default 6  (6 AM)
+  timelineEndHour: number;        // default 24 (midnight)
+}
+
+export interface User {
+  name: string;                   // used in greetings: "Great job, Priya!"
+  onboardedAt: Timestamp;         // when the welcome screen was finished (no User saved = show welcome)
+}
+
+/** What the classifier has learned: per word, how often the user chose each category. */
+export type ClassifierMemory = Record<string, { personal: number; official: number }>;
+
+/** Everything in one object — used for JSON backup export/import. */
+export interface BackupFile {
+  app: 'focusflow';
+  schemaVersion: number;
+  exportedAt: Timestamp;
+  user: User | null;
+  settings: Settings;
+  tasks: Task[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  sessions: Session[];
+  classifierMemory: ClassifierMemory;
+  activeTimer: ActiveTimer | null;
+}
+```
+
+**Key decisions**
+- **Completed history** = tasks with `status: 'completed'`. `storage.ts` exposes
+  `getCompletedTasks()`, so if we later want a separate table, only `storage.ts` changes.
+- **Time spent** on a task is *not* stored on the task. It is calculated by adding up its
+  `Session`s. One source of truth → no numbers that disagree.
+- **Overdue** is not stored either: it's calculated (`deadline < today`).
+- The **Task Pool** shows every active task (scheduled or not); see Question 1.
+
+---
+
+## 3. Folder structure
+
+```
+focusflow/
+├─ public/                    favicon etc.
+├─ src/
+│  ├─ main.tsx                starts React
+│  ├─ App.tsx                 welcome screen OR header + current tab
+│  ├─ types.ts                all shared types (section 2)
+│  ├─ storage.ts              THE ONLY file that saves/loads data
+│  ├─ classifier.ts           Personal/Official keyword rules + learning
+│  ├─ logic/                  pure functions, no React, fully unit-tested
+│  │  ├─ dates.ts             todayLocal(), daysBetween(), week/month ranges
+│  │  ├─ rollover.ts          move unfinished past tasks to today
+│  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
+│  │  ├─ board.ts             which tasks show today, ordering, overdue flag
+│  │  ├─ colors.ts            card palette + "not same as neighbour" picker
+│  │  ├─ habits.ts            streaks, completion %, week/month grids
+│  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
+│  │  ├─ quotes.ts            built-in quotes + quoteForDate()
+│  │  └─ *.test.ts            tests next to each file
+│  ├─ sound/
+│  │  └─ sounds.ts            Web Audio jingles per theme (levelUp, pop, chime, fanfare)
+│  ├─ export/
+│  │  └─ excel.ts             builds the Completed + Sessions sheets (lazy-loads xlsx)
+│  ├─ state/
+│  │  ├─ AppDataContext.tsx   loads everything from storage once, provides it to the app
+│  │  ├─ useTasks.ts          add / update / complete / move tasks (calls storage)
+│  │  ├─ useTimer.ts          timer actions + 1-second tick
+│  │  ├─ useHabits.ts
+│  │  └─ useSettings.ts
+│  ├─ components/
+│  │  ├─ common/              Button, Modal, Badge, ProgressBar, IconButton
+│  │  ├─ layout/              Header, NavTabs, Logo
+│  │  ├─ onboarding/          WelcomeScreen
+│  │  ├─ pool/                TaskPoolButton, TaskPoolPanel, AddTaskWizard (+ step files)
+│  │  ├─ today/               TodayPage, DayHeading, ModeToggle, Board, BoardColumn, TaskCard
+│  │  ├─ task-detail/         TaskDetailModal, SubTaskChecklist, ColorPicker
+│  │  ├─ timer/               TimerBar, StopTimerDialog
+│  │  ├─ celebrations/        CelebrationPopup, AllDoneScreen
+│  │  ├─ habits/              HabitsPage, TodayHabitList, HabitItem, HabitForm,
+│  │  │                       HabitOverview, WeekGrid, MonthGrid, HabitCalendar, HabitStats
+│  │  ├─ productivity/        ProductivityPage, DayPicker, DayTimeline, DaySummary,
+│  │  │                       WeeklyBarChart, CompletedHistory
+│  │  └─ settings/            SettingsPanel, SoundSettings, BackupSection
+│  └─ styles/
+│     ├─ tokens.css           colours, radii, shadows, fonts (from the mockup)
+│     └─ global.css           page background, font, reset
+├─ index.html
+├─ vite.config.ts             also holds the Vitest config
+├─ tsconfig.json
+├─ package.json
+├─ CLAUDE.md                  coding rules
+├─ DESIGN.md                  this file
+└─ requirements.md
+```
+
+---
+
+## 4. Components
+
+### Layout and app shell
+| Component | What it does |
+|---|---|
+| `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (when a timer exists) and any open popups. Runs rollover on start. |
+| `Header` | Logo, `NavTabs`, `TaskPoolButton`, "Add to pool" button, settings (⚙) button. Visible on every tab. |
+| `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
+| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. |
+
+### Task pool and adding tasks
+| Component | What it does |
+|---|---|
+| `TaskPoolButton` | "Task Pool" button with count badge; opens the pool panel. |
+| `TaskPoolPanel` | Side panel listing pool tasks (unscheduled first, then by planned date); schedule a task, open its details. |
+| `AddTaskWizard` | Step-by-step popup: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "Add to pool", the floating "+" button, or the `N` key. |
+| `SubTaskStep` | Inside the wizard: add sub-tasks one by one with "Add another" / "Done". |
+
+### Today screen
+| Component | What it does |
+|---|---|
+| `TodayPage` | Puts together the heading, toggle, timer bar and board. |
+| `DayHeading` | Date line ("SUNDAY, 29 NOVEMBER") and today's motivational quote. |
+| `ModeToggle` | "Personal mode / Official mode" segmented button; saves choice in settings. |
+| `Board` | Holds the two columns and the `@dnd-kit` drag-and-drop context; dropping in the other column changes category. |
+| `BoardColumn` | One column: coloured top border, title, task count, "IN FOCUS" pill. Grows to ~65% or shrinks to ~35% with animation. |
+| `TaskCard` | Coloured card: label bar, title, sub-task progress, "Due …", rolled-over / overdue badges, Start button or "Running" tag. Click opens details. |
+| `TaskDetailModal` | Edit name, dates, category, colour, notes; sub-task checklist; delete task; start timer on a sub-task. |
+| `SubTaskChecklist` | Tick, add, edit, reorder, delete sub-tasks. Asks "mark the task complete?" when the last one is ticked. |
+| `ColorPicker` | Swatches from the card palette. |
+
+### Timer and celebrations
+| Component | What it does |
+|---|---|
+| `TimerBar` | Dark bar: "WORKING ON · OFFICIAL", "Task › Sub-task", big HH:MM:SS, Pause/Resume and Stop. Shown on every tab. |
+| `StopTimerDialog` | "Did you complete this task?" → Yes / Not yet. |
+| `CelebrationPopup` | Confetti + "🎉 You completed '…' in 42 min!" + sound + mute icon. Re-used for sub-task / habit celebrations at smaller sizes. |
+| `AllDoneScreen` | Full-screen "All done for today!" with fanfare. |
+
+### Habits tab
+| Component | What it does |
+|---|---|
+| `HabitsPage` | Today's habit list on top, overview below. |
+| `TodayHabitList` / `HabitItem` | Click to tick/untick today; shows 🔥 streak. |
+| `HabitForm` | Add / edit habit (name + emoji); delete. |
+| `HabitOverview` | Week/Month switch with ‹ › arrows and the overall score line. |
+| `WeekGrid` | Habits × Mon–Sun grid, today highlighted, past days clickable. |
+| `MonthGrid` | Compact coloured squares for every day of the month. |
+| `HabitCalendar` | Calendar for one habit (opened from the month view). |
+| `HabitStats` | Done / total, %, current streak, best streak. |
+
+### Productivity tab
+| Component | What it does |
+|---|---|
+| `ProductivityPage` | Day picker, timeline, summary, weekly chart, completed history. |
+| `DayPicker` | Choose any past date (‹ today ›). |
+| `DayTimeline` | Vertical 6 AM–12 AM timeline with blue/teal session blocks; gaps = untracked. |
+| `DaySummary` | Total focus time, Official vs Personal, time per task, tasks done, habits done. |
+| `WeeklyBarChart` | Focused hours per day for the week (simple CSS bars). |
+| `CompletedHistory` | List of completed tasks (newest first) + "Download Excel". |
+
+### Settings
+| Component | What it does |
+|---|---|
+| `SettingsPanel` | Popup opened from ⚙: name, sound settings, backup, "data is saved only in this browser" note. |
+| `SoundSettings` | On/off, volume slider, theme picker with "preview" button. |
+| `BackupSection` | Export backup (JSON download) and Import backup (file picker + confirm). |
+
+### Shared
+`Button`, `IconButton`, `Modal` (focus-trapped, closes on Esc), `Badge`, `ProgressBar`.
+
+---
+
+## 5. How `storage.ts` works
+
+### The rule
+Every read or write of app data goes through `src/storage.ts`. Components and logic files never
+touch `localStorage`. Think of `storage.ts` as the app's "librarian": everyone asks it for data,
+nobody walks into the shelves themselves.
+
+### Shape of the API
+All functions are `async`, even though localStorage answers instantly. This is the trick that
+makes a database switch painless — a database is always async, so callers already `await`.
+
+```ts
+// Tasks
+getTasks(): Promise<Task[]>                 // active + completed
+getCompletedTasks(): Promise<Task[]>
+saveTask(task: Task): Promise<void>         // insert or update by id
+saveTasks(tasks: Task[]): Promise<void>     // bulk (rollover, drag-reorder)
+deleteTask(id: Id): Promise<void>
+
+// Habits
+getHabits(): Promise<Habit[]>
+saveHabit(habit: Habit): Promise<void>
+deleteHabit(id: Id): Promise<void>          // also deletes its logs
+getHabitLogs(from: LocalDate, to: LocalDate): Promise<HabitLog[]>
+setHabitDone(habitId: Id, date: LocalDate, done: boolean): Promise<void>
+
+// Sessions & timer
+getSessions(from: LocalDate, to: LocalDate): Promise<Session[]>
+addSession(session: Session): Promise<void>
+getActiveTimer(): Promise<ActiveTimer | null>
+saveActiveTimer(timer: ActiveTimer | null): Promise<void>
+
+// Settings, user, classifier
+getSettings(): Promise<Settings>            // returns defaults if nothing saved
+saveSettings(s: Settings): Promise<void>
+getUser(): Promise<User | null>
+saveUser(u: User): Promise<void>
+getClassifierMemory(): Promise<ClassifierMemory>
+saveClassifierMemory(m: ClassifierMemory): Promise<void>
+
+// Backup
+exportBackup(): Promise<BackupFile>
+importBackup(file: BackupFile): Promise<void>   // validates, then replaces all data
+```
+
+### Inside (localStorage version)
+- One key per collection, all prefixed: `focusflow:tasks`, `focusflow:habits`,
+  `focusflow:habitLogs`, `focusflow:sessions`, `focusflow:settings`, `focusflow:user`,
+  `focusflow:classifier`, `focusflow:activeTimer`, `focusflow:schemaVersion`.
+- Values are JSON. Two private helpers `readKey<T>(key, fallback)` and `writeKey(key, value)`
+  do all `JSON.parse` / `JSON.stringify` work and catch errors (corrupt data → fallback,
+  storage full → show a friendly message).
+- **Schema version + migrations**: on start, if `schemaVersion` is older than the code's,
+  run small `migrateV1toV2()`-style functions. Backups carry the version too, so old backups
+  can still be imported.
+- Size check: a year of heavy use is roughly 1–2 MB of JSON, well under the ~5 MB browser limit.
+
+### How the app uses it
+`AppDataContext` calls the `get…` functions once at start and keeps the data in React state.
+Actions (in `useTasks`, `useHabits` …) update React state **and** call the matching `save…`
+function. Screens never wait for storage to redraw.
+
+### Switching to a database later (e.g. Supabase)
+1. Create tables matching the types in section 2 (`tasks`, `sub_tasks` or a JSON column,
+   `habits`, `habit_logs`, `sessions`, `settings`, `classifier_memory`), each with a `user_id`.
+2. Add login (Supabase Auth).
+3. Rewrite the **inside** of each `storage.ts` function to call Supabase instead of localStorage.
+   Function names and types stay the same → **no component changes**.
+4. Add a one-time "upload my browser data" step that calls `exportBackup()` from the old
+   localStorage code and writes it to the database.
+
+---
+
+## 6. Core logic (pure functions, unit-tested)
+
+- **Classifier (`classifier.ts`)** — `classify(title, memory)` → `{ category, confident }`.
+  Splits the title into lowercase words, removes stop-words ("the", "to", "a" …), scores built-in
+  keywords plus learned word counts. Only one side scores → confident; none or a tie → ask the user.
+  `learn(title, category, memory)` → new memory with each meaningful word's count increased.
+  Called when the user answers the question, changes a category, or drags a card across.
+- **Rollover (`rollover.ts`)** — `rollover(tasks, today)`: every active task (and unfinished
+  sub-task) with `plannedDate < today` gets `plannedDate = today` and
+  `rolloverCount += daysBetween(oldDate, today)`. Running it twice on the same day changes
+  nothing (safe to run on every app start and when the tab becomes visible after midnight).
+- **Timer (`timer.ts`)** — `startTimer`, `pauseTimer`, `resumeTimer`, `stopTimer`, `elapsedMs`.
+  Each takes `now` as a parameter. Pause/stop returns the finished `Session` to save.
+  Elapsed time = sum of this run's saved sessions + (now − segmentStart if running).
+  Because only timestamps are stored, a page refresh simply recalculates — nothing is lost.
+- **Board (`board.ts`)** — which tasks show on a given day, sorted by `order`, with flags
+  `isOverdue`, `isRolledOver`, `subTasksDone/Total`.
+- **Colours (`colors.ts`)** — `pickColor(neighbourColors)` returns a palette colour not equal to
+  the card above/below.
+- **Habits (`habits.ts`)** — `currentStreak`, `bestStreak`, `completionRate(from, to)`,
+  `weekGrid`, `monthGrid`. Days before a habit was created don't count.
+- **Productivity (`productivity.ts`)** — `daySummary(sessions, tasks, habitLogs, date)`,
+  `timelineBlocks(sessions, date)`, `weeklyTotals(sessions, weekStart)`.
+  Sessions crossing midnight are split between the two days.
+- **Quotes (`quotes.ts`)** — `quoteForDate(date)` picks from a built-in list using the day number,
+  so everyone sees the same quote all day and a new one tomorrow.
+
+---
+
+## 7. Design tokens (from the mockup)
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#F3F5F9` | Page background |
+| `--surface` | `#FFFFFF` | Header, columns |
+| `--border` | `#E2E8F0` | Header line |
+| `--text` | `#0F172A` | Main text, timer bar background |
+| `--text-muted` | `#475569` | Date line, hints |
+| `--official` / `--official-soft` | `#1E3A8A` / `#DBEAFE` | Official column, primary buttons |
+| `--personal` / `--personal-soft` | `#0F766E` / `#CCFBF1` | Personal column |
+| `--running` | `#34D399` (dot), `#A7F3D0`/`#065F46` (tag) | Running indicator |
+| `--stop` | `#F43F5E` | Stop button |
+| `--rolled-bg` / `--rolled-text` | `#FDE68A` / `#78350F` | Amber rolled-over badge |
+| `--overdue` | `#DC2626` | Red border + "Overdue" badge |
+| Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
+| Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
+| Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
+| Motion | column `flex-grow .35s ease`, card hover `.25s ease` | |
+
+**Card palette** (bg / label): teal `#CCFBF1/#0D9488`, sky `#E0F2FE/#0284C7`,
+pink `#FCE7F3/#DB2777`, blue `#DBEAFE/#2563EB`, violet `#EDE9FE/#7C3AED`,
+rose `#FFE4E6/#E11D48`, green `#DCFCE7/#16A34A`.
+
+**Responsive layout**
+- ≥ 1024px: columns side by side at 65 / 35 (`flex: 65 1 300px` / `flex: 35 1 300px`, as in the
+  mockup). The focused column lays its cards out in a grid (`minmax(240px, 1fr)`).
+- 768–1023px: still side by side, cards in a single column.
+- < 768px: columns stack, focused column first; the other column is collapsible.
+  Header tabs become a bottom tab bar; "Add to pool" becomes a floating "+" button.
+- Minimum tap target 44px. Max content width 1360px.
+
+---
+
+## 8. Sprint plan (follows the Build order)
+
+Each sprint ends with: tests passing, a short demo checklist, and a deploy to Vercel.
+
+**Sprint 0 — Project setup**
+- Vite + React + TS scaffold, ESLint/Prettier, Vitest, `tokens.css`, fonts.
+- `types.ts`, `storage.ts` skeleton (settings + user), `dates.ts` with tests.
+- App shell: `Header`, `NavTabs` (empty tabs), `WelcomeScreen` (name).
+- Connect GitHub repo to Vercel.
+- *Done when:* app opens, asks your name once, shows empty tabs; deployed link works.
+
+**Sprint 1 — Task pool + scheduling questions + classification**
+- `classifier.ts` + tests (keywords, tie/no match → ask, learning).
+- Task storage, `AddTaskWizard` (all steps incl. sub-tasks, date validation), `N` shortcut,
+  floating "+", `TaskPoolButton` with badge, `TaskPoolPanel`, `colors.ts`.
+- *Done when:* you can add "Prepare client report" and it's auto-labelled Official; an unclear
+  task asks you, and next time a similar task is auto-labelled.
+
+**Sprint 2 — Today screen + toggle + rollover**
+- `rollover.ts` + tests, `board.ts` + tests.
+- `TodayPage`, `DayHeading` (date only for now), `ModeToggle` with animation, `Board`,
+  `BoardColumn`, `TaskCard` (badges, progress), drag & drop with `@dnd-kit`,
+  `TaskDetailModal`, `SubTaskChecklist`, `ColorPicker`.
+- *Done when:* the screen matches the mockup; changing the computer date shows rolled-over and
+  overdue badges correctly; dragging a card to the other column changes its category.
+
+**Sprint 3 — Timer + completion question + celebrations + session logging**
+- `timer.ts` + tests (pause not counted, refresh-safe, one timer at a time).
+- `TimerBar` on all tabs, timer on task or sub-task, `StopTimerDialog`, session saving.
+- `sounds.ts` (4 sounds × 3 themes), `CelebrationPopup` with confetti + mute,
+  sub-task "pop", "all sub-tasks done?" prompt. Sound settings in `SettingsPanel`.
+- *Done when:* start → pause → refresh → resume → stop → "Yes" shows celebration with the correct
+  time, and pause time isn't counted.
+
+**Sprint 4 — Motivation messages + all-done celebration**
+- `quotes.ts` + test, quote in `DayHeading`, `AllDoneScreen` + fanfare.
+- *Done when:* quote changes by date; finishing the last task of the day shows the all-done screen.
+
+**Sprint 5 — Habits tab**
+- `habits.ts` + tests (streaks, %, grids, creation date), habit storage.
+- `HabitsPage`, `TodayHabitList`, `HabitForm`, `HabitOverview`, `WeekGrid`, `MonthGrid`,
+  `HabitCalendar`, `HabitStats`, chimes; welcome screen gets "add starting habits".
+- *Done when:* ticking/unticking works for today and past days (not future); streaks and
+  percentages are correct.
+
+**Sprint 6 — Productivity tab**
+- `productivity.ts` + tests (summaries, midnight split, weekly totals).
+- `ProductivityPage`, `DayPicker`, `DayTimeline`, `DaySummary`, `WeeklyBarChart`.
+- *Done when:* the timeline shows each work session as a coloured block with breaks as gaps.
+
+**Sprint 7 — Completed history, Excel export, backup/import**
+- `CompletedHistory`, `excel.ts` (Completed sheet with sub-tasks under parents; Sessions sheet
+  with Sub-task column), `BackupSection` (export/import with validation + confirm),
+  "data is saved only in this browser" note.
+- *Done when:* the downloaded `.xlsx` opens in Excel with both sheets; a backup exported from one
+  browser imports correctly into another.
+
+---
+
+## 9. Open questions / unclear points
+
+My proposed answer is in *italics* — I'll build it that way unless you say otherwise.
+
+**Task pool & adding tasks**
+1. **What exactly is "the pool"?** The spec says the pool holds tasks "without a planned date",
+   but also that every new task is asked for a planned date. Is the planned date optional
+   (a "Not sure yet" option)? And does the pool show *all* unfinished tasks, or only unscheduled
+   / future ones? (The mockup badge shows 7, which equals today's 3 + 4 tasks.)
+   *Proposal: planned date and deadline are both optional ("Skip"); pool shows all unfinished
+   tasks, grouped "Unscheduled / Today / Upcoming"; badge = total unfinished.*
+2. Can tasks be **deleted** (not completed)? Can a completed task be **un-completed**?
+   *Proposal: delete from the detail popup (with confirm); "Undo" on the celebration popup only.*
+3. Should **dragging a card to the other column** also teach the classifier? *Proposal: yes.*
+4. What counts as "important words" for learning? *Proposal: all words of 3+ letters minus
+   common filler words.*
+
+**Sub-tasks**
+5. If a sub-task is planned for a day **different from its parent**, should the parent card
+   appear on *both* days? *Proposal: yes; on the sub-task's day the card highlights that sub-task.*
+6. When the timer runs on a **sub-task** and you press Stop, does "Did you complete this task?"
+   refer to the sub-task? *Proposal: yes — "Yes" ticks the sub-task (small "pop" celebration).*
+
+**Timer**
+7. The celebration says "completed in &lt;time&gt;" — **this session only, or total** time across
+   all days? *Proposal: total time from all sessions for that task.*
+8. Clicking **Start on another task** while one is running? *Proposal: ask "Stop current task and
+   start this one?"*
+9. What happens to a timer left **running past midnight**? *Proposal: keep running; the session is
+   split across the two days in reports.*
+
+**Rollover**
+10. If the app isn't opened for 3 days, is a task "rolled over 1×" or "3×"?
+    *Proposal: 3× (counts days).*
+11. Rollover can push a task's planned date past its deadline. *Proposal: allowed — it just shows
+    the red "Overdue" badge.*
+12. "Neighbouring cards" colour rule: only when created, or re-checked after drag-and-drop?
+    *Proposal: only at creation (re-colouring on drag would surprise the user).*
+
+**Navigation & screens**
+13. **Where do Settings and Completed history live?** They aren't in the 3 tabs.
+    *Proposal: a ⚙ Settings button in the header; Completed history + Download Excel at the bottom
+    of the Productivity tab.*
+14. On a **phone**, 65 / 35 side by side is too narrow to read. *Proposal: stack the columns,
+    focused one first, the other collapsible.*
+15. The mockup shows "Due today" — what does a card with **no deadline** show? *Proposal: nothing.*
+16. In the mockup the focused column shows cards in a **2-column grid** and the small one in a
+    single column. Is that intended? *Proposal: yes.*
+
+**Habits & productivity**
+17. For habit %, does a habit created mid-month count the days **before it existed** as missed?
+    *Proposal: no.*
+18. Deleting a habit — delete its history too? *Proposal: yes, with a warning.*
+19. Sessions **outside 6 AM–12 AM** (e.g. 1 AM)? *Proposal: timeline grows to show them.*
+20. Excel "Time spent" format? *Proposal: `h:mm` (e.g. 1:25) plus a minutes column for sums.*
+
+**Data**
+21. **Import backup**: replace everything, or merge? *Proposal: replace, after a clear
+    "This will overwrite your current data" confirmation.*
+22. The `N` shortcut should be ignored while typing in a text box. *Assumed.*
+23. Minor: requirements mention `mockup.png`, the repo has `Today screen@1x.png`.
+    *Assumed to be the same file.*
