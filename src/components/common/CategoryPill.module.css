@@ -1,0 +1,18 @@
+.pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.personal {
+  color: var(--personal);
+  background: var(--personal-soft);
+}
+
+.official {
+  color: var(--official);
+  background: var(--official-soft);
+}

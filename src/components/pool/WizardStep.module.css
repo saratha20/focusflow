@@ -1,0 +1,97 @@
+/* Shared layout for every step of the "Add to pool" wizard. */
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.taskName {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.question {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.input {
+  min-height: var(--tap-min);
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  font-size: 16px; /* 16px stops iPhones zooming in */
+  width: 100%;
+}
+
+.input:focus-visible {
+  outline-offset: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--official);
+  background: var(--official-soft);
+  color: var(--official);
+  font-weight: 600;
+}
+
+.error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--overdue);
+  background: var(--error-bg);
+  padding: 8px 12px;
+  border-radius: var(--radius-button);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+.actions > :first-child {
+  margin-right: auto; /* "Back" sits on the left, the main buttons on the right */
+}

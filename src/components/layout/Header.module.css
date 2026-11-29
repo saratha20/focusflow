@@ -16,3 +16,11 @@
 .spacer {
   flex-grow: 1;
 }
+
+@media (max-width: 767px) {
+  .inner {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    gap: 12px;
+  }
+}

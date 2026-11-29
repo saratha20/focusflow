@@ -3,12 +3,38 @@ import {
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
   StorageError,
+  deleteTask,
+  getClassifierMemory,
+  getCompletedTasks,
   getSettings,
+  getTasks,
   getUser,
   initStorage,
+  saveClassifierMemory,
   saveSettings,
+  saveTask,
+  saveTasks,
   saveUser,
 } from './storage';
+import type { Task } from './types';
+
+const task = (id: string, overrides: Partial<Task> = {}): Task => ({
+  id,
+  title: `Task ${id}`,
+  notes: '',
+  category: 'official',
+  plannedDate: '2026-11-29',
+  originalPlannedDate: '2026-11-29',
+  deadline: null,
+  color: { bg: '#DBEAFE', label: '#2563EB' },
+  order: 0,
+  subTasks: [],
+  status: 'active',
+  createdAt: 1,
+  completedAt: null,
+  rolloverCount: 0,
+  ...overrides,
+});
 
 describe('settings', () => {
   it('returns defaults on first visit', async () => {
@@ -66,5 +92,52 @@ describe('when storage is full', () => {
     });
     await expect(saveUser({ name: 'Priya', onboardedAt: 1 })).rejects.toBeInstanceOf(StorageError);
     spy.mockRestore();
+  });
+});
+
+describe('tasks', () => {
+  it('starts empty', async () => {
+    expect(await getTasks()).toEqual([]);
+  });
+
+  it('adds new tasks and updates existing ones by id', async () => {
+    await saveTask(task('a'));
+    await saveTask(task('b'));
+    await saveTask(task('a', { title: 'Renamed' }));
+    const tasks = await getTasks();
+    expect(tasks.map((t) => t.title)).toEqual(['Renamed', 'Task b']);
+  });
+
+  it('saves several tasks at once', async () => {
+    await saveTasks([task('a'), task('b'), task('c')]);
+    expect(await getTasks()).toHaveLength(3);
+  });
+
+  it('deletes a task', async () => {
+    await saveTasks([task('a'), task('b')]);
+    await deleteTask('a');
+    expect((await getTasks()).map((t) => t.id)).toEqual(['b']);
+  });
+
+  it('lists completed tasks newest first', async () => {
+    await saveTasks([
+      task('old', { status: 'completed', completedAt: 100 }),
+      task('active'),
+      task('new', { status: 'completed', completedAt: 200 }),
+    ]);
+    expect((await getCompletedTasks()).map((t) => t.id)).toEqual(['new', 'old']);
+  });
+
+  it('ignores damaged task data', async () => {
+    localStorage.setItem('focusflow:tasks', '{"oops": true}');
+    expect(await getTasks()).toEqual([]);
+  });
+});
+
+describe('classifier memory', () => {
+  it('starts empty, then saves and loads', async () => {
+    expect(await getClassifierMemory()).toEqual({});
+    await saveClassifierMemory({ dentist: { personal: 1, official: 0 } });
+    expect(await getClassifierMemory()).toEqual({ dentist: { personal: 1, official: 0 } });
   });
 });

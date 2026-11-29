@@ -1,0 +1,30 @@
+.tick {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--running-bg);
+  color: var(--running-text);
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+}
+
+.title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 14px;
+  color: var(--text-body);
+}
