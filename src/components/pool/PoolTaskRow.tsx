@@ -12,7 +12,7 @@ interface Props {
 }
 
 /**
- * One task in the Task Pool panel. Clicking it opens the edit popup.
+ * One task in the Task Pool panel. Clicking it opens the task details popup.
  * Unscheduled tasks also get a "Schedule" button.
  */
 export function PoolTaskRow({ task, onSchedule, onEdit }: Props) {
@@ -43,7 +43,7 @@ export function PoolTaskRow({ task, onSchedule, onEdit }: Props) {
         type="button"
         className={styles.title}
         onClick={onEdit}
-        aria-label={`Edit ${task.title}`}
+        aria-label={`Open ${task.title}`}
       >
         {task.title}
       </button>

@@ -1,9 +1,11 @@
 // Loads everything from storage once when the app starts, keeps it in React state,
 // and shares it with every component. Changes update the screen AND call storage.ts.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+// It also keeps track of "today" and runs rollover when the app opens and when a new day starts.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as storage from '../storage';
-import { nowMs } from '../logic/dates';
-import type { ClassifierMemory, Id, Settings, Task, User } from '../types';
+import { nowMs, todayLocal } from '../logic/dates';
+import { rollover } from '../logic/rollover';
+import type { ClassifierMemory, Id, LocalDate, Settings, Task, User } from '../types';
 import { AppDataContext, type AppData } from './appData';
 
 interface Loaded {
@@ -20,23 +22,62 @@ function mergeTasks(current: Task[], changed: Task[]): Task[] {
   return [...byId.values()];
 }
 
+/** Runs rollover for `day`, saves the tasks it moved, and returns the full updated list. */
+async function rollTasksTo(tasks: Task[], day: LocalDate): Promise<Task[]> {
+  const moved = rollover(tasks, day);
+  if (moved.length === 0) return tasks;
+  await storage.saveTasks(moved);
+  return mergeTasks(tasks, moved);
+}
+
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [today, setToday] = useState<LocalDate>(todayLocal);
+  // Refs hold the latest values for the "has the day changed?" check below.
+  const todayRef = useRef(today);
+  const tasksRef = useRef<Task[]>([]);
+  useEffect(() => {
+    tasksRef.current = loaded?.tasks ?? [];
+  }, [loaded]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       await storage.initStorage();
-      const [user, settings, tasks, classifierMemory] = await Promise.all([
+      const [user, settings, savedTasks, classifierMemory] = await Promise.all([
         storage.getUser(),
         storage.getSettings(),
         storage.getTasks(),
         storage.getClassifierMemory(),
       ]);
+      // Rollover on opening the app: unfinished tasks from earlier days move to today.
+      const tasks = await rollTasksTo(savedTasks, todayRef.current);
       if (!cancelled) setLoaded({ user, settings, tasks, classifierMemory });
     })();
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  // If the app stays open past midnight (or the laptop wakes up the next morning),
+  // switch to the new day and run rollover again. Checked when the tab comes back into
+  // view, when the window gets focus, and once a minute.
+  useEffect(() => {
+    async function checkForNewDay() {
+      const now = todayLocal();
+      if (now === todayRef.current) return;
+      todayRef.current = now;
+      setToday(now);
+      const tasks = await rollTasksTo(tasksRef.current, now);
+      setLoaded((prev) => (prev ? { ...prev, tasks } : prev));
+    }
+    document.addEventListener('visibilitychange', checkForNewDay);
+    window.addEventListener('focus', checkForNewDay);
+    const timer = window.setInterval(checkForNewDay, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', checkForNewDay);
+      window.removeEventListener('focus', checkForNewDay);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -77,6 +118,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       loaded
         ? {
             ...loaded,
+            today,
             completeOnboarding,
             updateSettings,
             putTasks,
@@ -84,7 +126,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             setClassifierMemory,
           }
         : null,
-    [loaded, completeOnboarding, updateSettings, putTasks, removeTask, setClassifierMemory],
+    [loaded, today, completeOnboarding, updateSettings, putTasks, removeTask, setClassifierMemory],
   );
 
   // Storage is instant today, so this blank moment is too short to notice.

@@ -13,7 +13,10 @@ export const CARD_PALETTE: readonly CardColor[] = [
   { bg: '#DCFCE7', label: '#16A34A' }, // green
 ];
 
-function sameColor(a: CardColor, b: CardColor): boolean {
+/** Names for each palette colour (same order), read out by screen readers in the colour picker. */
+export const CARD_COLOR_NAMES = ['Teal', 'Sky', 'Pink', 'Blue', 'Violet', 'Rose', 'Green'] as const;
+
+export function sameColor(a: CardColor, b: CardColor): boolean {
   return a.bg.toLowerCase() === b.bg.toLowerCase();
 }
 

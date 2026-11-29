@@ -3,10 +3,13 @@
 import { useCallback } from 'react';
 import { learn } from '../classifier';
 import { nowMs } from '../logic/dates';
+import { applyBoardOrder, type BoardArrangement } from '../logic/board';
 import {
   applyTaskEdits,
   createTask,
   scheduleTask,
+  setSubTaskDone,
+  toTaskEdits,
   validateTaskEdits,
   type TaskDraft,
   type TaskEdits,
@@ -52,7 +55,7 @@ export function useTasks() {
     async (id: Id, edits: TaskEdits): Promise<string | null> => {
       const task = tasks.find((t) => t.id === id);
       if (!task) return 'This task no longer exists.';
-      const problem = validateTaskEdits(edits);
+      const problem = validateTaskEdits(edits, toTaskEdits(task)); // only checks changed dates
       if (problem) return problem;
       const updated = applyTaskEdits(task, edits, { existing: tasks });
       if (updated.category !== task.category)
@@ -66,5 +69,44 @@ export function useTasks() {
   /** Deletes a task and its sub-tasks for good. */
   const deleteTask = useCallback((id: Id) => removeTask(id), [removeTask]);
 
-  return { tasks, classifierMemory, addTask, schedule, rememberCategory, updateTask, deleteTask };
+  /** Ticks or unticks a sub-task (saved straight away, no "Save" needed). */
+  const tickSubTask = useCallback(
+    async (taskId: Id, subTaskId: Id, done: boolean) => {
+      const task = tasks.find((t) => t.id === taskId);
+      if (task) await putTasks([setSubTaskDone(task, subTaskId, done, nowMs())]);
+    },
+    [tasks, putTasks],
+  );
+
+  /**
+   * Saves the board after drag-and-drop. Cards dropped on the other column change category,
+   * and the classifier learns from that (like answering "Personal or Official?").
+   */
+  const arrangeBoard = useCallback(
+    async (arrangement: BoardArrangement) => {
+      const changed = applyBoardOrder(tasks, arrangement);
+      if (changed.length === 0) return;
+      let memory = classifierMemory;
+      for (const task of changed) {
+        const before = tasks.find((t) => t.id === task.id);
+        if (before && before.category !== task.category)
+          memory = learn(task.title, task.category, memory);
+      }
+      if (memory !== classifierMemory) await setClassifierMemory(memory);
+      await putTasks(changed);
+    },
+    [tasks, classifierMemory, putTasks, setClassifierMemory],
+  );
+
+  return {
+    tasks,
+    classifierMemory,
+    addTask,
+    schedule,
+    rememberCategory,
+    updateTask,
+    deleteTask,
+    tickSubTask,
+    arrangeBoard,
+  };
 }

@@ -50,7 +50,7 @@ describe('Add to pool wizard', () => {
 
     // Category was NOT asked; it shows as detected
     expect(screen.getByText('Detected automatically')).toBeInTheDocument();
-    expect(screen.getByText('Official')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Official')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'No, save task' }));
 
     expect(
@@ -75,7 +75,7 @@ describe('Add to pool wizard', () => {
     await user.click(screen.getByRole('button', { name: 'No deadline' }));
 
     expect(screen.getByText('Is this Personal or Official?')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Personal/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Personal/ }));
     await user.click(screen.getByRole('button', { name: 'No, save task' }));
     await screen.findByText(/Added/);
     expect((await getClassifierMemory()).dentist).toEqual({ personal: 1, official: 0 });
@@ -87,7 +87,7 @@ describe('Add to pool wizard', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'No deadline' }));
     expect(screen.getByText('Detected automatically')).toBeInTheDocument();
-    expect(screen.getByText('Personal')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Personal')).toBeInTheDocument();
   });
 
   it('learns when the user switches a detected category', async () => {
@@ -96,7 +96,7 @@ describe('Add to pool wizard', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('button', { name: 'No deadline' }));
     // "shopping" (Personal) and "office" (Official) both match → it asks
-    await user.click(screen.getByRole('button', { name: /Official/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Official/ }));
     await user.click(screen.getByRole('button', { name: 'Switch to Personal' }));
     expect(screen.getByText('Your choice')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'No, save task' }));

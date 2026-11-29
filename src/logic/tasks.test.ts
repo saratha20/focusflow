@@ -8,6 +8,7 @@ import {
   groupPoolTasks,
   poolCount,
   scheduleTask,
+  setSubTaskDone,
   toTaskEdits,
   validateSubTaskDates,
   validateTaskDates,
@@ -242,5 +243,99 @@ describe('deleteConfirmMessage', () => {
     expect(deleteConfirmMessage(make({ title: 'Gym', subTasks: [] }))).toBe(
       "Delete 'Gym'? This can't be undone.",
     );
+  });
+});
+
+describe('colour, notes and rollover badge in edits', () => {
+  it('saves a new colour and trimmed notes', () => {
+    const task = make();
+    const edited = applyTaskEdits(
+      task,
+      { ...toTaskEdits(task), color: CARD_PALETTE[4]!, notes: '  Ask Sam for figures \n' },
+      { existing: [task] },
+    );
+    expect(edited.color).toEqual(CARD_PALETTE[4]);
+    expect(edited.notes).toBe('Ask Sam for figures');
+  });
+
+  it('clears the "rolled over" badge when the planned day is changed by hand', () => {
+    const rolled = { ...make(), rolloverCount: 2 };
+    const sameDay = applyTaskEdits(
+      rolled,
+      { ...toTaskEdits(rolled), title: 'x' },
+      { existing: [] },
+    );
+    expect(sameDay.rolloverCount).toBe(2);
+    const moved = applyTaskEdits(
+      rolled,
+      { ...toTaskEdits(rolled), plannedDate: '2026-12-04' },
+      { existing: [] },
+    );
+    expect(moved.rolloverCount).toBe(0);
+  });
+});
+
+describe('setSubTaskDone', () => {
+  it('ticks and unticks one sub-task, recording when', () => {
+    const task = make({ subTasks: [{ title: 'A', plannedDate: null, deadline: null }] });
+    const id = task.subTasks[0]!.id;
+    const ticked = setSubTaskDone(task, id, true, 5000);
+    expect(ticked.subTasks[0]).toMatchObject({ done: true, completedAt: 5000 });
+    expect(task.subTasks[0]!.done).toBe(false); // original unchanged
+    expect(setSubTaskDone(ticked, id, false, 6000).subTasks[0]).toMatchObject({
+      done: false,
+      completedAt: null,
+    });
+  });
+});
+
+describe('validateTaskEdits only checks dates that were changed', () => {
+  // A task due 29 Nov that rolled over to 1 Dec: planned day is now after the last day (overdue).
+  const overdue = () => ({
+    ...make({ plannedDate: '2026-12-01', deadline: '2026-11-29' }),
+    subTasks: [
+      {
+        id: 'sub',
+        title: 'Rolled sub-task',
+        plannedDate: '2026-12-01', // rolled past the main task's last day
+        deadline: null,
+        done: false,
+        completedAt: null,
+        order: 0,
+      },
+    ],
+  });
+
+  it('lets an overdue task save when only notes or colour change', () => {
+    const before = toTaskEdits(overdue());
+    expect(validateTaskEdits({ ...before, notes: 'Call them first' }, before)).toBeNull();
+    expect(validateTaskEdits({ ...before, color: CARD_PALETTE[5]! }, before)).toBeNull();
+  });
+
+  it('still checks the order when the planned day or last day is changed', () => {
+    const before = toTaskEdits(overdue());
+    expect(validateTaskEdits({ ...before, deadline: '2026-11-30' }, before)).toMatch(
+      /can't be before the planned day/,
+    );
+    expect(validateTaskEdits({ ...before, plannedDate: '2026-12-02' }, before)).toMatch(
+      /can't be before the planned day/,
+    );
+    // Fixing it properly is fine
+    expect(validateTaskEdits({ ...before, deadline: '2026-12-05' }, before)).toBeNull();
+  });
+
+  it('checks a sub-task only when its own dates (or the main last day) change', () => {
+    const before = toTaskEdits(overdue());
+    const subs = before.subTasks;
+    expect(
+      validateTaskEdits({ ...before, subTasks: [{ ...subs[0]!, title: 'Renamed' }] }, before),
+    ).toBeNull();
+    expect(
+      validateTaskEdits({ ...before, subTasks: [{ ...subs[0]!, deadline: '2026-12-04' }] }, before),
+    ).toMatch(/^Sub-task 1:/);
+  });
+
+  it('checks everything when there is nothing to compare with (e.g. brand-new tasks)', () => {
+    expect(validateTaskEdits(toTaskEdits(overdue()))).toMatch(/can't be before the planned day/);
   });
 });

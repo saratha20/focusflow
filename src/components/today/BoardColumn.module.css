@@ -1,0 +1,185 @@
+.column {
+  min-width: 0;
+  border-radius: var(--radius-panel);
+  /* Smoothly grow / shrink when the mode changes. */
+  transition:
+    flex-grow 0.35s ease,
+    flex-basis 0.35s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.personal {
+  --column-color: var(--personal);
+  --column-soft: var(--personal-soft);
+}
+
+.official {
+  --column-color: var(--official);
+  --column-soft: var(--official-soft);
+}
+
+/* ---- In focus: fills the board ---- */
+.focused {
+  flex: 1 1 0;
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  border-top: 5px solid var(--column-color);
+}
+
+.focused.over {
+  background: var(--drop-zone);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--column-color);
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--column-color);
+  background: var(--column-soft);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.inFocus {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--column-color);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+/* As many cards per row as fit. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  min-height: 60px;
+  animation: fade-in 0.35s ease;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 18px 8px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* ---- Not in focus: a slim, quiet strip ---- */
+.strip {
+  flex: 0 0 60px;
+  align-self: stretch;
+  min-height: 220px;
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.strip:hover {
+  background: var(--surface-muted);
+}
+
+/* While a card is dragged over the strip, show it will land in that category. */
+.strip.over {
+  background: var(--column-soft);
+  border: 2px dashed var(--column-color);
+}
+
+.stripButton {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text-quiet);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  animation: fade-in 0.35s ease;
+}
+
+.stripButton:hover,
+.over .stripButton {
+  color: var(--text-muted);
+}
+
+.stripText {
+  writing-mode: vertical-rl; /* written top-to-bottom */
+  white-space: nowrap;
+}
+
+.arrow {
+  display: none; /* only on phones */
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Phones: the strip becomes a thin bar under the focused list ---- */
+@media (max-width: 767px) {
+  .focused {
+    flex-basis: 100%;
+    padding: 14px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .strip {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 0;
+    order: 1; /* always below the focused list */
+  }
+
+  .stripButton {
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    min-height: 48px;
+  }
+
+  .stripText {
+    writing-mode: horizontal-tb;
+  }
+
+  .arrow {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column,
+  .cards,
+  .stripButton {
+    transition: none;
+    animation: none;
+  }
+}

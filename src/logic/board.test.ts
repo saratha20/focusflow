@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import type { SubTask, Task } from '../types';
+import { applyBoardOrder, buildBoard, cardStatus, moveInArrangement } from './board';
+
+const sub = (overrides: Partial<SubTask> = {}): SubTask => ({
+  id: 's',
+  title: 'Sub',
+  plannedDate: null,
+  deadline: null,
+  done: false,
+  completedAt: null,
+  order: 0,
+  ...overrides,
+});
+
+const task = (id: string, overrides: Partial<Task> = {}): Task => ({
+  id,
+  title: id,
+  notes: '',
+  category: 'official',
+  plannedDate: '2026-11-29',
+  originalPlannedDate: '2026-11-29',
+  deadline: null,
+  color: { bg: '#DBEAFE', label: '#2563EB' },
+  order: 0,
+  subTasks: [],
+  status: 'active',
+  createdAt: 1,
+  completedAt: null,
+  rolloverCount: 0,
+  ...overrides,
+});
+
+const ids = (cards: { task: Task }[]) => cards.map((c) => c.task.id);
+
+describe('buildBoard', () => {
+  it("puts today's active tasks in their column, sorted by position", () => {
+    const board = buildBoard(
+      [
+        task('o2', { order: 2 }),
+        task('p1', { category: 'personal', order: 1 }),
+        task('o1', { order: 1 }),
+        task('later', { plannedDate: '2026-12-01' }),
+        task('none', { plannedDate: null }),
+        task('done', { status: 'completed' }),
+      ],
+      '2026-11-29',
+    );
+    expect(ids(board.official)).toEqual(['o1', 'o2']);
+    expect(ids(board.personal)).toEqual(['p1']);
+  });
+
+  it('uses creation time when two cards have the same position', () => {
+    const board = buildBoard(
+      [task('b', { createdAt: 2 }), task('a', { createdAt: 1 })],
+      '2026-11-29',
+    );
+    expect(ids(board.official)).toEqual(['a', 'b']);
+  });
+
+  it('shows a card on the day one of its unfinished sub-tasks is planned', () => {
+    const t = task('report', {
+      plannedDate: '2026-12-02',
+      subTasks: [
+        sub({ id: 'today', title: 'Collect data', plannedDate: '2026-11-29' }),
+        sub({ id: 'doneToday', plannedDate: '2026-11-29', done: true }),
+        sub({ id: 'other', plannedDate: '2026-11-30' }),
+      ],
+    });
+    const board = buildBoard([t], '2026-11-29');
+    expect(ids(board.official)).toEqual(['report']);
+    expect(board.official[0]!.subTasksForDay.map((s) => s.id)).toEqual(['today']);
+    expect(buildBoard([t], '2026-12-02').official[0]!.subTasksForDay).toEqual([]);
+  });
+});
+
+describe('cardStatus', () => {
+  it('shows the deadline, sub-task progress and no badges for a normal task', () => {
+    const t = task('t', {
+      deadline: '2026-11-30',
+      subTasks: [sub({ done: true }), sub(), sub()],
+    });
+    expect(cardStatus(t, '2026-11-29')).toEqual({
+      dueLabel: 'Due 30 Nov',
+      overdue: false,
+      rolledLabel: null,
+      subDone: 1,
+      subTotal: 3,
+    });
+  });
+
+  it('says "Due today" on the deadline day (not overdue yet)', () => {
+    const status = cardStatus(task('t', { deadline: '2026-11-29' }), '2026-11-29');
+    expect(status.dueLabel).toBe('Due today');
+    expect(status.overdue).toBe(false);
+  });
+
+  it('marks tasks past their deadline as overdue', () => {
+    expect(cardStatus(task('t', { deadline: '2026-11-28' }), '2026-11-29').overdue).toBe(true);
+  });
+
+  it('labels rolled-over tasks', () => {
+    expect(cardStatus(task('t', { rolloverCount: 1 }), '2026-11-29').rolledLabel).toBe(
+      'From yesterday',
+    );
+    expect(cardStatus(task('t', { rolloverCount: 3 }), '2026-11-29').rolledLabel).toBe(
+      'Rolled over 3×',
+    );
+  });
+
+  it('has no due label without a deadline', () => {
+    expect(cardStatus(task('t'), '2026-11-29').dueLabel).toBeNull();
+  });
+});
+
+describe('moveInArrangement', () => {
+  const start = { personal: ['p1', 'p2'], official: ['o1', 'o2', 'o3'] };
+
+  it('reorders inside a column', () => {
+    expect(moveInArrangement(start, 'o3', 'official', 0)).toEqual({
+      personal: ['p1', 'p2'],
+      official: ['o3', 'o1', 'o2'],
+    });
+  });
+
+  it('moves a card to the other column', () => {
+    expect(moveInArrangement(start, 'o1', 'personal', 1)).toEqual({
+      personal: ['p1', 'o1', 'p2'],
+      official: ['o2', 'o3'],
+    });
+  });
+
+  it('keeps the index inside the list', () => {
+    expect(moveInArrangement(start, 'p1', 'official', 99).official).toEqual([
+      'o1',
+      'o2',
+      'o3',
+      'p1',
+    ]);
+  });
+});
+
+describe('applyBoardOrder', () => {
+  it('saves new positions and categories, and returns only changed tasks', () => {
+    const tasks = [
+      task('p1', { category: 'personal', order: 0 }),
+      task('o1', { order: 0 }),
+      task('o2', { order: 1 }),
+    ];
+    const changed = applyBoardOrder(tasks, { personal: ['o2', 'p1'], official: ['o1'] });
+    expect(changed.map((t) => [t.id, t.category, t.order])).toEqual([
+      ['o2', 'personal', 0],
+      ['p1', 'personal', 1],
+    ]);
+  });
+
+  it('returns nothing when nothing moved', () => {
+    const tasks = [task('o1', { order: 0 }), task('o2', { order: 1 })];
+    expect(applyBoardOrder(tasks, { personal: [], official: ['o1', 'o2'] })).toEqual([]);
+  });
+});

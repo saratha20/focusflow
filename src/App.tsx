@@ -14,11 +14,11 @@ import { ProductivityPage } from './components/productivity/ProductivityPage';
 import { AddTaskWizard } from './components/pool/AddTaskWizard';
 import { TaskPoolPanel } from './components/pool/TaskPoolPanel';
 import { FloatingAddButton } from './components/pool/AddToPoolButton';
-import { EditTaskModal } from './components/task-detail/EditTaskModal';
+import { TaskDetailModal } from './components/task-detail/TaskDetailModal';
 import styles from './App.module.css';
 
-/** Which popup is open. Editing remembers the task, and goes back to the pool when closed. */
-type Popup = 'none' | 'pool' | 'addTask' | { editTaskId: string };
+/** Which popup is open. Task details remember where they were opened from, to go back there. */
+type Popup = 'none' | 'pool' | 'addTask' | { taskId: string; from: 'pool' | 'board' };
 
 export function App() {
   const { user, tasks } = useAppData();
@@ -48,7 +48,8 @@ export function App() {
   }
 
   const close = () => setPopup('none');
-  const editing = typeof popup === 'object' ? tasks.find((t) => t.id === popup.editTaskId) : null;
+  const detail = typeof popup === 'object' ? popup : null;
+  const detailTask = detail ? tasks.find((t) => t.id === detail.taskId) : undefined;
   return (
     <div className={styles.app}>
       <PretendDateBanner />
@@ -60,7 +61,12 @@ export function App() {
         onAddTask={() => setPopup('addTask')}
       />
       <main className={styles.main}>
-        {tab === 'today' && <TodayPage userName={user.name} onOpenPool={() => setPopup('pool')} />}
+        {tab === 'today' && (
+          <TodayPage
+            userName={user.name}
+            onOpenTask={(id) => setPopup({ taskId: id, from: 'board' })}
+          />
+        )}
         {tab === 'habits' && <HabitsPage />}
         {tab === 'productivity' && <ProductivityPage />}
       </main>
@@ -70,10 +76,16 @@ export function App() {
         <TaskPoolPanel
           onClose={close}
           onAddTask={() => setPopup('addTask')}
-          onEditTask={(id) => setPopup({ editTaskId: id })}
+          onEditTask={(id) => setPopup({ taskId: id, from: 'pool' })}
         />
       )}
-      {editing && <EditTaskModal task={editing} onClose={() => setPopup('pool')} />}
+      {detail && detailTask && (
+        <TaskDetailModal
+          key={detailTask.id}
+          task={detailTask}
+          onClose={() => setPopup(detail.from === 'pool' ? 'pool' : 'none')}
+        />
+      )}
       {popup === 'addTask' && <AddTaskWizard onClose={close} />}
     </div>
   );

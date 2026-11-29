@@ -1,0 +1,101 @@
+// What the Today board shows: which cards, in which column and order, and their badges.
+// Plus the rule for saving a new arrangement after drag-and-drop.
+import type { Category, Id, LocalDate, SubTask, Task } from '../types';
+import { daysBetween, formatShortDate } from './dates';
+
+export interface BoardCard {
+  task: Task;
+  /**
+   * Sub-tasks planned for this day when the main task itself is planned for ANOTHER day.
+   * (The card then appears on this day because of them — requirements section 1.)
+   */
+  subTasksForDay: SubTask[];
+}
+
+export type BoardColumns = Record<Category, BoardCard[]>;
+
+/** Sorts cards by their saved position (oldest first if two have the same position). */
+const byOrder = (a: Task, b: Task) => a.order - b.order || a.createdAt - b.createdAt;
+
+/** The Personal and Official columns for one day. */
+export function buildBoard(tasks: Task[], day: LocalDate): BoardColumns {
+  const columns: BoardColumns = { personal: [], official: [] };
+  const active = tasks.filter((t) => t.status === 'active').sort(byOrder);
+
+  for (const task of active) {
+    if (task.plannedDate === day) {
+      columns[task.category].push({ task, subTasksForDay: [] });
+      continue;
+    }
+    const subTasksForDay = task.subTasks.filter((s) => !s.done && s.plannedDate === day);
+    if (subTasksForDay.length > 0) columns[task.category].push({ task, subTasksForDay });
+  }
+  return columns;
+}
+
+export interface CardStatus {
+  /** e.g. "Due today", "Due 30 Nov", or null when there is no deadline. */
+  dueLabel: string | null;
+  overdue: boolean;
+  /** "From yesterday" / "Rolled over 3×", or null if it was never rolled over. */
+  rolledLabel: string | null;
+  subDone: number;
+  subTotal: number;
+}
+
+/** Everything a card needs to show its small labels and badges. */
+export function cardStatus(task: Task, today: LocalDate): CardStatus {
+  const { deadline, rolloverCount } = task;
+  let dueLabel: string | null = null;
+  if (deadline) dueLabel = deadline === today ? 'Due today' : `Due ${formatShortDate(deadline)}`;
+
+  let rolledLabel: string | null = null;
+  if (rolloverCount === 1) rolledLabel = 'From yesterday';
+  else if (rolloverCount > 1) rolledLabel = `Rolled over ${rolloverCount}×`;
+
+  return {
+    dueLabel,
+    overdue: deadline !== null && daysBetween(deadline, today) > 0, // today is after the deadline
+    rolledLabel,
+    subDone: task.subTasks.filter((s) => s.done).length,
+    subTotal: task.subTasks.length,
+  };
+}
+
+/** The card ids in each column, top to bottom (what drag-and-drop works with). */
+export type BoardArrangement = Record<Category, Id[]>;
+
+/**
+ * After drag-and-drop: gives every card its new position (and new category if it was
+ * dropped on the other column). Returns ONLY the tasks that changed, so only those are saved.
+ */
+export function applyBoardOrder(tasks: Task[], arrangement: BoardArrangement): Task[] {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const changed: Task[] = [];
+  for (const category of ['personal', 'official'] as const) {
+    arrangement[category].forEach((id, index) => {
+      const task = byId.get(id);
+      if (!task) return;
+      if (task.category !== category || task.order !== index) {
+        changed.push({ ...task, category, order: index });
+      }
+    });
+  }
+  return changed;
+}
+
+/** Moves one card id from wherever it is to a column and position (used while dragging). */
+export function moveInArrangement(
+  arrangement: BoardArrangement,
+  id: Id,
+  to: Category,
+  toIndex: number,
+): BoardArrangement {
+  const next: BoardArrangement = {
+    personal: arrangement.personal.filter((x) => x !== id),
+    official: arrangement.official.filter((x) => x !== id),
+  };
+  const index = Math.max(0, Math.min(toIndex, next[to].length));
+  next[to] = [...next[to].slice(0, index), id, ...next[to].slice(index)];
+  return next;
+}
