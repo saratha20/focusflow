@@ -1,0 +1,65 @@
+/* Design tokens: every colour, font, radius and shadow comes from today-screen-mockup.html.
+   Components use these variables instead of hard-coded values (see CLAUDE.md). */
+:root {
+  /* Surfaces & text */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-body: #334155;
+  --text-muted: #475569;
+  --text-subtle: #94a3b8;
+
+  /* Categories */
+  --official: #1e3a8a;
+  --official-hover: #172554;
+  --official-soft: #dbeafe;
+  --personal: #0f766e;
+  --personal-soft: #ccfbf1;
+
+  /* Timer & status */
+  --timer-bg: #0f172a;
+  --timer-button: #1e293b;
+  --timer-button-border: #334155;
+  --running-dot: #34d399;
+  --running-bg: #a7f3d0;
+  --running-text: #065f46;
+  --stop: #f43f5e;
+  --rolled-bg: #fde68a;
+  --rolled-text: #78350f;
+  --overdue: #dc2626;
+  --toggle-track: #e2e8f0;
+  --pretend-bg: #fef3c7;
+  --pretend-text: #78350f;
+
+  /* Fonts */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Shape */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-button: 10px;
+  --radius-tab: 9px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-tab: 0 1px 3px rgba(15, 23, 42, 0.1);
+  --shadow-hover: 0 8px 18px rgba(15, 23, 42, 0.12);
+  --shadow-bar: 0 -2px 10px rgba(15, 23, 42, 0.08);
+
+  /* Layout */
+  --content-max: 1360px;
+  --gutter: 32px;
+  --tap-min: 44px;
+  --bottom-nav-height: 64px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --gutter: 16px;
+  }
+}

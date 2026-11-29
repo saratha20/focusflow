@@ -1,0 +1,66 @@
+import { useState, type FormEvent } from 'react';
+import { useAppData } from '../../state/useAppData';
+import { Logo } from '../layout/Logo';
+import styles from './WelcomeScreen.module.css';
+
+const MAX_NAME_LENGTH = 40;
+
+/** First visit only: asks the user's name. (Adding starting habits comes in Sprint 5.) */
+export function WelcomeScreen() {
+  const { completeOnboarding } = useAppData();
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault(); // stop the browser reloading the page
+    if (!trimmed) return;
+    setSaving(true);
+    try {
+      await completeOnboarding(trimmed);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={styles.page}>
+      <form className={styles.card} onSubmit={handleSubmit}>
+        <Logo />
+        <h1 className={styles.title}>Welcome! Let's get you set up.</h1>
+        <p className={styles.text}>
+          FocusFlow helps you plan your day, focus on one task at a time and build good habits.
+        </p>
+
+        <label htmlFor="welcome-name" className={styles.label}>
+          What should we call you?
+        </label>
+        <input
+          id="welcome-name"
+          className={styles.input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={MAX_NAME_LENGTH}
+          placeholder="Your first name"
+          autoComplete="given-name"
+          autoFocus
+        />
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className={styles.button} disabled={!trimmed || saving}>
+          Let's start
+        </button>
+
+        <p className={styles.note}>
+          🔒 Your data is saved only in this browser — nothing is sent to a server.
+        </p>
+      </form>
+    </div>
+  );
+}
