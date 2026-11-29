@@ -53,3 +53,20 @@
   padding: 8px 12px;
   border-radius: var(--radius-button);
 }
+
+.noWrap {
+  white-space: nowrap;
+}
+
+/* Text-style button ("Restore it" on the welcome screen), still 44px tall to tap. */
+.link {
+  min-height: var(--tap-min);
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--official);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

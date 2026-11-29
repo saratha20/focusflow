@@ -199,6 +199,10 @@ everything. Backups are the safety net. They live in a **Backup** section in Set
   "Replace your current data with this backup from &lt;date&gt;? (N tasks)" with Cancel /
   Replace. Replace swaps in the backup, reloads the app's data and shows "Backup restored".
   Older backups are upgraded on import (e.g. tasks without priority become Medium).
+  After a restore, "Last backup" becomes the backup file's date (or stays at a newer backup
+  already on record), so the reminder doesn't nag straight after restoring.
+- The **welcome screen** has "Have a backup? **Restore it**", which opens the same import flow;
+  after Replace the app goes straight to the board with the restored name.
 - The time of the last successful backup (manual or auto) is saved. Settings shows
   "Last backup: today / yesterday / N days ago / never".
 - **Reminder:** when there are tasks and the last backup is never or more than 7 days old, a

@@ -42,12 +42,14 @@ export function App() {
     return () => document.removeEventListener('keydown', handleKey);
   }, [user, popup]);
 
+  // Both screens start with <BackupProvider>, so React keeps the SAME one when a restored
+  // backup switches the welcome screen to the board (its "Backup restored" message stays).
   if (!user) {
     return (
-      <>
+      <BackupProvider>
         <PretendDateBanner />
         <WelcomeScreen />
-      </>
+      </BackupProvider>
     );
   }
 

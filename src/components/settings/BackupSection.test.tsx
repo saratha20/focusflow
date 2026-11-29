@@ -102,10 +102,14 @@ describe('Settings → Backup', () => {
     expect(ask).toHaveTextContent(
       'Replace your current data with this backup from 20 Nov 2026, 2:05 PM? (2 tasks)',
     );
+    // The date and its "?" are kept together on one line.
+    expect(within(ask).getByText('20 Nov 2026, 2:05 PM?').tagName).toBe('STRONG');
     await user.click(within(ask).getByRole('button', { name: 'Replace' }));
 
     expect(await screen.findByText('Backup restored')).toBeInTheDocument();
     expect((await getTasks()).map((t) => t.title)).toEqual(['Gym', 'Call mom']);
+    // "Last backup" becomes the backup file's date (20 Nov = 9 days ago), not "never".
+    expect(within(settings).getByText(/Last backup:/)).toHaveTextContent('Last backup: 9 days ago');
     await user.click(within(settings).getByRole('button', { name: 'Close' }));
     expect(screen.getByText('Call mom')).toBeInTheDocument();
     expect(screen.queryByText('Something else')).not.toBeInTheDocument();
@@ -135,6 +139,39 @@ describe('Settings → Backup', () => {
       "This file isn't a FocusFlow backup",
     );
     expect(screen.queryByRole('dialog', { name: 'Restore backup?' })).not.toBeInTheDocument();
+  });
+});
+
+describe('restoring from the welcome screen', () => {
+  it('"Have a backup? Restore it" brings back the name and tasks and opens the board', async () => {
+    await saveTasks([task('Gym')]);
+    const fileText = backupToText(await exportBackup(NOW.getTime())); // made "today"
+    localStorage.clear(); // like "Clear cookies and other site data"
+
+    const user = userEvent.setup();
+    renderApp();
+    expect(await screen.findByLabelText('What should we call you?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore it' })).toBeInTheDocument();
+    await user.upload(screen.getByLabelText('Choose a backup file'), jsonFile(fileText));
+    const ask = await screen.findByRole('dialog', { name: 'Restore backup?' });
+    await user.click(within(ask).getByRole('button', { name: 'Replace' }));
+
+    expect(await screen.findByText("Hi Priya, let's make today count.")).toBeInTheDocument();
+    expect(screen.getByText('Gym')).toBeInTheDocument();
+    expect(screen.getByText('Backup restored')).toBeInTheDocument();
+    // The backup was made today, so the reminder strip doesn't nag straight away.
+    expect(screen.queryByText(/Last backup/)).not.toBeInTheDocument();
+  });
+
+  it('shows the friendly message for a wrong file there too', async () => {
+    localStorage.clear();
+    const user = userEvent.setup();
+    renderApp();
+    await user.upload(await screen.findByLabelText('Choose a backup file'), jsonFile('oops'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "This file isn't a FocusFlow backup",
+    );
+    expect(screen.getByLabelText('What should we call you?')).toBeInTheDocument();
   });
 });
 

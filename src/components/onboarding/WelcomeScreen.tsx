@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAppData } from '../../state/useAppData';
 import { Logo } from '../layout/Logo';
+import { ImportBackupButton } from '../settings/ImportBackupButton';
 import { WelcomeIllustration } from './WelcomeIllustration';
 import { SideDoodles } from './SideDoodles';
 import { OFFICIAL_DOODLES } from './officialDoodles';
@@ -9,7 +10,10 @@ import styles from './WelcomeScreen.module.css';
 
 const MAX_NAME_LENGTH = 40;
 
-/** First visit only: asks the user's name. (Adding starting habits comes in Sprint 5.) */
+/**
+ * First visit only: asks the user's name, or restores a backup instead.
+ * (Adding starting habits comes in Sprint 5.)
+ */
 export function WelcomeScreen() {
   const { completeOnboarding } = useAppData();
   const [name, setName] = useState('');
@@ -67,6 +71,11 @@ export function WelcomeScreen() {
         <button type="submit" className={styles.button} disabled={!trimmed || saving}>
           Let's start
         </button>
+
+        {/* After clearing site data, bring everything back in one go (name included). */}
+        <p className={styles.restore}>
+          Have a backup? <ImportBackupButton look="link" />
+        </p>
 
         <p className={styles.note}>
           🔒 Your data is saved only in this browser — nothing is sent to a server.

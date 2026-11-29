@@ -1,4 +1,5 @@
 // "Import backup": pick a file → check it → "Replace your current data…?" → restore.
+// Used in Settings (a button) and on the welcome screen (a "Restore it" link).
 import { useRef, useState, type ChangeEvent } from 'react';
 import { backupTaskCount, parseBackup } from '../../logic/backup';
 import { formatDateTime } from '../../logic/dates';
@@ -10,7 +11,12 @@ import { Button } from '../common/Button';
 import { QuestionDialog } from '../common/QuestionDialog';
 import styles from './BackupSection.module.css';
 
-export function ImportBackupButton({ onRestored }: { onRestored: () => void }) {
+interface Props {
+  /** "button" in Settings; "link" on the welcome screen. */
+  look?: 'button' | 'link';
+}
+
+export function ImportBackupButton({ look = 'button' }: Props) {
   const { restore } = useBackup();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,8 +37,7 @@ export function ImportBackupButton({ onRestored }: { onRestored: () => void }) {
     const backup = pending;
     setPending(null);
     try {
-      await restore(backup);
-      onRestored();
+      await restore(backup); // shows "Backup restored" by itself
     } catch {
       setError('Sorry, the backup could not be restored. Your browser storage may be full.');
     }
@@ -41,7 +46,13 @@ export function ImportBackupButton({ onRestored }: { onRestored: () => void }) {
   const count = pending ? backupTaskCount(pending) : 0;
   return (
     <>
-      <Button onClick={() => inputRef.current?.click()}>⬆ Import backup</Button>
+      {look === 'button' ? (
+        <Button onClick={() => inputRef.current?.click()}>⬆ Import backup</Button>
+      ) : (
+        <button type="button" className={styles.link} onClick={() => inputRef.current?.click()}>
+          Restore it
+        </button>
+      )}
       <input
         ref={inputRef}
         type="file"
@@ -65,9 +76,12 @@ export function ImportBackupButton({ onRestored }: { onRestored: () => void }) {
           onYes={() => void replace()}
           onNo={() => setPending(null)}
         >
-          Replace your current data with this backup from{' '}
-          <strong>{formatDateTime(pending.exportedAt)}</strong>? ({count}{' '}
-          {count === 1 ? 'task' : 'tasks'})
+          {/* One paragraph, so it wraps like normal text; the date and "?" stay together. */}
+          <p>
+            Replace your current data with this backup from{' '}
+            <strong className={styles.noWrap}>{formatDateTime(pending.exportedAt)}?</strong> (
+            {count} {count === 1 ? 'task' : 'tasks'})
+          </p>
         </QuestionDialog>
       )}
     </>

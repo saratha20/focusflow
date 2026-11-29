@@ -5,6 +5,7 @@ import * as storage from '../storage';
 import { backupFileName, backupToText, REMINDER_SNOOZE_MS } from '../logic/backup';
 import { nowMs, todayLocal } from '../logic/dates';
 import { downloadTextFile } from '../fileBackup';
+import { Toast } from '../components/celebrations/Toast';
 import type { BackupFile, Timestamp } from '../types';
 import { BackupContext, type BackupState } from './backup';
 import { useAppData } from './useAppData';
@@ -14,6 +15,10 @@ export function BackupProvider({ children }: { children: ReactNode }) {
   const { reloadData } = useAppData();
   const [lastBackupAt, setLastBackupAt] = useState<Timestamp | null>(null);
   const [reminderHiddenUntil, setReminderHiddenUntil] = useState<Timestamp | null>(null);
+  // A short message at the bottom ("Backup restored"). It lives here, not in Settings, so it
+  // still shows after restoring from the welcome screen (which disappears once data is back).
+  const [notice, setNotice] = useState<string | null>(null);
+  const hideNotice = useCallback(() => setNotice(null), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +54,14 @@ export function BackupProvider({ children }: { children: ReactNode }) {
   const restore = useCallback(
     async (backup: BackupFile) => {
       await storage.importBackup(backup);
+      // The data now matches the backup file, so "Last backup" is when that file was made
+      // (unless this browser already has a newer backup on record).
+      const previous = await storage.getLastBackupAt();
+      const last = Math.max(previous ?? 0, backup.exportedAt);
+      await storage.saveLastBackupAt(last);
+      setLastBackupAt(last);
       await reloadData();
+      setNotice('Backup restored');
     },
     [reloadData],
   );
@@ -87,5 +99,10 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return <BackupContext.Provider value={value}>{children}</BackupContext.Provider>;
+  return (
+    <BackupContext.Provider value={value}>
+      {children}
+      {notice && <Toast message={notice} onDone={hideNotice} />}
+    </BackupContext.Provider>
+  );
 }

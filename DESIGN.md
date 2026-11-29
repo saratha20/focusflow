@@ -304,7 +304,7 @@ focusflow/
 | `SettingsPanel` | Popup opened from ⚙: name, sound settings, backup, "data is saved only in this browser" note. |
 | `SoundSettings` | On/off, volume slider, theme picker with "preview" button. |
 | `BackupSection` | "Last backup: …", Export backup (JSON download) and Import backup. |
-| `ImportBackupButton` | File picker → checks the file → "Replace your current data…? (N tasks)" → "Backup restored". |
+| `ImportBackupButton` | File picker → checks the file → "Replace your current data…? (N tasks)" → "Backup restored". A button in Settings, a "Restore it" link on the welcome screen. |
 | `AutoBackupSettings` | Chrome/Edge only: Turn on auto-backup / On · saving to … / Paused · Reconnect / Turn off. |
 | `BackupReminder` (today/) | Pastel strip on the board: "Last backup: N days ago · Back up now" or "Auto-backup paused · Reconnect"; ✕ hides it for a day. |
 
@@ -741,6 +741,10 @@ is now the rule we build.
 40. **Auto-backup** (Chrome/Edge on a computer only, hidden elsewhere and in test mode) rewrites
     the chosen file ~3 s after the last change. If the browser forgets the permission, it shows
     "Auto-backup paused · Reconnect" — never an error. Its file imports with the normal Import.
+41. **Restore from the welcome screen** ("Have a backup? Restore it", same import flow). After a
+    restore, "Last backup" = the later of the backup's `exportedAt` and the last backup on record.
+    The "Backup restored" message lives in `BackupProvider`, which wraps both the welcome screen
+    and the board, so the message survives the switch.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
