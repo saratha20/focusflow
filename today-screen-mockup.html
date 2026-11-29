@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FocusFlow Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F5F9}
+a{color:#1E3A8A}a:hover{color:#172554}
+button{font-family:inherit;cursor:pointer}
+.card{transition:all .25s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.12)}
+.col{transition:flex-grow .35s ease}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F3F5F9; font-family: Inter, system-ui, sans-serif; color: #0F172A; box-sizing: border-box">
+  <header style="background: #FFFFFF; border-bottom: 1px solid #E2E8F0">
+    <div style="max-width: 1360px; margin: 0 auto; padding: 14px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 34px; height: 34px; border-radius: 10px; background: #1E3A8A; display: flex; align-items: center; justify-content: center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em">FocusFlow</span>
+      </div>
+      <nav aria-label="Main" style="display: flex; gap: 4px; background: #F1F5F9; padding: 4px; border-radius: 12px">
+        <a href="#" style="padding: 9px 18px; border-radius: 9px; background: #FFFFFF; color: #0F172A; font-weight: 600; font-size: 14px; text-decoration: none; box-shadow: 0 1px 3px rgba(15,23,42,.1)">Today</a>
+        <a href="#" style="padding: 9px 18px; border-radius: 9px; color: #475569; font-weight: 500; font-size: 14px; text-decoration: none">Habits</a>
+        <a href="#" style="padding: 9px 18px; border-radius: 9px; color: #475569; font-weight: 500; font-size: 14px; text-decoration: none">Productivity</a>
+      </nav>
+      <div style="flex-grow: 1"></div>
+      <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #0F172A; font-size: 14px; font-weight: 600">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+        Task Pool
+        <span style="background: #1E3A8A; color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px">7</span>
+      </button>
+      <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: #1E3A8A; color: #FFFFFF; font-size: 14px; font-weight: 600">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Add to pool
+      </button>
+    </div>
+  </header>
+
+  <main style="max-width: 1360px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 20px">
+    <section style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; justify-content: space-between">
+      <div>
+        <p style="margin: 0; font-size: 13px; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.06em">Sunday, 29 November</p>
+        <h1 style="margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">Small steps today build the life you want tomorrow.</h1>
+      </div>
+      <div role="group" aria-label="Focus mode" style="display: flex; background: #E2E8F0; padding: 4px; border-radius: 12px; gap: 4px">
+        <button type="button" aria-pressed="{{ personalOn }}" onClick="{{ setPersonal }}" style="min-height: 44px; padding: 0 22px; border-radius: 9px; border: none; font-size: 14px; font-weight: 600; background: {{ pBtnBg }}; color: {{ pBtnFg }}">Personal mode</button>
+        <button type="button" aria-pressed="{{ officialOn }}" onClick="{{ setOfficial }}" style="min-height: 44px; padding: 0 22px; border-radius: 9px; border: none; font-size: 14px; font-weight: 600; background: {{ oBtnBg }}; color: {{ oBtnFg }}">Official mode</button>
+      </div>
+    </section>
+
+    <section aria-label="Current task timer" style="background: #0F172A; color: #FFFFFF; border-radius: 16px; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+      <div style="width: 10px; height: 10px; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 5px rgba(52,211,153,.2)"></div>
+      <div style="flex: 1 1 260px; min-width: 0">
+        <p style="margin: 0; font-size: 12px; font-weight: 600; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.08em">Working on · Official</p>
+        <p style="margin: 2px 0 0; font-size: 19px; font-weight: 600">Prepare Q4 client report <span style="color: #94A3B8; font-weight: 500">›</span> Collect sales data</p>
+      </div>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 600; letter-spacing: 0.02em">00:42:18</span>
+      <div style="display: flex; gap: 10px">
+        <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #334155; background: #1E293B; color: #FFFFFF; font-size: 14px; font-weight: 600">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+          Pause
+        </button>
+        <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: #F43F5E; color: #FFFFFF; font-size: 14px; font-weight: 600">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+          Stop
+        </button>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <div class="col" style="flex: {{ pFlex }} 1 300px; min-width: 0; background: #FFFFFF; border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(15,23,42,.06); border-top: 5px solid #0F766E">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px">
+          <h2 style="margin: 0; font-size: {{ pHead }}px; font-weight: 700; color: #0F766E">Personal</h2>
+          <span style="font-size: 13px; font-weight: 600; color: #0F766E; background: #CCFBF1; padding: 2px 9px; border-radius: 999px">3 tasks</span>
+          <sc-if value="{{ personalOn }}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #FFFFFF; background: #0F766E; padding: 3px 10px; border-radius: 999px">IN FOCUS</span></sc-if>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{ personal }}" as="item" hint-placeholder-count="3">
+            <article class="card" style="background: {{ item.bg }}; border: {{ item.border }}; border-radius: 12px; padding: {{ item.pad }}px; box-shadow: 0 1px 2px rgba(15,23,42,.06)">
+              <div style="height: 6px; width: 48px; border-radius: 999px; background: {{ item.label }}; margin-bottom: 10px"></div>
+              <p style="margin: 0; font-size: {{ item.size }}px; font-weight: 600; color: #0F172A">{{ item.title }}</p>
+              <sc-if value="{{ item.hasSubs }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px">
+                  <div style="flex-grow: 1; height: 6px; border-radius: 999px; background: rgba(15,23,42,.1)"><div style="height: 6px; border-radius: 999px; width: {{ item.pct }}; background: {{ item.label }}"></div></div>
+                  <span style="font-size: 12px; font-weight: 600; color: #334155">{{ item.subText }}</span>
+                </div>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px">
+                <span style="font-size: 12px; font-weight: 500; color: #334155">Due {{ item.due }}</span>
+                <sc-if value="{{ item.rolled }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; color: #78350F; background: #FDE68A; padding: 2px 8px; border-radius: 999px">{{ item.rolledText }}</span></sc-if>
+                <sc-if value="{{ item.overdue }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; color: #FFFFFF; background: #DC2626; padding: 2px 8px; border-radius: 999px">Overdue</span></sc-if>
+                <button type="button" aria-label="Start {{ item.title }}" style="margin-left: auto; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: none; background: rgba(15,23,42,.08); color: #0F172A; font-size: 13px; font-weight: 600">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>
+                  Start
+                </button>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="col" style="flex: {{ oFlex }} 1 300px; min-width: 0; background: #FFFFFF; border-radius: 16px; padding: 18px; box-shadow: 0 1px 3px rgba(15,23,42,.06); border-top: 5px solid #1E3A8A">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px">
+          <h2 style="margin: 0; font-size: {{ oHead }}px; font-weight: 700; color: #1E3A8A">Official</h2>
+          <span style="font-size: 13px; font-weight: 600; color: #1E3A8A; background: #DBEAFE; padding: 2px 9px; border-radius: 999px">4 tasks</span>
+          <sc-if value="{{ officialOn }}" hint-placeholder-val="{{ true }}"><span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #FFFFFF; background: #1E3A8A; padding: 3px 10px; border-radius: 999px">IN FOCUS</span></sc-if>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px">
+          <sc-for list="{{ official }}" as="item" hint-placeholder-count="4">
+            <article class="card" style="background: {{ item.bg }}; border: {{ item.border }}; border-radius: 12px; padding: {{ item.pad }}px; box-shadow: 0 1px 2px rgba(15,23,42,.06)">
+              <div style="height: 6px; width: 48px; border-radius: 999px; background: {{ item.label }}; margin-bottom: 10px"></div>
+              <p style="margin: 0; font-size: {{ item.size }}px; font-weight: 600; color: #0F172A">{{ item.title }}</p>
+              <sc-if value="{{ item.hasSubs }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px">
+                  <div style="flex-grow: 1; height: 6px; border-radius: 999px; background: rgba(15,23,42,.1)"><div style="height: 6px; border-radius: 999px; width: {{ item.pct }}; background: {{ item.label }}"></div></div>
+                  <span style="font-size: 12px; font-weight: 600; color: #334155">{{ item.subText }}</span>
+                </div>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px">
+                <span style="font-size: 12px; font-weight: 500; color: #334155">Due {{ item.due }}</span>
+                <sc-if value="{{ item.rolled }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; color: #78350F; background: #FDE68A; padding: 2px 8px; border-radius: 999px">{{ item.rolledText }}</span></sc-if>
+                <sc-if value="{{ item.overdue }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; color: #FFFFFF; background: #DC2626; padding: 2px 8px; border-radius: 999px">Overdue</span></sc-if>
+                <sc-if value="{{ item.running }}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #065F46; background: #A7F3D0; padding: 4px 10px; border-radius: 8px">Running</span></sc-if>
+                <sc-if value="{{ item.idle }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" aria-label="Start {{ item.title }}" style="margin-left: auto; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 8px; border: none; background: rgba(15,23,42,.08); color: #0F172A; font-size: 13px; font-weight: 600">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>
+                    Start
+                  </button>
+                </sc-if>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; color: #475569; text-align: center">Drag cards to reorder, or drop a card on the other list to change its category.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'official' }; }
+  renderVals() {
+    const off = this.state.mode === 'official';
+    const style = (list, big) => list.map((t) => ({
+      ...t,
+      pad: big ? 18 : 12,
+      size: big ? 17 : 14,
+      border: t.overdue ? '2px solid #DC2626' : '1px solid rgba(15,23,42,.06)',
+      idle: !t.running,
+      hasSubs: !!t.subTotal,
+      subText: t.subTotal ? t.subDone + ' / ' + t.subTotal + ' sub-tasks' : '',
+      pct: t.subTotal ? Math.round(100 * t.subDone / t.subTotal) + '%' : '0%'
+    }));
+    const personal = [
+      { title: 'Gym: leg day', due: 'today', bg: '#CCFBF1', label: '#0D9488', rolled: false, overdue: false, running: false },
+      { title: 'Call mom', due: 'today', bg: '#E0F2FE', label: '#0284C7', rolled: false, overdue: false, running: false },
+      { title: 'Pay electricity bill', due: '1 Dec', bg: '#FCE7F3', label: '#DB2777', rolled: true, rolledText: 'From yesterday', overdue: false, running: false, subDone: 0, subTotal: 2 }
+    ];
+    const official = [
+      { title: 'Prepare Q4 client report', due: '30 Nov', bg: '#DBEAFE', label: '#2563EB', rolled: false, overdue: false, running: true, subDone: 2, subTotal: 4 },
+      { title: 'Write team review meeting notes', due: '2 Dec', bg: '#EDE9FE', label: '#7C3AED', rolled: true, rolledText: 'Rolled over 2×', overdue: false, running: false, subDone: 1, subTotal: 3 },
+      { title: 'Reply to vendor invoice emails', due: '28 Nov', bg: '#FFE4E6', label: '#E11D48', rolled: false, overdue: true, running: false },
+      { title: 'Update project timeline', due: '4 Dec', bg: '#DCFCE7', label: '#16A34A', rolled: false, overdue: false, running: false }
+    ];
+    return {
+      officialOn: off,
+      personalOn: !off,
+      setOfficial: () => this.setState({ mode: 'official' }),
+      setPersonal: () => this.setState({ mode: 'personal' }),
+      oBtnBg: off ? '#1E3A8A' : 'transparent',
+      oBtnFg: off ? '#FFFFFF' : '#334155',
+      pBtnBg: off ? 'transparent' : '#0F766E',
+      pBtnFg: off ? '#334155' : '#FFFFFF',
+      oFlex: off ? 65 : 35,
+      pFlex: off ? 35 : 65,
+      oHead: off ? 22 : 17,
+      pHead: off ? 17 : 22,
+      official: style(official, off),
+      personal: style(personal, !off)
+    };
+  }
+}
+</script>
+</body>
+</html>

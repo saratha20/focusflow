@@ -1,0 +1,183 @@
+# FocusFlow — Requirements (v1)
+
+A personal to-do web app with a task pool, two focus lists (Personal / Official),
+a focus timer with game-style celebrations, and automatic rollover.
+
+## Tech decisions
+- React + Vite + TypeScript, mobile-friendly but designed for laptop first
+- Data stored in the browser (localStorage) — no login, no backend in v1
+- ALL saving/loading code lives in ONE file: `src/storage.ts`
+  (so it can later be replaced with a database like Supabase without changing the rest of the app)
+- Write unit tests (Vitest) for: classification, rollover, timer logic
+- Deploy on Vercel from GitHub
+
+## 1. Task pool
+- The pool list is NOT shown on the main screen — only a **"Task Pool"** button/label
+  (optionally with a small count badge)
+- Clicking "Task Pool" opens a panel showing all pool tasks
+- Completed tasks disappear from the pool (and from the daily lists)
+- An always-available "Add to pool" input (also reachable while a timer is running,
+  e.g. a floating "+" button or keyboard shortcut `N`)
+- When a task is added, the app asks:
+  1. **When do you want to do this?** (planned date)
+  2. **What is the last day to complete it?** (deadline; must be on/after planned date)
+  3. **Category** — auto-detected (see section 2); ask only if unsure
+  4. **Are there any sub-tasks?** (Yes / No)
+     - If **Yes**, ask for each sub-task's details, one by one, with "Add another" and "Done" buttons:
+       - Sub-task name (required)
+       - When to do it (optional; defaults to the main task's planned date)
+       - Last day to complete it (optional; cannot be after the main task's deadline)
+     - Sub-tasks can also be added, edited, reordered or deleted later from the task's detail popup
+
+### Sub-task rules
+- A task card shows sub-task progress, e.g. "2 / 4 sub-tasks" with a small progress bar
+- Opening the card shows a checklist of sub-tasks; ticking one marks it done
+- The timer can be started on the main task OR on a single sub-task; the timer bar then shows
+  "Main task › Sub-task", and the session is logged with both names
+- When the last sub-task is ticked, ask "All sub-tasks done — mark '<task>' as complete?"
+  (Yes → celebration as in section 4)
+- A sub-task with its own planned date appears on that day's board inside its parent card
+- Unfinished sub-tasks roll over together with their parent task
+- Excel export: Completed sheet lists sub-tasks under their parent; Sessions sheet has a Sub-task column
+- Tasks without a planned date stay in the pool until scheduled
+- The pool can be opened as a side panel to view/schedule unscheduled tasks
+
+## 2. Personal vs Official classification (simple version)
+- Keyword rules, e.g.
+  - Official: meeting, report, client, email, presentation, invoice, review, deadline, boss, office
+  - Personal: gym, mom, dad, groceries, doctor, birthday, bills, family, home, shopping
+- If no keyword matches, or both match → ask the user "Personal or Official?"
+- Learn from answers: when the user picks a category, remember important words from that
+  task so similar tasks are auto-classified next time
+- User can always change a task's category later
+- Keep this logic in its own file (`src/classifier.ts`) so it can be upgraded to AI later
+
+## 3. Daily screen
+- Shows tasks planned for today in **two lists side by side: Personal and Official**
+- A **toggle button** at the top: "Personal mode / Official mode"
+  - Active mode's list is larger (~65% width, bigger text/cards)
+  - Other list is smaller (~35%) but always visible
+  - Smooth animation when switching
+- **Trello-style board look**:
+  - Personal and Official are two **columns** (like Trello lists), with a coloured header
+    (Official = navy/blue, Personal = teal) and a task count
+  - Each task is a **card** with rounded corners, soft shadow and hover lift
+  - **Each task card has its own colour**: auto-assigned from a pleasant palette when created
+    (no two neighbouring cards the same colour); user can change it with a colour picker on the card
+  - **Drag and drop** cards to reorder them, or drag a card to the other column to change its category
+    (use the `@dnd-kit` library)
+  - Clicking a card opens a detail popup: edit name, dates, category, colour, notes
+- Each task card shows: name, deadline, and a "Start" action
+
+## 4. Focus timer
+- Selecting a task shows a timer bar with the **current task name** and the running time
+- Buttons: **Start**, **Pause / Resume**, **Stop**
+- Paused time is not counted
+- Timer must survive a page refresh (save start time / state in storage)
+- On **Stop**, ask: **"Did you complete this task?"**
+  - **Yes** → mark done, record time spent, show a game-style celebration:
+    "🎉 You completed '<task name>' in <time>!" (confetti, playful animation, maybe a sound)
+  - **Not yet** → save time spent so far; task stays on today's list
+- Only one task can run at a time
+
+## 4a. Celebration sounds
+- Every celebration plays a short, happy sound (1–3 seconds), game-style
+- Generate the sounds in code with the browser's **Web Audio API** (simple synthesized jingles),
+  OR use free **CC0 / royalty-free** sound files stored in the project (`public/sounds/`).
+  Never use copyrighted music or songs.
+- Different sounds for different moments:
+  - Task completed → short "level up" jingle
+  - Sub-task ticked → tiny "pop"/"ding"
+  - Habit ticked → soft chime; all habits done → bigger chime
+  - All of today's tasks done → longer victory fanfare (~3 s)
+- Settings: sound **on/off**, **volume** slider, and choice of 2–3 sound themes
+  (e.g. "Arcade", "Soft chimes", "Classic")
+- A mute icon on the celebration popup itself
+- Sounds only play after a user click (browsers block autoplay otherwise)
+
+## 5. Motivation
+- A new motivational message each day, shown at the top of the daily screen
+  (built-in list of quotes, picked by date so it changes daily)
+- When ALL of today's tasks are completed → special "All done for today!" celebration screen
+
+## 6. Automatic rollover
+- When the app opens on a new day, unfinished tasks from previous days move to today
+- Because each card has its own colour, status is shown with badges/borders:
+  - Rolled-over tasks: an **amber badge "from yesterday"** (or "rolled over 3×") on the card
+  - Tasks past their deadline: a **red border + red "Overdue" badge**
+
+## 7. Look & feel
+- Professional, attractive palette:
+  - Official: deep navy / blue tones
+  - Personal: teal / soft coral tones
+  - Rolled-over: amber; Overdue: red
+  - Clean neutral background, rounded cards, subtle shadows, modern font (e.g. Inter)
+- Light theme first; dark theme optional later
+
+## App navigation (tabs)
+- **Today** (daily screen with Personal/Official lists + timer) | **Habits** | **Productivity**
+- The "Task Pool" button and the running timer stay visible on every tab
+
+## 7a. Habits tab (habit tracker)
+- User can add, edit, delete habits (name + optional emoji, e.g. "💧 Drink 2L water")
+- Every day shows the list of habits; clicking a habit puts a **tick ✓** on it for today
+  (click again to untick)
+- Habits reset each day — they do NOT roll over like tasks
+- Show a **streak** for each habit (e.g. "🔥 5 days in a row")
+- **Habit overview with Week / Month switch**:
+  - **Weekly view**: grid with habits as rows and Mon–Sun as columns; ✓ for done, empty for missed,
+    today highlighted; arrows to go to previous/next week
+  - **Monthly view**: same grid for all days of the month (compact coloured squares), plus a
+    calendar view per habit when a habit is clicked; arrows to change month
+  - For each habit show: days completed / total days, **completion %**, current streak, best streak
+  - Overall score for the week/month (e.g. "You completed 82% of your habits this month")
+  - Past days can be ticked/unticked (in case the user forgot), future days cannot
+- Small celebration when all of today's habits are ticked
+- Habits are stored separately from tasks (in `src/storage.ts`)
+
+## 7b. Productivity tab (time tracking)
+- The timer records every **work session**: task, category, start time, end time
+  - Pausing ends a session; resuming starts a new one (so breaks are visible)
+- **Day timeline view**: a vertical timeline of the day (e.g. 6 AM – 12 AM) with coloured blocks
+  showing "from what time to what time I did which task"
+  - Official = blue blocks, Personal = teal blocks, gaps = untracked time
+  - User can pick any past date to see that day
+- **Day summary**: total focused time, Official vs Personal time, time per task,
+  number of tasks completed, habits completed
+- **Weekly view**: simple bar chart of focused hours per day
+- Excel export (section 8) gets a second sheet: **Sessions** (Date | Task | Category | Start | End | Duration)
+
+## 8. Completed history & Excel export
+- Every completed task is moved to a **Completed history** (saved via `src/storage.ts`)
+- A **"Download Excel"** button generates an .xlsx file (use the SheetJS / `xlsx` library) with columns:
+  Task | Category | Planned date | Deadline | Completion date | Time spent
+- Sorted by completion date, newest first
+- (A browser app cannot auto-write to a file on the laptop; the user downloads the latest file when needed)
+
+## 9. Data safety
+- **Export backup** (download all tasks as a JSON file) and **Import backup** buttons in settings
+
+## Build order (do one phase at a time, test, then continue)
+1. Task pool + scheduling questions + classification
+2. Today screen with Personal/Official lists + toggle + rollover
+3. Timer (start/pause/stop, completion question, celebrations) + session logging
+4. Motivation messages + all-done celebration
+5. Habits tab
+6. Productivity tab (timeline, summaries, weekly chart)
+7. Completed history, Excel export, backup/import
+
+## Sharing with friends (v1)
+- The app is hosted on one public Vercel link; each friend opens it in their own browser
+- Because data is stored in each person's browser, every user automatically has their own
+  separate, private tasks, habits and history — no login needed
+- First-time welcome screen: ask the user's name (used in greetings and celebrations, e.g.
+  "Great job, Priya!") and let them add their own starting habits
+- Each user's keyword-learning for Personal/Official is separate
+- Settings page shows a clear note: "Your data is saved only in this browser — use Export backup
+  regularly"
+
+## Later versions (NOT in v1)
+- Login + database so tasks sync between laptop and phone
+- AI-based Personal/Official detection (Claude API)
+- Reminders/notifications, recurring tasks
+- Stats: time spent per day, per category
