@@ -166,13 +166,31 @@ export interface TaskEdits {
 
 export const MAX_NOTES_LENGTH = 2000;
 
-/** Same checks as the wizard. Returns the first problem as a friendly message, or null. */
-export function validateTaskEdits(edits: TaskEdits): string | null {
+/**
+ * Same checks as the wizard. Returns the first problem as a friendly message, or null.
+ *
+ * `before` = the task's values when the popup opened. Date rules are only checked for dates
+ * the user CHANGED in the popup. Rollover moves an unfinished task's planned day to today, so an
+ * overdue task always has its planned day after its last day (allowed, DESIGN.md decision 11):
+ * editing just its notes or colour must still save.
+ */
+export function validateTaskEdits(edits: TaskEdits, before?: TaskEdits): string | null {
   if (!edits.title.trim()) return 'The task needs a name.';
-  const datesProblem = validateTaskDates(edits.plannedDate, edits.deadline);
-  if (datesProblem) return datesProblem;
+
+  const deadlineChanged = !before || edits.deadline !== before.deadline;
+  const taskDatesChanged = deadlineChanged || edits.plannedDate !== before?.plannedDate;
+  if (taskDatesChanged) {
+    const datesProblem = validateTaskDates(edits.plannedDate, edits.deadline);
+    if (datesProblem) return datesProblem;
+  }
+
+  const oldSubs = new Map((before?.subTasks ?? []).map((s) => [s.id, s]));
   for (const [index, sub] of edits.subTasks.entries()) {
     if (!sub.title.trim()) return `Sub-task ${index + 1} needs a name (or remove it).`;
+    const old = sub.id ? oldSubs.get(sub.id) : undefined;
+    const subDatesChanged =
+      !old || old.plannedDate !== sub.plannedDate || old.deadline !== sub.deadline;
+    if (!subDatesChanged && !deadlineChanged) continue; // nothing about it changed here
     const subProblem = validateSubTaskDates(sub, edits.deadline);
     if (subProblem) return `Sub-task ${index + 1}: ${subProblem}`;
   }

@@ -100,3 +100,13 @@
 .stepFocus:focus {
   outline: none;
 }
+
+/* A gentle, non-blocking note (e.g. "This task is overdue"). */
+.note {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--rolled-text);
+  background: var(--pretend-bg);
+  padding: 6px 10px;
+  border-radius: var(--radius-button);
+}

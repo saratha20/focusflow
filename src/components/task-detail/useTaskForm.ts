@@ -6,6 +6,7 @@ import type { CardColor, Category, Task } from '../../types';
 import type { EditableSubTask } from './SubTaskEditor';
 
 export function useTaskForm(task: Task) {
+  // The values when the popup opened: dates are only checked if they're changed from these.
   const [start] = useState(() => toTaskEdits(task));
   const [title, setTitle] = useState(start.title);
   const [category, setCategory] = useState<Category>(start.category);
@@ -43,11 +44,11 @@ export function useTaskForm(task: Task) {
     set: { setTitle, setCategory, setPlannedDate, setDeadline, setColor, setNotes, setSubTasks },
     edits,
     /** Checked on every change, so the red message disappears as soon as the dates are fixed. */
-    problem: triedToSave ? validateTaskEdits(edits) : null,
+    problem: triedToSave ? validateTaskEdits(edits, start) : null,
     /** Call when "Save changes" is clicked. Returns true if everything is valid. */
     trySave: () => {
       setTriedToSave(true);
-      return validateTaskEdits(edits) === null;
+      return validateTaskEdits(edits, start) === null;
     },
   };
 }

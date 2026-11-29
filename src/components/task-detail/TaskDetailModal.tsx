@@ -2,6 +2,7 @@
 // Change name, category, dates, colour, notes and sub-tasks; tick sub-tasks; delete the task.
 import { useRef, useState, type FormEvent } from 'react';
 import { deleteConfirmMessage, MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '../../logic/tasks';
+import { useAppData } from '../../state/useAppData';
 import { useTasks } from '../../state/useTasks';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
@@ -22,6 +23,7 @@ interface Props {
 
 export function TaskDetailModal({ task, onClose }: Props) {
   const { updateTask, deleteTask, tickSubTask } = useTasks();
+  const { today } = useAppData();
   const { values, set, edits, problem, trySave } = useTaskForm(task);
   const { title, category, plannedDate, deadline, color, notes, subTasks } = values;
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
         <TaskDateFields
           plannedDate={plannedDate}
           deadline={deadline}
+          today={today}
           originalPlannedDate={task.originalPlannedDate}
           onPlannedDateChange={set.setPlannedDate}
           onDeadlineChange={set.setDeadline}

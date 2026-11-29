@@ -288,3 +288,54 @@ describe('setSubTaskDone', () => {
     });
   });
 });
+
+describe('validateTaskEdits only checks dates that were changed', () => {
+  // A task due 29 Nov that rolled over to 1 Dec: planned day is now after the last day (overdue).
+  const overdue = () => ({
+    ...make({ plannedDate: '2026-12-01', deadline: '2026-11-29' }),
+    subTasks: [
+      {
+        id: 'sub',
+        title: 'Rolled sub-task',
+        plannedDate: '2026-12-01', // rolled past the main task's last day
+        deadline: null,
+        done: false,
+        completedAt: null,
+        order: 0,
+      },
+    ],
+  });
+
+  it('lets an overdue task save when only notes or colour change', () => {
+    const before = toTaskEdits(overdue());
+    expect(validateTaskEdits({ ...before, notes: 'Call them first' }, before)).toBeNull();
+    expect(validateTaskEdits({ ...before, color: CARD_PALETTE[5]! }, before)).toBeNull();
+  });
+
+  it('still checks the order when the planned day or last day is changed', () => {
+    const before = toTaskEdits(overdue());
+    expect(validateTaskEdits({ ...before, deadline: '2026-11-30' }, before)).toMatch(
+      /can't be before the planned day/,
+    );
+    expect(validateTaskEdits({ ...before, plannedDate: '2026-12-02' }, before)).toMatch(
+      /can't be before the planned day/,
+    );
+    // Fixing it properly is fine
+    expect(validateTaskEdits({ ...before, deadline: '2026-12-05' }, before)).toBeNull();
+  });
+
+  it('checks a sub-task only when its own dates (or the main last day) change', () => {
+    const before = toTaskEdits(overdue());
+    const subs = before.subTasks;
+    expect(
+      validateTaskEdits({ ...before, subTasks: [{ ...subs[0]!, title: 'Renamed' }] }, before),
+    ).toBeNull();
+    expect(
+      validateTaskEdits({ ...before, subTasks: [{ ...subs[0]!, deadline: '2026-12-04' }] }, before),
+    ).toMatch(/^Sub-task 1:/);
+  });
+
+  it('checks everything when there is nothing to compare with (e.g. brand-new tasks)', () => {
+    expect(validateTaskEdits(toTaskEdits(overdue()))).toMatch(/can't be before the planned day/);
+  });
+});

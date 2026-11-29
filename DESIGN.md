@@ -555,6 +555,9 @@ is now the rule we build.
     *Decision: 3× (counts days).*
 11. Rollover can push a task's planned date past its deadline. *Decision: allowed — it just shows
     the red "Overdue" badge.*
+    *In the Task details popup the "last day before planned day" check only runs on dates the
+    user changes there; an overdue task shows a gentle note "This task is overdue. Change the
+    last day?" and can still be saved.*
 12. "Neighbouring cards" colour rule: only when created, or re-checked after drag-and-drop?
     *Decision: only at creation (re-colouring on drag would surprise the user).*
 

@@ -9,6 +9,7 @@ import {
   createTask,
   scheduleTask,
   setSubTaskDone,
+  toTaskEdits,
   validateTaskEdits,
   type TaskDraft,
   type TaskEdits,
@@ -54,7 +55,7 @@ export function useTasks() {
     async (id: Id, edits: TaskEdits): Promise<string | null> => {
       const task = tasks.find((t) => t.id === id);
       if (!task) return 'This task no longer exists.';
-      const problem = validateTaskEdits(edits);
+      const problem = validateTaskEdits(edits, toTaskEdits(task)); // only checks changed dates
       if (problem) return problem;
       const updated = applyTaskEdits(task, edits, { existing: tasks });
       if (updated.category !== task.category)

@@ -1,6 +1,6 @@
 // The Today board, tested through the real app with "today" fixed to Sunday 29 Nov 2026.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
@@ -210,5 +210,63 @@ describe('task details from the board', () => {
     expect(saved!.notes).toBe('Ask Sam for the figures');
     const card = screen.getByText('Report').closest('article')!;
     expect(card).toHaveStyle({ background: CARD_PALETTE[4]!.bg });
+  });
+});
+
+describe('overdue task that rolled over (bug fix)', () => {
+  it('saves notes and colour without a date error, and shows a gentle overdue note', async () => {
+    vi.setSystemTime(new Date(2026, 11, 1, 9, 0)); // Tuesday 1 Dec
+    const user = userEvent.setup();
+    await saveTasks([task('Reply to invoice emails', { deadline: '2026-11-29' })]); // planned 29 Nov
+    render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Reply to invoice emails' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+
+    // Gentle note, not a red error
+    expect(
+      within(dialog).getByText('This task is overdue. Change the last day?'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText(/Notes/), 'Chase the vendor');
+    await user.click(within(dialog).getByRole('radio', { name: 'Green' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // saved and closed
+    const [saved] = await getTasks();
+    expect(saved).toMatchObject({
+      notes: 'Chase the vendor',
+      color: CARD_PALETTE[6],
+      plannedDate: '2026-12-01',
+      deadline: '2026-11-29',
+    });
+  });
+
+  it('still blocks a last day before the planned day if the user changes it', async () => {
+    vi.setSystemTime(new Date(2026, 11, 1, 9, 0));
+    const user = userEvent.setup();
+    await saveTasks([task('Reply to invoice emails', { deadline: '2026-11-29' })]);
+    render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Reply to invoice emails' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+    const lastDay = within(dialog).getByLabelText(/^Last day/);
+
+    fireEvent.change(lastDay, { target: { value: '2026-11-30' } }); // changed, still too early
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent("can't be before the planned day");
+
+    fireEvent.change(lastDay, { target: { value: '2026-12-03' } }); // fixed
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/This task is overdue/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect((await getTasks())[0]!.deadline).toBe('2026-12-03');
   });
 });
