@@ -38,6 +38,34 @@
   animation: slide-in 0.25s ease;
 }
 
+/* Full screen: fills the whole window with the cheerful pastel background. */
+.full {
+  position: fixed;
+  inset: 0;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  background: var(--bg-welcome);
+  overflow-y: auto;
+}
+
+.full .header {
+  padding: 24px 20px 0 24px;
+}
+
+.full .title {
+  padding-left: var(--tap-min); /* balances the ✕ button so the title sits in the middle */
+  text-align: center;
+  font-size: clamp(26px, 6vw, 40px);
+  letter-spacing: -0.02em;
+}
+
+.full .body {
+  flex: 1;
+  display: flex;
+  overflow-y: visible;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -87,7 +115,8 @@
     border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   }
 
-  .side {
+  .side,
+  .full {
     max-width: none;
     max-height: none;
     left: 0;

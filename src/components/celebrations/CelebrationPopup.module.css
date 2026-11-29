@@ -39,23 +39,6 @@
   margin-top: 8px;
 }
 
-.mute {
-  width: var(--tap-min);
-  height: var(--tap-min);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-button);
-  background: var(--surface);
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mute:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
 @keyframes bounce {
   from {
     transform: scale(0.2) rotate(-20deg);

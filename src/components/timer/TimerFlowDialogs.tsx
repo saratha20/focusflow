@@ -4,6 +4,7 @@ import type { StoppedTimer } from '../../state/useTimer';
 import { workName } from '../../logic/timer';
 import type { Id } from '../../types';
 import { QuestionDialog } from '../common/QuestionDialog';
+import { AllDoneScreen } from '../celebrations/AllDoneScreen';
 import { AllSubTasksDoneDialog } from '../celebrations/AllSubTasksDoneDialog';
 import { CelebrationPopup } from '../celebrations/CelebrationPopup';
 import { Toast } from '../celebrations/Toast';
@@ -14,6 +15,14 @@ export type FlowStep =
   | ({ kind: 'stop' } & StoppedTimer)
   | { kind: 'allSubsDone'; taskId: Id }
   | { kind: 'celebrate'; taskId: Id; title: string; totalMs: number }
+  | {
+      kind: 'allDone';
+      taskId: Id;
+      title: string;
+      totalMs: number;
+      tasksDone: number;
+      focusedMs: number;
+    }
   | null;
 
 interface Props {
@@ -83,6 +92,18 @@ export function TimerFlowDialogs(props: Props) {
         <CelebrationPopup
           title={step.title}
           totalMs={step.totalMs}
+          userName={user?.name ?? ''}
+          onUndo={() => props.onUndo(step.taskId)}
+          onClose={onClose}
+        />
+      )}
+
+      {step?.kind === 'allDone' && (
+        <AllDoneScreen
+          title={step.title}
+          totalMs={step.totalMs}
+          tasksDone={step.tasksDone}
+          focusedMs={step.focusedMs}
           userName={user?.name ?? ''}
           onUndo={() => props.onUndo(step.taskId)}
           onClose={onClose}

@@ -69,7 +69,8 @@ const timerBar = () => screen.getByRole('region', { name: 'Current task timer' }
 
 describe('focus timer', () => {
   it('start → pause → refresh → resume → stop → Yes celebrates with the right time', async () => {
-    const { user, view } = await openApp([task('Prepare report')]);
+    // A second task stays on the board, so this is the normal celebration (not "all done").
+    const { user, view } = await openApp([task('Prepare report'), task('Email', { order: 1 })]);
 
     await user.click(screen.getByRole('button', { name: 'Start timer on Prepare report' }));
     expect(within(timerBar()).getByText('Working on · Official')).toBeInTheDocument();
@@ -167,6 +168,7 @@ describe('timer on a sub-task', () => {
   it('shows "Task › Sub-task"; Yes ticks the sub-task, then asks about the whole task', async () => {
     const { user } = await openApp([
       task('Report', { subTasks: [sub('Collect data'), { ...sub('Charts', true), order: 1 }] }),
+      task('Email', { order: 1 }), // keeps the day from being "all done"
     ]);
     await user.click(screen.getByRole('button', { name: 'Report' })); // open Task details
     await user.click(screen.getByRole('button', { name: 'Start timer on sub-task 1' }));
@@ -191,7 +193,10 @@ describe('timer on a sub-task', () => {
   });
 
   it('ticking the last sub-task in Task details asks to complete the task', async () => {
-    const { user } = await openApp([task('Report', { subTasks: [sub('Only step')] })]);
+    const { user } = await openApp([
+      task('Report', { subTasks: [sub('Only step')] }),
+      task('Email', { order: 1 }), // keeps the day from being "all done"
+    ]);
     await user.click(screen.getByRole('button', { name: 'Report' }));
     await user.click(screen.getByRole('checkbox', { name: 'Sub-task 1 done' }));
     const ask = await screen.findByRole('dialog', { name: 'All sub-tasks done' });
@@ -298,5 +303,58 @@ describe('sound settings', () => {
     const saved = JSON.parse(localStorage.getItem('focusflow:settings')!);
     expect(saved).toMatchObject({ soundOn: false, soundTheme: 'soft-chimes' });
     expect(screen.getByText(/Your data is saved only in this browser/)).toBeInTheDocument();
+  });
+});
+
+describe('all done for today', () => {
+  it('finishing the last task of the day shows the all-done screen', async () => {
+    const done = task('Gym', {
+      category: 'personal',
+      status: 'completed',
+      completedAt: at(7).getTime(),
+    });
+    const { user } = await openApp([done, task('Prepare report', { order: 1 })]);
+    await user.click(screen.getByRole('button', { name: 'Start timer on Prepare report' }));
+    vi.setSystemTime(at(9, 40));
+    await user.click(within(timerBar()).getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: "Yes, it's done!" }));
+
+    const screenDialog = await screen.findByRole('dialog', { name: 'All done for today!' });
+    expect(screen.queryByRole('dialog', { name: 'Task complete!' })).not.toBeInTheDocument();
+    expect(screenDialog).toHaveTextContent('Amazing work, Priya!');
+    expect(screenDialog).toHaveTextContent("Last one: 'Prepare report' in 40 min");
+    const stats = within(screenDialog).getByRole('list', { name: 'Today in numbers' });
+    expect(stats).toHaveTextContent('2tasks done'); // Gym earlier + this one
+    expect(stats).toHaveTextContent('40 minfocused today');
+
+    await user.click(within(screenDialog).getByRole('button', { name: 'See you tomorrow' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('is not shown while another task (in the other list) is still left', async () => {
+    const { user } = await openApp([
+      task('Prepare report'),
+      task('Call mum', { category: 'personal', order: 1 }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Start timer on Prepare report' }));
+    vi.setSystemTime(at(9, 5));
+    await user.click(within(timerBar()).getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: "Yes, it's done!" }));
+
+    expect(await screen.findByRole('dialog', { name: 'Task complete!' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'All done for today!' })).not.toBeInTheDocument();
+  });
+
+  it('Undo on the all-done screen puts the task back on today', async () => {
+    const { user } = await openApp([task('Prepare report')]);
+    await user.click(screen.getByRole('button', { name: 'Start timer on Prepare report' }));
+    vi.setSystemTime(at(9, 5));
+    await user.click(within(timerBar()).getByRole('button', { name: 'Stop' }));
+    await user.click(screen.getByRole('button', { name: "Yes, it's done!" }));
+    const screenDialog = await screen.findByRole('dialog', { name: 'All done for today!' });
+    await user.click(within(screenDialog).getByRole('button', { name: 'Undo' }));
+
+    expect((await getTasks())[0]).toMatchObject({ status: 'active', completedAt: null });
+    expect(screen.getByRole('button', { name: 'Start timer on Prepare report' })).toBeVisible();
   });
 });

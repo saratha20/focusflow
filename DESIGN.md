@@ -687,6 +687,17 @@ is now the rule we build.
 35. Settings (⚙) has sound on/off, volume and theme with "Preview" (preview plays even when sound is
     off). Name and Export/Import backup are added to Settings in Sprint 7.
 
+**Added during Sprint 4**
+36. **Daily quote** sits under the greeting on the Today screen (italic, with a soft lilac bar and
+    the author's name). `quoteForDate` steps through the built-in list one quote per day, so every
+    quote is shown once before any repeats. Test it with `?today=` preview links.
+37. **All done for today!** appears when completing a task leaves today's board empty (both lists,
+    including cards that are there only because of a sub-task). It **replaces** the normal "Task
+    complete!" popup for that last task, so only one popup shows. It fills the screen with the
+    pastel background, three bursts of confetti and the victory fanfare, and shows today's numbers
+    (tasks done today, focused time today). Buttons: mute, **Undo** (task goes back on Today) and
+    **See you tomorrow**. A day that had no tasks planned never shows it.
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*
