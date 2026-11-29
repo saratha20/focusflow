@@ -1,0 +1,49 @@
+// Checks that the priority badge colours in tokens.css are readable (WCAG AA: at least 4.5:1).
+// If someone changes a colour later and makes it too faint, this test fails.
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CARD_PALETTE } from '../logic/colors';
+
+// Tests run from the project folder, so this finds src/styles/tokens.css.
+const css = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8');
+const token = (name: string) => {
+  const match = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
+  if (!match) throw new Error(`Token --${name} not found`);
+  return match[1]!;
+};
+
+/** Relative luminance (how bright a colour looks), from the WCAG formula. */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+describe('priority badge contrast (WCAG AA ≥ 4.5:1)', () => {
+  it('High: white on solid red', () => {
+    expect(contrast(token('priority-high-text'), token('priority-high-bg'))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  it('Medium: dark brown on light yellow', () => {
+    expect(
+      contrast(token('priority-medium-text'), token('priority-medium-bg')),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('Low: grey text has no fill, so it must be readable on white and on every card colour', () => {
+    for (const background of ['#ffffff', ...CARD_PALETTE.map((c) => c.bg)]) {
+      expect(contrast(token('priority-low-text'), background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

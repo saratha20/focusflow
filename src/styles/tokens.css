@@ -33,13 +33,15 @@
   --overdue: #dc2626;
   --overdue-hover: #b91c1c;
 
-  /* Priority flags (text colours, always shown with a word, never colour alone) */
-  --priority-high: #b91c1c;
-  --priority-high-soft: #fee2e2;
-  --priority-medium: #b45309;
-  --priority-medium-soft: #fef3c7;
-  --priority-low: #64748b;
-  --priority-low-soft: #f1f5f9;
+  /* Priority badges: different shape, fill and icon, not colour alone.
+     All text/background pairs pass WCAG AA (checked in src/styles/contrast.test.ts). */
+  --priority-high-bg: #b91c1c; /* solid red pill */
+  --priority-high-text: #ffffff; /* 6.5:1 */
+  --priority-medium-bg: #fef3c7; /* light yellow pill */
+  --priority-medium-text: #78350f; /* dark brown, 8.1:1 */
+  --priority-medium-border: #d97706; /* thin border */
+  --priority-low-text: #475569; /* grey outline pill; 6.2–7.6:1 on white and card colours */
+  --priority-low-border: #94a3b8;
   --toggle-track: #e2e8f0;
   --pretend-bg: #fef3c7;
   --pretend-text: #78350f;

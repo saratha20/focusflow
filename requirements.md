@@ -49,8 +49,12 @@ a focus timer with game-style celebrations, and automatic rollover.
   (not a separate step), pre-selected **Medium**.
 - Words like **"urgent", "asap", "important"** (also "urgently", "critical") in the task name
   pre-select **High**, with a short hint saying why. The user can change it.
-- Cards show a **small flag + word** ("⚑ High" in red, "⚑ Medium" in amber), never colour alone.
-  **Low shows nothing**, to keep cards clean.
+- Cards show a **priority badge** that differs by **shape, fill and icon**, never colour alone:
+  - **High:** solid red pill, white bold text, icon ▲, text "HIGH", one font size bigger
+  - **Medium:** light yellow pill, dark brown text, thin border, icon ●, "Medium"
+  - **Low:** grey outline pill (no fill), grey text, icon ▼, "Low"
+  - The same badges are used on cards, in the Task Pool and in the priority picker
+    (wizard and task details). All text meets WCAG AA contrast (4.5:1).
 - In each list, cards are sorted **High first, then Medium, then Low**. Drag-and-drop reorders
   cards **within the same priority** (a card dropped among another priority snaps back into its
   own group).
@@ -90,7 +94,7 @@ a focus timer with game-style celebrations, and automatic rollover.
   - **Drag and drop** cards to reorder them, or drag a card onto the other list's strip to change
     its category (use the `@dnd-kit` library)
   - Clicking a card opens a detail popup: edit name, dates, category, colour, notes
-- Each task card shows: name, priority flag (High / Medium), deadline, and a "Start" action
+- Each task card shows: name, priority badge, deadline, and a "Start" action
 - Cards in each list are sorted by priority (High, Medium, Low), then by the user's drag order
 
 ## 4. Focus timer

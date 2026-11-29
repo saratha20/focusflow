@@ -300,8 +300,9 @@ focusflow/
 ### Shared
 `Button`, `IconButton`, `Modal` (focus-trapped, closes on Esc), `Badge`, `ProgressBar`,
 `CategoryToggle`, `PriorityPicker` (one-click High / Medium / Low, used in the wizard's
-sub-tasks step and in Task details), `PriorityFlag` (small ⚑ + word on cards: red "High",
-amber "Medium", nothing for Low).
+sub-tasks step and in Task details; each option shows the badge, the chosen one gets a dark ring
+and ✓), `PriorityBadge` (cards, Task Pool, picker: solid red "▲ HIGH" one size bigger, yellow
+bordered "● Medium", grey outline "▼ Low").
 
 ---
 
@@ -430,7 +431,11 @@ function. Screens never wait for storage to redraw.
 | `--stop` | `#F43F5E` | Stop button |
 | `--rolled-bg` / `--rolled-text` | `#FDE68A` / `#78350F` | Amber rolled-over badge |
 | `--overdue` | `#DC2626` | Red border + "Overdue" badge |
-| `--priority-high` / `--priority-medium` | `#B91C1C` / `#B45309` | "⚑ High" / "⚑ Medium" flag text on cards |
+| `--priority-high-bg` / `-text` | `#B91C1C` / `#FFFFFF` (6.5:1) | Solid "▲ HIGH" badge |
+| `--priority-medium-bg` / `-text` / `-border` | `#FEF3C7` / `#78350F` (8.1:1) / `#D97706` | "● Medium" badge |
+| `--priority-low-text` / `-border` | `#475569` (6.2–7.6:1 on white and card colours) / `#94A3B8` | Outline "▼ Low" badge |
+
+Badge contrast is checked automatically by `src/styles/contrast.test.ts`.
 | Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
 | Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
@@ -605,10 +610,15 @@ is now the rule we build.
 
 29. **Task priority (owner's feature request):** High / Medium / Low, default Medium; one-click
     choice on the wizard's sub-tasks step; "urgent", "urgently", "asap", "important", "critical"
-    pre-select High. Cards show "⚑ High" (red) / "⚑ Medium" (amber) as text + icon; Low shows
-    nothing. Lists sort High → Medium → Low; drag-and-drop reorders within the same priority (a
+    pre-select High. Badges differ by shape, fill and icon (solid red "▲ HIGH", yellow bordered
+    "● Medium", grey outline "▼ Low"), the same on cards, Task Pool and picker; WCAG AA checked
+    by a test. Lists sort High → Medium → Low; drag-and-drop reorders within the same priority (a
     card dropped among another priority snaps back to its own group). Kept on rollover. Saved
     data version 2 (existing tasks become Medium). Excel export gets a Priority column (Sprint 7).
+
+30. **Wizard default buttons:** "No, save task" is the main (filled) button on the sub-tasks
+    question and "Done" on the "Added" screen; the wizard puts the cursor on them so Enter
+    clicks them. "Yes, add sub-tasks" and "Add another task" are secondary.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

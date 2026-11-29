@@ -54,12 +54,18 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
   const today = todayLocal();
   const stepRef = useRef<HTMLDivElement>(null);
 
-  // Every time the step changes, put the cursor in the step's first box (or on the step itself),
+  // Every time the step changes, put the cursor where the user will act next,
   // so the user can type straight away — including after "Add another task".
   useEffect(() => {
     const box = stepRef.current;
     if (!box) return;
-    (box.querySelector<HTMLElement>('input, textarea') ?? box).focus();
+    // First choice: a text box. Otherwise the step's default button (marked data-default),
+    // so pressing Enter clicks it. Otherwise the step itself.
+    const target =
+      box.querySelector<HTMLElement>('input, textarea') ??
+      box.querySelector<HTMLElement>('[data-default]') ??
+      box;
+    target.focus();
   }, [step]);
 
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));

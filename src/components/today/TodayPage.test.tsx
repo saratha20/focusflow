@@ -273,7 +273,7 @@ describe('overdue task that rolled over (bug fix)', () => {
 });
 
 describe('priority on the board', () => {
-  it('sorts High, Medium, Low and shows a flag with a word (nothing for Low)', async () => {
+  it('sorts High, Medium, Low and shows a badge with icon and word for each', async () => {
     await openApp([
       task('Low thing', { priority: 'low', order: 0 }),
       task('Medium thing', { priority: 'medium', order: 1 }),
@@ -284,12 +284,11 @@ describe('priority on the board', () => {
       .map((a) => within(a).getByRole('heading').textContent);
     expect(titles).toEqual(['High thing', 'Medium thing', 'Low thing']);
 
+    // Each badge has its own icon and word (not just a colour), and screen readers hear "… priority".
     const card = (title: string) => screen.getByText(title).closest('article')!;
-    expect(within(card('High thing')).getByText('High')).toBeInTheDocument();
-    expect(within(card('Medium thing')).getByText('Medium')).toBeInTheDocument();
-    for (const word of ['High', 'Medium', 'Low']) {
-      expect(within(card('Low thing')).queryByText(word)).not.toBeInTheDocument();
-    }
+    expect(within(card('High thing')).getByText('HIGH')).toHaveTextContent('▲HIGH priority');
+    expect(within(card('Medium thing')).getByText('Medium')).toHaveTextContent('●Medium priority');
+    expect(within(card('Low thing')).getByText('Low')).toHaveTextContent('▼Low priority');
   });
 
   it('can be changed in Task details, and the card moves to its group', async () => {

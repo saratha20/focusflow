@@ -55,9 +55,10 @@ export function SubTaskQuestionStep(props: Props) {
         <Button variant="ghost" onClick={onBack}>
           Back
         </Button>
-        <Button onClick={() => onAnswer(false)}>No, save task</Button>
-        <Button variant="primary" onClick={() => onAnswer(true)}>
-          Yes, add sub-tasks
+        <Button onClick={() => onAnswer(true)}>Yes, add sub-tasks</Button>
+        {/* The default: the wizard puts the cursor here, so Enter saves the task. */}
+        <Button variant="primary" data-default onClick={() => onAnswer(false)}>
+          No, save task
         </Button>
       </div>
     </div>

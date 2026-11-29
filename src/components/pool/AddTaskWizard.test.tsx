@@ -283,3 +283,32 @@ describe('priority in the wizard', () => {
     expect((await getTasks())[0]!.priority).toBe('low');
   });
 });
+
+describe('default buttons (Enter)', () => {
+  it('"No, save task" is the main button and Enter saves; on "Added", Enter is Done', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Client meeting');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'No deadline' }));
+
+    const save = screen.getByRole('button', { name: 'No, save task' });
+    expect(save).toHaveFocus();
+    expect(save.className).toMatch(/primary/);
+    expect(screen.getByRole('button', { name: 'Yes, add sub-tasks' }).className).not.toMatch(
+      /primary/,
+    );
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(/Added/)).toBeInTheDocument();
+    expect((await getTasks())[0]!.subTasks).toEqual([]);
+
+    const done = screen.getByRole('button', { name: 'Done' });
+    expect(done).toHaveFocus();
+    expect(done.className).toMatch(/primary/);
+    expect(screen.getByRole('button', { name: 'Add another task' }).className).not.toMatch(
+      /primary/,
+    );
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
