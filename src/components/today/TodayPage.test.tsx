@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { CARD_PALETTE } from '../../logic/colors';
+import { quoteForDate } from '../../logic/quotes';
 import { getSettings, getTasks, saveTasks } from '../../storage';
 import type { SubTask, Task } from '../../types';
 
@@ -312,3 +313,34 @@ describe('priority on the board', () => {
     expect(titles).toEqual(['Second', 'First']);
   });
 });
+
+describe('daily motivation', () => {
+  it("shows today's quote under the greeting, and a different one tomorrow", async () => {
+    const { view } = await openAppWithView([]);
+    const quote = screen.getByRole('figure', { name: "Today's motivation" });
+    expect(quote).toHaveTextContent(quoteForDate('2026-11-29').text);
+
+    view.unmount();
+    vi.setSystemTime(new Date(2026, 10, 30, 9, 0));
+    render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await screen.findByText('Monday, 30 November');
+    const tomorrow = screen.getByRole('figure', { name: "Today's motivation" });
+    expect(tomorrow).toHaveTextContent(quoteForDate('2026-11-30').text);
+    expect(quoteForDate('2026-11-30').text).not.toBe(quoteForDate('2026-11-29').text);
+  });
+});
+
+async function openAppWithView(tasks: Task[]) {
+  await saveTasks(tasks);
+  const view = render(
+    <AppDataProvider>
+      <App />
+    </AppDataProvider>,
+  );
+  await screen.findByText('Sunday, 29 November');
+  return { view };
+}
