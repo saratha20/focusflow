@@ -8,6 +8,8 @@ and `DESIGN.md` (how we build it) before starting any work.
   - **what** you changed (which files),
   - **why** you changed it,
   - **how to try it**: the Vercel preview link, what to click, and what they should see.
+- Avoid jargon. If you must use a technical word, explain it in one short sentence.
+- Prefer simple, readable code over clever code. Add short comments where the "why" isn't obvious.
 
 ## The owner never runs anything locally (very important)
 - The owner will **not** install anything on their laptop. **Never** ask them to run a command,
@@ -20,8 +22,6 @@ and `DESIGN.md` (how we build it) before starting any work.
   give numbered click-by-click steps — never a command.
 - To test date-based features (rollover, overdue, streaks, daily quote), give the owner
   preview links with a pretend date, e.g. `…vercel.app/?today=2026-12-02` (see `DESIGN.md`).
-- Avoid jargon. If you must use a technical word, explain it in one short sentence.
-- Prefer simple, readable code over clever code. Add short comments where the "why" isn't obvious.
 
 ## Tech stack
 - **React + Vite + TypeScript** (strict mode on). No other UI framework.
