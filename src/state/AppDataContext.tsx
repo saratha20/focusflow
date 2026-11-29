@@ -5,7 +5,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import * as storage from '../storage';
 import { nowMs, todayLocal } from '../logic/dates';
 import { rollover } from '../logic/rollover';
-import type { ClassifierMemory, Id, LocalDate, Settings, Task, User } from '../types';
+import type {
+  ActiveTimer,
+  ClassifierMemory,
+  Id,
+  LocalDate,
+  Session,
+  Settings,
+  Task,
+  User,
+} from '../types';
 import { AppDataContext, type AppData } from './appData';
 
 interface Loaded {
@@ -13,6 +22,8 @@ interface Loaded {
   settings: Settings;
   tasks: Task[];
   classifierMemory: ClassifierMemory;
+  sessions: Session[];
+  activeTimer: ActiveTimer | null;
 }
 
 /** Replaces tasks with the same id, and adds new ones at the end. */
@@ -44,15 +55,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       await storage.initStorage();
-      const [user, settings, savedTasks, classifierMemory] = await Promise.all([
-        storage.getUser(),
-        storage.getSettings(),
-        storage.getTasks(),
-        storage.getClassifierMemory(),
-      ]);
+      const [user, settings, savedTasks, classifierMemory, sessions, activeTimer] =
+        await Promise.all([
+          storage.getUser(),
+          storage.getSettings(),
+          storage.getTasks(),
+          storage.getClassifierMemory(),
+          storage.getSessions(),
+          storage.getActiveTimer(),
+        ]);
       // Rollover on opening the app: unfinished tasks from earlier days move to today.
       const tasks = await rollTasksTo(savedTasks, todayRef.current);
-      if (!cancelled) setLoaded({ user, settings, tasks, classifierMemory });
+      if (!cancelled) setLoaded({ user, settings, tasks, classifierMemory, sessions, activeTimer });
     })();
     return () => {
       cancelled = true;
@@ -103,9 +117,33 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setLoaded((prev) => (prev ? { ...prev, tasks: mergeTasks(prev.tasks, changed) } : prev));
   }, []);
 
-  const removeTask = useCallback(async (id: Id) => {
-    await storage.deleteTask(id);
-    setLoaded((prev) => (prev ? { ...prev, tasks: prev.tasks.filter((t) => t.id !== id) } : prev));
+  const removeTask = useCallback(
+    async (id: Id) => {
+      await storage.deleteTask(id);
+      // If the deleted task was being timed, the timer goes too. (Its past sessions are kept.)
+      const timerWasOnIt = loaded?.activeTimer?.taskId === id;
+      if (timerWasOnIt) await storage.saveActiveTimer(null);
+      setLoaded((prev) =>
+        prev
+          ? {
+              ...prev,
+              tasks: prev.tasks.filter((t) => t.id !== id),
+              activeTimer: timerWasOnIt ? null : prev.activeTimer,
+            }
+          : prev,
+      );
+    },
+    [loaded],
+  );
+
+  const addSession = useCallback(async (session: Session) => {
+    await storage.addSession(session);
+    setLoaded((prev) => (prev ? { ...prev, sessions: [...prev.sessions, session] } : prev));
+  }, []);
+
+  const setActiveTimer = useCallback(async (activeTimer: ActiveTimer | null) => {
+    await storage.saveActiveTimer(activeTimer);
+    setLoaded((prev) => (prev ? { ...prev, activeTimer } : prev));
   }, []);
 
   const setClassifierMemory = useCallback(async (classifierMemory: ClassifierMemory) => {
@@ -124,9 +162,21 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             putTasks,
             removeTask,
             setClassifierMemory,
+            addSession,
+            setActiveTimer,
           }
         : null,
-    [loaded, today, completeOnboarding, updateSettings, putTasks, removeTask, setClassifierMemory],
+    [
+      loaded,
+      today,
+      completeOnboarding,
+      updateSettings,
+      putTasks,
+      removeTask,
+      setClassifierMemory,
+      addSession,
+      setActiveTimer,
+    ],
   );
 
   // Storage is instant today, so this blank moment is too short to notice.

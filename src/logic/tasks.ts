@@ -296,3 +296,31 @@ export function setSubTaskDone(task: Task, subTaskId: Id, done: boolean, now: Ti
     ),
   };
 }
+
+/** True when a task has sub-tasks and every one of them is ticked. */
+export function allSubTasksDone(task: Pick<Task, 'subTasks'>): boolean {
+  return task.subTasks.length > 0 && task.subTasks.every((s) => s.done);
+}
+
+// ---------------------------------------------------------------------------
+// Completing and restoring
+// ---------------------------------------------------------------------------
+
+/** Marks a task as done. It leaves the board and the pool and goes to Completed history. */
+export function completeTask(task: Task, now: Timestamp): Task {
+  return { ...task, status: 'completed', completedAt: now };
+}
+
+/**
+ * Puts a completed task back on today's list (the "Undo" on the celebration popup, and later
+ * the Restore button in Completed history). Its sessions and ticked sub-tasks are kept.
+ */
+export function restoreTask(task: Task, today: LocalDate): Task {
+  return {
+    ...scheduleTask(task, today),
+    status: 'active',
+    completedAt: null,
+    // If it is restored on another day, it shouldn't suddenly look "rolled over".
+    rolloverCount: task.plannedDate === today ? task.rolloverCount : 0,
+  };
+}
