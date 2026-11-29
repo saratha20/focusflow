@@ -22,7 +22,8 @@ The visual source of truth is `today-screen-mockup.html` / `Today screen@1x.png`
 | **Vitest** | Unit test runner that works natively with Vite. |
 | **@testing-library/react** + **jsdom** | Lets us test a few key components (e.g. the add-task wizard) in a fake browser. |
 | **ESLint + Prettier** | Keep code style consistent and catch common errors. |
-| **Vercel** | Free hosting; auto-deploys every push to `main`. |
+| **Vercel** | Free hosting. Every push to a pull-request branch gets its own **preview link** (posted on the PR) for the owner to test; merging to `main` updates the live link. |
+| **GitHub Actions** | Runs the tests and build on every push, so a ✅ / ❌ appears on each pull request. |
 
 Deliberately **not** used: Redux (React context is enough), a router library (three tabs can be a
 simple state value), a chart library (the weekly bar chart is a few `<div>`s), a CSS framework.
@@ -61,7 +62,9 @@ export interface Task {
   title: string;
   notes: string;
   category: Category;
-  plannedDate: LocalDate | null; // null = sits in the pool, not on any day
+  plannedDate: LocalDate | null; // the day it shows on now; null = sits in the pool, not on any day
+  originalPlannedDate: LocalDate | null; // the FIRST day it was ever planned for; set once, never
+                                         // changed by rollover (shown as "First planned: 26 Nov")
   deadline: LocalDate | null;    // must be >= plannedDate
   color: CardColor;
   order: number;                 // position inside its column
@@ -151,7 +154,13 @@ export interface BackupFile {
 - **Time spent** on a task is *not* stored on the task. It is calculated by adding up its
   `Session`s. One source of truth → no numbers that disagree.
 - **Overdue** is not stored either: it's calculated (`deadline < today`).
-- The **Task Pool** shows every active task (scheduled or not); see Question 1.
+- **originalPlannedDate** is filled in the first time a task gets a planned date (in the wizard,
+  or later when scheduled from the pool) and is never changed after that. Rollover only moves
+  `plannedDate`. The Excel "Planned date" column uses `originalPlannedDate`.
+- **Restore**: a completed task can be put back (see `CompletedHistory`). Restoring sets
+  `status: 'active'`, clears `completedAt`, and puts it on today's list. Its sessions and
+  ticked sub-tasks are kept.
+- The **Task Pool** shows every active task (scheduled or not); see Decision 1.
 
 ---
 
@@ -167,7 +176,8 @@ focusflow/
 │  ├─ storage.ts              THE ONLY file that saves/loads data
 │  ├─ classifier.ts           Personal/Official keyword rules + learning
 │  ├─ logic/                  pure functions, no React, fully unit-tested
-│  │  ├─ dates.ts             todayLocal(), daysBetween(), week/month ranges
+│  │  ├─ dates.ts             todayLocal(), daysBetween(), week/month ranges, preview "pretend date"
+│  │  ├─ tasks.ts             createTask, scheduleTask, completeTask, restoreTask
 │  │  ├─ rollover.ts          move unfinished past tasks to today
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
 │  │  ├─ board.ts             which tasks show today, ordering, overdue flag
@@ -273,7 +283,7 @@ focusflow/
 | `DayTimeline` | Vertical 6 AM–12 AM timeline with blue/teal session blocks; gaps = untracked. |
 | `DaySummary` | Total focus time, Official vs Personal, time per task, tasks done, habits done. |
 | `WeeklyBarChart` | Focused hours per day for the week (simple CSS bars). |
-| `CompletedHistory` | List of completed tasks (newest first) + "Download Excel". |
+| `CompletedHistory` | List of completed tasks (newest first) + "Download Excel". Each row has a **Restore** button that puts a task completed by mistake back on today's list (shows a short "Restored to Today" message). |
 
 ### Settings
 | Component | What it does |
@@ -367,9 +377,11 @@ function. Screens never wait for storage to redraw.
   keywords plus learned word counts. Only one side scores → confident; none or a tie → ask the user.
   `learn(title, category, memory)` → new memory with each meaningful word's count increased.
   Called when the user answers the question, changes a category, or drags a card across.
+- **Tasks (`tasks.ts`)** — `createTask`, `scheduleTask` (sets `originalPlannedDate` only if it is
+  still empty), `completeTask(task, now)`, `restoreTask(task, today)`.
 - **Rollover (`rollover.ts`)** — `rollover(tasks, today)`: every active task (and unfinished
   sub-task) with `plannedDate < today` gets `plannedDate = today` and
-  `rolloverCount += daysBetween(oldDate, today)`. Running it twice on the same day changes
+  `rolloverCount += daysBetween(oldDate, today)`. `originalPlannedDate` is never touched. Running it twice on the same day changes
   nothing (safe to run on every app start and when the tab becomes visible after midnight).
 - **Timer (`timer.ts`)** — `startTimer`, `pauseTimer`, `resumeTimer`, `stopTimer`, `elapsedMs`.
   Each takes `now` as a parameter. Pause/stop returns the finished `Session` to save.
@@ -384,6 +396,11 @@ function. Screens never wait for storage to redraw.
 - **Productivity (`productivity.ts`)** — `daySummary(sessions, tasks, habitLogs, date)`,
   `timelineBlocks(sessions, date)`, `weeklyTotals(sessions, weekStart)`.
   Sessions crossing midnight are split between the two days.
+- **Pretend date for testing (`dates.ts`)** — on Vercel **preview** links only, adding
+  `?today=2026-12-02` to the address makes the app believe it is that day. This lets the owner
+  test rollover, overdue badges, streaks and the daily quote in the browser without changing
+  their computer's clock. The production link ignores it (checked with Vercel's
+  `VITE_VERCEL_ENV` value).
 - **Quotes (`quotes.ts`)** — `quoteForDate(date)` picks from a built-in list using the day number,
   so everyone sees the same quote all day and a new one tomorrow.
 
@@ -425,14 +442,28 @@ rose `#FFE4E6/#E11D48`, green `#DCFCE7/#16A34A`.
 
 ## 8. Sprint plan (follows the Build order)
 
-Each sprint ends with: tests passing, a short demo checklist, and a deploy to Vercel.
+### How every sprint works
+The owner never installs anything or runs commands. All coding, `npm install`, tests and builds
+happen in Claude's cloud session.
+1. Claude builds the sprint on its own branch and runs `npm test` + `npm run build` in the cloud.
+2. Claude pushes and opens a pull request. GitHub Actions re-runs the tests (✅ / ❌ on the PR).
+3. Vercel posts a **preview link** on the pull request.
+4. Claude writes a short "how to test" checklist on the PR: which link to open, what to click,
+   what you should see (plus any `?today=…` pretend-date links).
+5. The owner tests in the browser and comments on the PR, or clicks **Merge** when happy.
+   Merging updates the live link.
 
 **Sprint 0 — Project setup**
-- Vite + React + TS scaffold, ESLint/Prettier, Vitest, `tokens.css`, fonts.
-- `types.ts`, `storage.ts` skeleton (settings + user), `dates.ts` with tests.
-- App shell: `Header`, `NavTabs` (empty tabs), `WelcomeScreen` (name).
-- Connect GitHub repo to Vercel.
-- *Done when:* app opens, asks your name once, shows empty tabs; deployed link works.
+- *Claude (cloud):* Vite + React + TS scaffold, ESLint/Prettier, Vitest, `tokens.css`, fonts.
+- *Claude:* `types.ts`, `storage.ts` skeleton (settings + user), `dates.ts` (incl. pretend date)
+  with tests.
+- *Claude:* app shell: `Header`, `NavTabs` (empty tabs), `WelcomeScreen` (name).
+- *Claude:* GitHub Actions workflow that runs `npm ci`, `npm test`, `npm run build`.
+- *Owner, once, in the browser only (~5 min):* sign in at vercel.com with GitHub →
+  "Add New… → Project" → import `focusflow` → leave the Vite defaults → **Deploy**.
+  Claude gives click-by-click steps at that moment.
+- *Done when:* the PR shows a green ✅ and a Vercel preview link; opening it asks your name once
+  and shows the three empty tabs; after merging, the live link does the same.
 
 **Sprint 1 — Task pool + scheduling questions + classification**
 - `classifier.ts` + tests (keywords, tie/no match → ask, learning).
@@ -446,8 +477,8 @@ Each sprint ends with: tests passing, a short demo checklist, and a deploy to Ve
 - `TodayPage`, `DayHeading` (date only for now), `ModeToggle` with animation, `Board`,
   `BoardColumn`, `TaskCard` (badges, progress), drag & drop with `@dnd-kit`,
   `TaskDetailModal`, `SubTaskChecklist`, `ColorPicker`.
-- *Done when:* the screen matches the mockup; changing the computer date shows rolled-over and
-  overdue badges correctly; dragging a card to the other column changes its category.
+- *Done when:* the screen matches the mockup; opening the preview link with `?today=` set a few
+  days ahead shows rolled-over and overdue badges correctly (and "First planned" keeps the old date); dragging a card to the other column changes its category.
 
 **Sprint 3 — Timer + completion question + celebrations + session logging**
 - `timer.ts` + tests (pause not counted, refresh-safe, one timer at a time).
@@ -474,72 +505,74 @@ Each sprint ends with: tests passing, a short demo checklist, and a deploy to Ve
 - *Done when:* the timeline shows each work session as a coloured block with breaks as gaps.
 
 **Sprint 7 — Completed history, Excel export, backup/import**
-- `CompletedHistory`, `excel.ts` (Completed sheet with sub-tasks under parents; Sessions sheet
-  with Sub-task column), `BackupSection` (export/import with validation + confirm),
+- `CompletedHistory` with **Restore** button (`restoreTask` + tests), `excel.ts` (Completed
+  sheet with sub-tasks under parents; Sessions sheet with Sub-task column), `BackupSection` (export/import with validation + confirm),
   "data is saved only in this browser" note.
-- *Done when:* the downloaded `.xlsx` opens in Excel with both sheets; a backup exported from one
-  browser imports correctly into another.
+- *Done when:* the downloaded `.xlsx` opens in Excel with both sheets; Restore puts a completed
+  task back on Today; a backup exported from one browser imports correctly into another.
 
 ---
 
-## 9. Open questions / unclear points
+## 9. Decisions (accepted by the owner, 29 Nov 2026)
 
-My proposed answer is in *italics* — I'll build it that way unless you say otherwise.
+These started as open questions. The owner accepted every proposal, so the answer in *italics*
+is now the rule we build.
 
 **Task pool & adding tasks**
 1. **What exactly is "the pool"?** The spec says the pool holds tasks "without a planned date",
    but also that every new task is asked for a planned date. Is the planned date optional
    (a "Not sure yet" option)? And does the pool show *all* unfinished tasks, or only unscheduled
    / future ones? (The mockup badge shows 7, which equals today's 3 + 4 tasks.)
-   *Proposal: planned date and deadline are both optional ("Skip"); pool shows all unfinished
+   *Decision: planned date and deadline are both optional ("Skip"); pool shows all unfinished
    tasks, grouped "Unscheduled / Today / Upcoming"; badge = total unfinished.*
 2. Can tasks be **deleted** (not completed)? Can a completed task be **un-completed**?
-   *Proposal: delete from the detail popup (with confirm); "Undo" on the celebration popup only.*
-3. Should **dragging a card to the other column** also teach the classifier? *Proposal: yes.*
-4. What counts as "important words" for learning? *Proposal: all words of 3+ letters minus
+   *Decision: delete from the detail popup (with confirm). Un-complete with "Undo" on the
+   celebration popup, or later with the **Restore** button in Completed history.*
+3. Should **dragging a card to the other column** also teach the classifier? *Decision: yes.*
+4. What counts as "important words" for learning? *Decision: all words of 3+ letters minus
    common filler words.*
 
 **Sub-tasks**
 5. If a sub-task is planned for a day **different from its parent**, should the parent card
-   appear on *both* days? *Proposal: yes; on the sub-task's day the card highlights that sub-task.*
+   appear on *both* days? *Decision: yes; on the sub-task's day the card highlights that sub-task.*
 6. When the timer runs on a **sub-task** and you press Stop, does "Did you complete this task?"
-   refer to the sub-task? *Proposal: yes — "Yes" ticks the sub-task (small "pop" celebration).*
+   refer to the sub-task? *Decision: yes — "Yes" ticks the sub-task (small "pop" celebration).*
 
 **Timer**
 7. The celebration says "completed in &lt;time&gt;" — **this session only, or total** time across
-   all days? *Proposal: total time from all sessions for that task.*
-8. Clicking **Start on another task** while one is running? *Proposal: ask "Stop current task and
+   all days? *Decision: total time from all sessions for that task.*
+8. Clicking **Start on another task** while one is running? *Decision: ask "Stop current task and
    start this one?"*
-9. What happens to a timer left **running past midnight**? *Proposal: keep running; the session is
+9. What happens to a timer left **running past midnight**? *Decision: keep running; the session is
    split across the two days in reports.*
 
 **Rollover**
 10. If the app isn't opened for 3 days, is a task "rolled over 1×" or "3×"?
-    *Proposal: 3× (counts days).*
-11. Rollover can push a task's planned date past its deadline. *Proposal: allowed — it just shows
+    *Decision: 3× (counts days).*
+11. Rollover can push a task's planned date past its deadline. *Decision: allowed — it just shows
     the red "Overdue" badge.*
 12. "Neighbouring cards" colour rule: only when created, or re-checked after drag-and-drop?
-    *Proposal: only at creation (re-colouring on drag would surprise the user).*
+    *Decision: only at creation (re-colouring on drag would surprise the user).*
 
 **Navigation & screens**
 13. **Where do Settings and Completed history live?** They aren't in the 3 tabs.
-    *Proposal: a ⚙ Settings button in the header; Completed history + Download Excel at the bottom
+    *Decision: a ⚙ Settings button in the header; Completed history + Download Excel at the bottom
     of the Productivity tab.*
-14. On a **phone**, 65 / 35 side by side is too narrow to read. *Proposal: stack the columns,
+14. On a **phone**, 65 / 35 side by side is too narrow to read. *Decision: stack the columns,
     focused one first, the other collapsible.*
-15. The mockup shows "Due today" — what does a card with **no deadline** show? *Proposal: nothing.*
+15. The mockup shows "Due today" — what does a card with **no deadline** show? *Decision: nothing.*
 16. In the mockup the focused column shows cards in a **2-column grid** and the small one in a
-    single column. Is that intended? *Proposal: yes.*
+    single column. Is that intended? *Decision: yes.*
 
 **Habits & productivity**
 17. For habit %, does a habit created mid-month count the days **before it existed** as missed?
-    *Proposal: no.*
-18. Deleting a habit — delete its history too? *Proposal: yes, with a warning.*
-19. Sessions **outside 6 AM–12 AM** (e.g. 1 AM)? *Proposal: timeline grows to show them.*
-20. Excel "Time spent" format? *Proposal: `h:mm` (e.g. 1:25) plus a minutes column for sums.*
+    *Decision: no.*
+18. Deleting a habit — delete its history too? *Decision: yes, with a warning.*
+19. Sessions **outside 6 AM–12 AM** (e.g. 1 AM)? *Decision: timeline grows to show them.*
+20. Excel "Time spent" format? *Decision: `h:mm` (e.g. 1:25) plus a minutes column for sums.*
 
 **Data**
-21. **Import backup**: replace everything, or merge? *Proposal: replace, after a clear
+21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*
 22. The `N` shortcut should be ignored while typing in a text box. *Assumed.*
 23. Minor: requirements mention `mockup.png`, the repo has `Today screen@1x.png`.

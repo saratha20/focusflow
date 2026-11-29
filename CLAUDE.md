@@ -7,7 +7,19 @@ and `DESIGN.md` (how we build it) before starting any work.
 - The project owner is a **beginner**. After every change, explain in plain language:
   - **what** you changed (which files),
   - **why** you changed it,
-  - **how to try it** (the exact command or the screen to open).
+  - **how to try it**: the Vercel preview link, what to click, and what they should see.
+
+## The owner never runs anything locally (very important)
+- The owner will **not** install anything on their laptop. **Never** ask them to run a command,
+  open a terminal, install Node/npm, or edit files on their computer.
+- Claude does all of this in its **cloud session**: `npm install`, `npm test`, `npm run build`,
+  linting, and fixing failures.
+- The owner tests **only in the browser**, using the **Vercel preview link** posted on each
+  pull request (and the live link after merging).
+- If something truly needs the owner (e.g. a one-time click in the Vercel or GitHub website),
+  give numbered click-by-click steps — never a command.
+- To test date-based features (rollover, overdue, streaks, daily quote), give the owner
+  preview links with a pretend date, e.g. `…vercel.app/?today=2026-12-02` (see `DESIGN.md`).
 - Avoid jargon. If you must use a technical word, explain it in one short sentence.
 - Prefer simple, readable code over clever code. Add short comments where the "why" isn't obvious.
 
@@ -42,7 +54,9 @@ and `DESIGN.md` (how we build it) before starting any work.
 - Write unit tests with **Vitest** for: classification, rollover, timer logic, habit streaks,
   and productivity summaries (at minimum).
 - Test files sit next to the file they test: `rollover.ts` → `rollover.test.ts`.
-- Run `npm test` before every commit; all tests must pass.
+- Run `npm test` and `npm run build` in the cloud session before every push; both must pass.
+  Report the results to the owner (e.g. "42 tests passed").
+- GitHub Actions also runs the tests on every pull request (✅ / ❌ on the PR).
 - Pass "today" / "now" into logic functions as a parameter so tests can use fixed dates.
 
 ## CSS and design
@@ -60,12 +74,15 @@ and `DESIGN.md` (how we build it) before starting any work.
 - Use real `<button>` elements for clickable things, add `aria-label` to icon-only buttons.
 - Keep visible focus outlines. Colour is never the only signal (badges also have text).
 
-## Git
+## Git and pull requests
 - Small commits with clear messages, e.g. `Add rollover logic with tests`.
-- Work one sprint (see `DESIGN.md`) at a time; don't start the next phase until the current
-  one is tested.
+- Never push directly to `main`. Each sprint gets its own branch and pull request.
+- On each pull request, add a short **"How to test"** checklist: preview link, steps to click,
+  expected result.
+- Work one sprint (see `DESIGN.md`) at a time; don't start the next sprint until the owner has
+  tested the preview link and merged the current one.
 
-## Commands
+## Commands (for Claude in the cloud session only — never ask the owner to run these)
 ```bash
 npm install      # install libraries
 npm run dev      # start the app at http://localhost:5173
