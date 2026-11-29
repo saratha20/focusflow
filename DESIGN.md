@@ -237,7 +237,7 @@ focusflow/
 | `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (when a timer exists) and any open popups. Runs rollover on start. |
 | `Header` | Logo, `NavTabs`, `TaskPoolButton`, "Add to pool" button, settings (⚙) button. Visible on every tab. |
 | `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
-| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs and a `WelcomeIllustration`. |
+| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs, a `WelcomeIllustration` in the card and `SideDoodles` on both sides. |
 
 ### Task pool and adding tasks
 | Component | What it does |
@@ -464,6 +464,11 @@ Where they go:
 - **Welcome screen:** background gradient sky → lilac → peach, with large blurred blobs in mint
   and pink behind the content. Illustrations are coloured with the **strong** accents so they pop.
   Blobs don't move when `prefers-reduced-motion` is on.
+- **Welcome side pictures** (`SideDoodles`, drawn as inline SVG, no image files or icon packs):
+  left = work (laptop, coffee mug, calendar, sticky notes, pen, small chart), right = personal
+  (plant, headphones, book, dumbbell, shopping bag, heart). Strong accents, loosely scattered,
+  slightly tilted, 80% opacity, gentle float (off for reduced motion). Shown only when the
+  window is at least 960px wide, so they never overlap the card or name field.
 - **Official mode background:** sky + lilac (soft gradient behind the board).
 - **Personal mode background:** mint + peach, with a touch of pink. Built as soft "glows"
   (radial gradients) on a light base, because a straight mint → peach blend turns khaki in

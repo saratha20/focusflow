@@ -1,0 +1,102 @@
+/* Side columns fill the space left and right of the 440px welcome card,
+   with a 40px gap so nothing ever touches the card. */
+.column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(50% - 260px);
+  z-index: -1; /* behind the card, in front of the gradient */
+  pointer-events: none;
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+.doodle {
+  position: absolute;
+  height: auto;
+  opacity: 0.8; /* a bit see-through so the card stays the focus */
+  transform: rotate(var(--tilt));
+  animation: float 6s ease-in-out infinite alternate;
+  overflow: visible;
+}
+
+@keyframes float {
+  to {
+    transform: rotate(var(--tilt)) translateY(-10px);
+  }
+}
+
+/* Too narrow for side pictures: hide them so they never overlap the card or name field. */
+@media (max-width: 959px) {
+  .column {
+    display: none;
+  }
+}
+
+/* The global rule only shortens animations; an endless one must be switched off fully. */
+@media (prefers-reduced-motion: reduce) {
+  .doodle {
+    animation: none;
+  }
+}
+
+/* Shared colours for all drawings (pastel "strong" accents from tokens.css). */
+.sky {
+  fill: var(--pastel-sky-strong);
+}
+
+.lilac {
+  fill: var(--pastel-lilac-strong);
+}
+
+.mint {
+  fill: var(--pastel-mint-strong);
+}
+
+.peach {
+  fill: var(--pastel-peach-strong);
+}
+
+.pink {
+  fill: var(--pastel-pink-strong);
+}
+
+.white {
+  fill: var(--surface);
+}
+
+/* Thin dark lines for small details, like the ticks and clock hands in the card picture. */
+.ink {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Thick coloured lines (mug handle, headphone band, bag handle). */
+.lineLilac,
+.linePeach,
+.lineSky {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.lineLilac {
+  stroke: var(--pastel-lilac-strong);
+}
+
+.linePeach {
+  stroke: var(--pastel-peach-strong);
+}
+
+.lineSky {
+  stroke: var(--pastel-sky-strong);
+}
