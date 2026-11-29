@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '../types';
 import { CARD_PALETTE } from './colors';
 import {
+  allSubTasksDone,
   applyTaskEdits,
+  completeTask,
   createTask,
   deleteConfirmMessage,
   groupPoolTasks,
   poolCount,
+  restoreTask,
+  sameTaskEdits,
   scheduleTask,
   setSubTaskDone,
   toTaskEdits,
@@ -352,5 +356,70 @@ describe('priority', () => {
       { existing: [] },
     );
     expect(edited.priority).toBe('low');
+  });
+});
+
+describe('completing and restoring', () => {
+  it('completeTask marks the task done at the given moment', () => {
+    const done = completeTask(make(), 5000);
+    expect(done.status).toBe('completed');
+    expect(done.completedAt).toBe(5000);
+  });
+
+  it('completed tasks leave the pool count', () => {
+    expect(poolCount([make(), completeTask(make(), 5000)])).toBe(1);
+  });
+
+  it('restoreTask puts the task back on today, active, keeping ticked sub-tasks', () => {
+    const task = make({ subTasks: [{ title: 'A', plannedDate: null, deadline: null }] });
+    const ticked = setSubTaskDone(task, task.subTasks[0]!.id, true, 4000);
+    const restored = restoreTask(completeTask(ticked, 5000), '2026-12-03');
+    expect(restored.status).toBe('active');
+    expect(restored.completedAt).toBeNull();
+    expect(restored.plannedDate).toBe('2026-12-03');
+    expect(restored.originalPlannedDate).toBe('2026-11-29'); // never changes
+    expect(restored.subTasks[0]!.done).toBe(true);
+  });
+
+  it('restoreTask on the same day keeps the rolled-over badge; on another day clears it', () => {
+    const rolled = { ...make(), rolloverCount: 2 };
+    expect(restoreTask(completeTask(rolled, 1), '2026-11-29').rolloverCount).toBe(2);
+    expect(restoreTask(completeTask(rolled, 1), '2026-12-01').rolloverCount).toBe(0);
+  });
+
+  it('allSubTasksDone is true only when there are sub-tasks and all are ticked', () => {
+    expect(allSubTasksDone({ subTasks: [] })).toBe(false);
+    const task = make({
+      subTasks: [
+        { title: 'A', plannedDate: null, deadline: null },
+        { title: 'B', plannedDate: null, deadline: null },
+      ],
+    });
+    const oneDone = setSubTaskDone(task, task.subTasks[0]!.id, true, 1);
+    expect(allSubTasksDone(oneDone)).toBe(false);
+    expect(allSubTasksDone(setSubTaskDone(oneDone, task.subTasks[1]!.id, true, 2))).toBe(true);
+  });
+});
+
+describe('sameTaskEdits (spotting unsaved changes)', () => {
+  const task = make({ subTasks: [{ title: 'A', plannedDate: null, deadline: null }] });
+  const start = toTaskEdits(task);
+
+  it('is true when nothing changed', () => {
+    expect(sameTaskEdits(toTaskEdits(task), start)).toBe(true);
+  });
+
+  it('notices a changed name, notes, colour or date', () => {
+    expect(sameTaskEdits({ ...start, title: 'New' }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, notes: 'x' }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, color: CARD_PALETTE[2]! }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, deadline: '2026-12-05' }, start)).toBe(false);
+  });
+
+  it('notices sub-tasks that were added, renamed or moved', () => {
+    const extra = { title: 'B', plannedDate: null, deadline: null };
+    expect(sameTaskEdits({ ...start, subTasks: [...start.subTasks, extra] }, start)).toBe(false);
+    const renamed = [{ ...start.subTasks[0]!, title: 'A2' }];
+    expect(sameTaskEdits({ ...start, subTasks: renamed }, start)).toBe(false);
   });
 });

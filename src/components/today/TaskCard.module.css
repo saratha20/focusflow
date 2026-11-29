@@ -182,7 +182,27 @@
   color: var(--text);
   font-size: 13px;
   font-weight: 600;
-  cursor: not-allowed;
+}
+
+.start:hover {
+  background: var(--card-button-hover);
+}
+
+/* The card being timed gets a soft green ring, plus the "Running" tag (text, not colour alone). */
+.running {
+  box-shadow:
+    0 0 0 2px var(--running-dot),
+    var(--shadow-task);
+}
+
+.runningTag {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--running-text);
+  background: var(--running-bg);
+  padding: 4px 10px;
+  border-radius: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

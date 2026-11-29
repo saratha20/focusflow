@@ -17,10 +17,15 @@ interface Props {
   onChange: (subTasks: EditableSubTask[]) => void;
   /** Ticking a saved sub-task saves it straight away (no "Save changes" needed). */
   onTick: (subTaskId: string, done: boolean) => void;
+  /** Start the focus timer on one saved sub-task. */
+  onStart: (subTaskId: string) => void;
+  /** The sub-task the timer is running on right now (shows "Running" instead of ▶). */
+  runningSubTaskId: string | null;
 }
 
 /** Checklist of sub-tasks: tick, edit, add, remove and reorder (inside the task popup). */
-export function SubTaskEditor({ subTasks, parentDeadline, onChange, onTick }: Props) {
+export function SubTaskEditor(props: Props) {
+  const { subTasks, parentDeadline, onChange, onTick, onStart, runningSubTaskId } = props;
   const change = (index: number, changes: Partial<EditableSubTask>) =>
     onChange(subTasks.map((s, i) => (i === index ? { ...s, ...changes } : s)));
 
@@ -75,6 +80,21 @@ export function SubTaskEditor({ subTasks, parentDeadline, onChange, onTick }: Pr
                 onChange={(e) => change(i, { title: e.target.value })}
               />
               <div className={styles.tools}>
+                {sub.id && !sub.done && sub.id === runningSubTaskId && (
+                  // Same green "Running" label as on the cards.
+                  <span className={styles.runningTag}>Running</span>
+                )}
+                {sub.id && !sub.done && sub.id !== runningSubTaskId && (
+                  <button
+                    type="button"
+                    className={`${styles.tool} ${styles.startTool}`}
+                    aria-label={`Start timer on sub-task ${n}`}
+                    title="Start timer"
+                    onClick={() => onStart(sub.id!)}
+                  >
+                    ▶
+                  </button>
+                )}
                 <button
                   type="button"
                   className={styles.tool}

@@ -1,7 +1,7 @@
 // Holds what the user has typed in the task popup, and checks it.
 // Kept apart from TaskDetailModal so that file only has to draw the screen.
 import { useState } from 'react';
-import { toTaskEdits, validateTaskEdits, type TaskEdits } from '../../logic/tasks';
+import { sameTaskEdits, toTaskEdits, validateTaskEdits, type TaskEdits } from '../../logic/tasks';
 import type { CardColor, Category, Priority, Task } from '../../types';
 import type { EditableSubTask } from './SubTaskEditor';
 
@@ -54,6 +54,8 @@ export function useTaskForm(task: Task) {
       setSubTasks,
     },
     edits,
+    /** true when something was changed in the popup and not saved yet. */
+    isDirty: !sameTaskEdits(edits, start),
     /** Checked on every change, so the red message disappears as soon as the dates are fixed. */
     problem: triedToSave ? validateTaskEdits(edits, start) : null,
     /** Call when "Save changes" is clicked. Returns true if everything is valid. */

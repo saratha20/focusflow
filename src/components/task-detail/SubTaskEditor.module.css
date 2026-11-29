@@ -63,6 +63,22 @@
   color: var(--text);
 }
 
+.startTool {
+  color: var(--personal);
+  font-size: 13px;
+}
+
+.runningTag {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--running-text);
+  background: var(--running-bg);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
 .tool:disabled {
   opacity: 0.3;
   cursor: not-allowed;

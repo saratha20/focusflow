@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  addSession,
+  getActiveTimer,
+  getSessions,
+  saveActiveTimer,
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
   StorageError,
@@ -16,7 +20,7 @@ import {
   saveTasks,
   saveUser,
 } from './storage';
-import type { Task } from './types';
+import type { Session, Task } from './types';
 
 const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   id,
@@ -184,5 +188,54 @@ describe('upgrading saved data to version 2 (priority)', () => {
     void _drop;
     localStorage.setItem('focusflow:tasks', JSON.stringify([oldTask]));
     expect((await getTasks())[0]!.priority).toBe('medium');
+  });
+});
+
+describe('work sessions and the running timer', () => {
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour).getTime();
+  const session = (id: string, start: number, end: number): Session => ({
+    id,
+    taskId: 't1',
+    subTaskId: null,
+    taskTitle: 'Report',
+    subTaskTitle: null,
+    category: 'official',
+    start,
+    end,
+  });
+
+  it('starts with no sessions and no timer', async () => {
+    expect(await getSessions()).toEqual([]);
+    expect(await getActiveTimer()).toBeNull();
+  });
+
+  it('saves sessions and returns them oldest first', async () => {
+    await addSession(session('b', at(29, 10), at(29, 11)));
+    await addSession(session('a', at(29, 8), at(29, 9)));
+    expect((await getSessions()).map((s) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('can return only the sessions touching some days (midnight-crossing ones count for both)', async () => {
+    await addSession(session('28th', at(28, 9), at(28, 10)));
+    await addSession(session('overnight', at(28, 23), at(29, 1)));
+    await addSession(session('30th', at(30, 9), at(30, 10)));
+    const day29 = await getSessions('2026-11-29', '2026-11-29');
+    expect(day29.map((s) => s.id)).toEqual(['overnight']);
+    const both = await getSessions('2026-11-28', '2026-11-29');
+    expect(both.map((s) => s.id)).toEqual(['28th', 'overnight']);
+  });
+
+  it('saves, reloads and clears the running timer', async () => {
+    const timer = {
+      taskId: 't1',
+      subTaskId: null,
+      status: 'running' as const,
+      segmentStart: 5,
+      runStartedAt: 5,
+    };
+    await saveActiveTimer(timer);
+    expect(await getActiveTimer()).toEqual(timer);
+    await saveActiveTimer(null);
+    expect(await getActiveTimer()).toBeNull();
   });
 });

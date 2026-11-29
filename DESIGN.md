@@ -621,6 +621,23 @@ is now the rule we build.
     question and "Done" on the "Added" screen; the wizard puts the cursor on them so Enter
     clicks them. "Yes, add sub-tasks" and "Add another task" are secondary.
 
+**Added during Sprint 3**
+31. **Stop saves first, then asks.** Pressing Stop saves the time straight away, then asks "Did you
+    complete this task?". Closing the question (Esc / ✕) means "Not yet". Switching to another task
+    ("Stop current task and start this one?") saves the time but doesn't ask about completion.
+32. A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
+    and a "Running" tag. Sub-tasks get a ▶ button in Task details to time just that sub-task.
+    Pressing ▶ closes Task details (so the timer bar can be seen) and starts the timer exactly like
+    Start on a card (so "Switch tasks?" is asked if another timer is running). With unsaved changes
+    it first asks "Save changes before starting the timer?" (Save / Discard / Cancel). The running
+    sub-task's row shows the same green "Running" label as the cards.
+33. Ticking the last sub-task (in Task details, or by answering "Yes" after timing it) asks
+    "All sub-tasks done — mark '…' as complete?". A task that was never timed celebrates without a time.
+34. Sub-task celebrations are a small message at the bottom ("✓ 'Collect data' done in 25 min!")
+    plus the "pop" sound; finishing a whole task gets the big popup, confetti and "level up" jingle.
+35. Settings (⚙) has sound on/off, volume and theme with "Preview" (preview plays even when sound is
+    off). Name and Export/Import backup are added to Settings in Sprint 7.
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*

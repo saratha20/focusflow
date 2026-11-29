@@ -12,6 +12,10 @@ interface Props {
   subTasksForDay: SubTask[];
   large: boolean;
   onOpen: () => void;
+  /** Is the focus timer on this task (or one of its sub-tasks)? null = no. */
+  timerState: 'running' | 'paused' | null;
+  /** Start the timer on this task (or resume it if it's paused). */
+  onStart: () => void;
   // --- Drag-and-drop (filled in by SortableTaskCard) ---
   /** The whole card (drag it with a mouse, or press-and-hold on a phone). */
   cardRef?: Ref<HTMLElement>;
@@ -24,7 +28,7 @@ interface Props {
 }
 
 export function TaskCard(props: Props) {
-  const { task, status, subTasksForDay, large, onOpen } = props;
+  const { task, status, subTasksForDay, large, onOpen, timerState, onStart } = props;
   const { cardRef, cardListeners, handleRef, handleAttributes, dragStyle, isDragging } = props;
   const { dueLabel, overdue, rolledLabel, subDone, subTotal } = status;
   const percent = subTotal ? Math.round((100 * subDone) / subTotal) : 0;
@@ -33,6 +37,7 @@ export function TaskCard(props: Props) {
     large ? styles.large : '',
     overdue ? styles.overdue : '',
     isDragging ? styles.dragging : '',
+    timerState === 'running' ? styles.running : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -111,19 +116,21 @@ export function TaskCard(props: Props) {
             Overdue
           </span>
         )}
-        {/* The focus timer arrives in Sprint 3; the button is shown so the layout matches the mockup. */}
-        <button
-          type="button"
-          className={styles.start}
-          aria-disabled="true"
-          aria-label={`Start ${task.title} (focus timer coming in Sprint 3)`}
-          title="The focus timer arrives in Sprint 3"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M7 4v16l13-8z" />
-          </svg>
-          Start
-        </button>
+        {timerState === 'running' ? (
+          <span className={styles.runningTag}>Running</span>
+        ) : (
+          <button
+            type="button"
+            className={styles.start}
+            onClick={onStart}
+            aria-label={`${timerState === 'paused' ? 'Resume' : 'Start'} timer on ${task.title}`}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 4v16l13-8z" />
+            </svg>
+            {timerState === 'paused' ? 'Resume' : 'Start'}
+          </button>
+        )}
       </div>
     </article>
   );

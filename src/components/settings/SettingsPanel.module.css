@@ -1,0 +1,13 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--surface-muted);
+  padding: 10px 12px;
+  border-radius: var(--radius-button);
+}

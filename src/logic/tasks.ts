@@ -296,3 +296,48 @@ export function setSubTaskDone(task: Task, subTaskId: Id, done: boolean, now: Ti
     ),
   };
 }
+
+/** True when a task has sub-tasks and every one of them is ticked. */
+export function allSubTasksDone(task: Pick<Task, 'subTasks'>): boolean {
+  return task.subTasks.length > 0 && task.subTasks.every((s) => s.done);
+}
+
+// ---------------------------------------------------------------------------
+// Completing and restoring
+// ---------------------------------------------------------------------------
+
+/** Marks a task as done. It leaves the board and the pool and goes to Completed history. */
+export function completeTask(task: Task, now: Timestamp): Task {
+  return { ...task, status: 'completed', completedAt: now };
+}
+
+/**
+ * Puts a completed task back on today's list (the "Undo" on the celebration popup, and later
+ * the Restore button in Completed history). Its sessions and ticked sub-tasks are kept.
+ */
+export function restoreTask(task: Task, today: LocalDate): Task {
+  return {
+    ...scheduleTask(task, today),
+    status: 'active',
+    completedAt: null,
+    // If it is restored on another day, it shouldn't suddenly look "rolled over".
+    rolloverCount: task.plannedDate === today ? task.rolloverCount : 0,
+  };
+}
+
+/** True when two sets of popup values are the same (used to spot unsaved changes). */
+export function sameTaskEdits(a: TaskEdits, b: TaskEdits): boolean {
+  const simple = ['title', 'plannedDate', 'deadline', 'category', 'priority', 'notes'] as const;
+  if (simple.some((field) => a[field] !== b[field])) return false;
+  if (a.color.bg !== b.color.bg || a.color.label !== b.color.label) return false;
+  if (a.subTasks.length !== b.subTasks.length) return false;
+  return a.subTasks.every((sub, i) => {
+    const other = b.subTasks[i]!;
+    return (
+      sub.id === other.id &&
+      sub.title === other.title &&
+      sub.plannedDate === other.plannedDate &&
+      sub.deadline === other.deadline
+    );
+  });
+}

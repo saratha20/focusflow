@@ -4,12 +4,23 @@
 // even though localStorage is instant — that way, when we switch to a real database
 // (e.g. Supabase), we only rewrite the inside of these functions and nothing else changes.
 //
-// So far: settings, user, tasks, classifier memory. Habits, sessions etc. come in later sprints.
-import type { ClassifierMemory, Id, Settings, Task, User } from './types';
+// So far: settings, user, tasks, classifier memory, work sessions and the running timer.
+// Habits come in a later sprint.
+import type {
+  ActiveTimer,
+  ClassifierMemory,
+  Id,
+  LocalDate,
+  Session,
+  Settings,
+  Task,
+  User,
+} from './types';
 
-import { isPretendDateActive } from './logic/dates';
+import { addDays, fromLocalDate, isPretendDateActive } from './logic/dates';
 
-type KeyName = 'schemaVersion' | 'settings' | 'user' | 'tasks' | 'classifier';
+type KeyName =
+  'schemaVersion' | 'settings' | 'user' | 'tasks' | 'classifier' | 'sessions' | 'activeTimer';
 
 /**
  * The localStorage key for one kind of data.
@@ -171,4 +182,41 @@ export async function getClassifierMemory(): Promise<ClassifierMemory> {
 
 export async function saveClassifierMemory(memory: ClassifierMemory): Promise<void> {
   writeKey(key('classifier'), memory);
+}
+
+// ---------------------------------------------------------------------------
+// Work sessions (one per stretch of focused work) and the running timer
+// ---------------------------------------------------------------------------
+
+function readSessions(): Session[] {
+  const sessions = readKey<unknown>(key('sessions'), []);
+  return Array.isArray(sessions) ? (sessions as Session[]) : [];
+}
+
+/**
+ * Work sessions, oldest first. With `from` and `to` (both included), only sessions that touch
+ * those days are returned (a session crossing midnight counts for both days).
+ * Without them, every session is returned (used to add up the total time on a task).
+ */
+export async function getSessions(from?: LocalDate, to?: LocalDate): Promise<Session[]> {
+  const all = readSessions().sort((a, b) => a.start - b.start);
+  if (!from || !to) return all;
+  const rangeStart = fromLocalDate(from).getTime();
+  const rangeEnd = fromLocalDate(addDays(to, 1)).getTime(); // midnight after `to`
+  return all.filter((s) => s.end > rangeStart && s.start < rangeEnd);
+}
+
+export async function addSession(session: Session): Promise<void> {
+  writeKey(key('sessions'), [...readSessions(), session]);
+}
+
+/** The timer that is running or paused, or null. Saved so it survives a page refresh. */
+export async function getActiveTimer(): Promise<ActiveTimer | null> {
+  const timer = readKey<ActiveTimer | null>(key('activeTimer'), null);
+  return timer && typeof timer.taskId === 'string' ? timer : null;
+}
+
+/** Saves the timer; pass null when it is stopped. */
+export async function saveActiveTimer(timer: ActiveTimer | null): Promise<void> {
+  writeKey(key('activeTimer'), timer);
 }
