@@ -1,0 +1,20 @@
+.app {
+  min-height: 100vh;
+}
+
+.main {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 24px var(--gutter) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* On phones the tabs sit in a bar at the bottom, so leave room for it. */
+@media (max-width: 767px) {
+  .main {
+    padding-top: 16px;
+    padding-bottom: calc(var(--bottom-nav-height) + 24px + env(safe-area-inset-bottom));
+  }
+}
