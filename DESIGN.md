@@ -237,7 +237,7 @@ focusflow/
 | `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (when a timer exists) and any open popups. Runs rollover on start. |
 | `Header` | Logo, `NavTabs`, `TaskPoolButton`, "Add to pool" button, settings (⚙) button. Visible on every tab. |
 | `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
-| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. |
+| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs and a `WelcomeIllustration`. |
 
 ### Task pool and adding tasks
 | Component | What it does |
@@ -465,7 +465,11 @@ Where they go:
   and pink behind the content. Illustrations are coloured with the **strong** accents so they pop.
   Blobs don't move when `prefers-reduced-motion` is on.
 - **Official mode background:** sky + lilac (soft gradient behind the board).
-- **Personal mode background:** mint + peach, with a touch of pink.
+- **Personal mode background:** mint + peach, with a touch of pink. Built as soft "glows"
+  (radial gradients) on a light base, because a straight mint → peach blend turns khaki in
+  the middle.
+- The mode background sits behind the whole app (all tabs) and cross-fades in 0.35s when the
+  mode changes (tokens `--bg-official`, `--bg-personal`, `--bg-welcome`).
 - **Lemon:** only small highlights (e.g. a sparkle, a highlighted word), never a big area.
 - Header, columns and cards stay white / card-palette coloured on top of the pastel
   background, so cards remain easy to tell apart.
@@ -479,7 +483,7 @@ Rules:
   white) is the lightest allowed; `#3B82F6` fails (3.7:1).
 - **Unchanged:** priority badges (High / Medium / Low), the overdue red (`--overdue`, overdue
   badge) and the amber rolled-over badge keep their exact colours.
-- Pastel/text pairs are added to `src/styles/contrast.test.ts` when the tokens are added.
+- Pastel/text pairs are checked automatically in `src/styles/contrast.test.ts`.
 
 **Responsive layout**
 - Board order: **Official first** (left / top), Personal second, in both modes.

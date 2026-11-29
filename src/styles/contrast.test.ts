@@ -53,3 +53,28 @@ describe('priority badge contrast (WCAG AA ≥ 4.5:1)', () => {
     );
   });
 });
+
+describe('pastel backgrounds keep text readable (WCAG AA ≥ 4.5:1)', () => {
+  const soft = ['sky', 'lilac', 'mint', 'peach', 'pink'].map((n) => token(`pastel-${n}`));
+  const all = [
+    ...soft,
+    ...['sky', 'lilac', 'mint', 'peach', 'pink'].map((n) => token(`pastel-${n}-strong`)),
+    token('pastel-lemon'),
+  ];
+
+  it('main dark text on every pastel, soft or strong', () => {
+    for (const background of all) {
+      expect(contrast(token('text'), background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('grey hint text on the soft pastels (used as page backgrounds)', () => {
+    for (const background of [...soft, token('pastel-lemon')]) {
+      expect(contrast(token('text-muted'), background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('white button text on the brand colour', () => {
+    expect(contrast(token('surface'), token('official'))).toBeGreaterThanOrEqual(4.5);
+  });
+});

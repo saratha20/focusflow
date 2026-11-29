@@ -1,5 +1,32 @@
 .app {
   min-height: 100vh;
+  position: relative;
+  isolation: isolate; /* keeps the background layers below behind the app, but above the page */
+}
+
+/* Two full-screen pastel layers, one per mode. Gradients can't animate directly,
+   so we fade between two layers instead (0.35s, like the column animation). */
+.app::before,
+.app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.app::before {
+  background: var(--bg-official);
+}
+
+.app::after {
+  background: var(--bg-personal);
+  opacity: 0;
+}
+
+.app[data-mode='personal']::after {
+  opacity: 1;
 }
 
 .main {

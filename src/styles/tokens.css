@@ -20,6 +20,37 @@
   --personal: #0f766e;
   --personal-soft: #ccfbf1;
 
+  /* Pastels for the visual refresh (DESIGN.md section 7): bright and cheerful, never greyish.
+     Soft shades fill big areas; "strong" shades are for illustrations and shapes only
+     (never behind text). Text on pastels always stays dark. */
+  --pastel-sky: #bae6fd;
+  --pastel-sky-strong: #7dd3fc;
+  --pastel-lilac: #ddd6fe;
+  --pastel-lilac-strong: #c4b5fd;
+  --pastel-mint: #a7f3d0;
+  --pastel-mint-strong: #6ee7b7;
+  --pastel-peach: #fed7aa;
+  --pastel-peach-strong: #fdba74;
+  --pastel-pink: #fbcfe8;
+  --pastel-pink-strong: #f9a8d4;
+  --pastel-lemon: #fef9c3; /* small highlights only */
+
+  /* Mode backgrounds behind the whole app (switch with the Official / Personal toggle). */
+  --bg-official: linear-gradient(135deg, var(--pastel-sky) 0%, var(--pastel-lilac) 100%);
+  /* Personal: glows of mint, peach and pink on a light peach base. Layered glows fade into
+     the light base instead of mixing with each other, so no dull khaki tone in the middle. */
+  --bg-personal:
+    radial-gradient(circle at 0% 0%, var(--pastel-mint) 0%, transparent 55%),
+    radial-gradient(circle at 100% 100%, var(--pastel-pink) 0%, transparent 40%),
+    radial-gradient(circle at 85% 20%, var(--pastel-peach) 0%, transparent 60%),
+    linear-gradient(135deg, #e9fbf2 0%, #fff1e2 100%);
+  --bg-welcome: linear-gradient(
+    135deg,
+    var(--pastel-sky) 0%,
+    var(--pastel-lilac) 50%,
+    var(--pastel-peach) 100%
+  );
+
   /* Timer & status */
   --timer-bg: #0f172a;
   --timer-button: #1e293b;

@@ -24,7 +24,7 @@ import styles from './App.module.css';
 type Popup = 'none' | 'pool' | 'addTask' | 'settings' | { taskId: string; from: 'pool' | 'board' };
 
 export function App() {
-  const { user, tasks } = useAppData();
+  const { user, tasks, settings } = useAppData();
   const [tab, setTab] = useState<TabId>('today');
   const [popup, setPopup] = useState<Popup>('none');
 
@@ -55,7 +55,8 @@ export function App() {
   const detailTask = detail ? tasks.find((t) => t.id === detail.taskId) : undefined;
   return (
     <TimerFlowProvider>
-      <div className={styles.app}>
+      {/* The pastel background follows the Official / Personal mode (see App.module.css). */}
+      <div className={styles.app} data-mode={settings.focusMode}>
         <PretendDateBanner />
         <Header
           activeTab={tab}
