@@ -1,7 +1,9 @@
-// The Today tab: date and greeting, the mode toggle, the timer bar and the Personal/Official board.
+// The Today tab: date and greeting, the mode toggle, the backup reminder (when due),
+// the timer bar and the Personal/Official board.
 import { useAppData } from '../../state/useAppData';
 import type { Category, Id } from '../../types';
 import { TimerBar } from '../timer/TimerBar';
+import { BackupReminder } from './BackupReminder';
 import { Board } from './Board';
 import { DayHeading } from './DayHeading';
 import { ModeToggle } from './ModeToggle';
@@ -24,6 +26,7 @@ export function TodayPage({ userName, onOpenTask }: Props) {
           onChange={(focusMode) => updateSettings({ focusMode })}
         />
       </section>
+      <BackupReminder />
       <TimerBar />
       <Board
         today={today}

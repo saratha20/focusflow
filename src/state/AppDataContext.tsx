@@ -41,6 +41,21 @@ async function rollTasksTo(tasks: Task[], day: LocalDate): Promise<Task[]> {
   return mergeTasks(tasks, moved);
 }
 
+/** Reads everything from storage, and runs rollover for `today`. */
+async function loadEverything(today: LocalDate): Promise<Loaded> {
+  const [user, settings, savedTasks, classifierMemory, sessions, activeTimer] = await Promise.all([
+    storage.getUser(),
+    storage.getSettings(),
+    storage.getTasks(),
+    storage.getClassifierMemory(),
+    storage.getSessions(),
+    storage.getActiveTimer(),
+  ]);
+  // Rollover on opening the app: unfinished tasks from earlier days move to today.
+  const tasks = await rollTasksTo(savedTasks, today);
+  return { user, settings, tasks, classifierMemory, sessions, activeTimer };
+}
+
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [today, setToday] = useState<LocalDate>(todayLocal);
@@ -55,22 +70,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       await storage.initStorage();
-      const [user, settings, savedTasks, classifierMemory, sessions, activeTimer] =
-        await Promise.all([
-          storage.getUser(),
-          storage.getSettings(),
-          storage.getTasks(),
-          storage.getClassifierMemory(),
-          storage.getSessions(),
-          storage.getActiveTimer(),
-        ]);
-      // Rollover on opening the app: unfinished tasks from earlier days move to today.
-      const tasks = await rollTasksTo(savedTasks, todayRef.current);
-      if (!cancelled) setLoaded({ user, settings, tasks, classifierMemory, sessions, activeTimer });
+      const data = await loadEverything(todayRef.current);
+      if (!cancelled) setLoaded(data);
     })();
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  const reloadData = useCallback(async () => {
+    setLoaded(await loadEverything(todayLocal()));
   }, []);
 
   // If the app stays open past midnight (or the laptop wakes up the next morning),
@@ -164,6 +173,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             setClassifierMemory,
             addSession,
             setActiveTimer,
+            reloadData,
           }
         : null,
     [
@@ -176,6 +186,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       setClassifierMemory,
       addSession,
       setActiveTimer,
+      reloadData,
     ],
   );
 

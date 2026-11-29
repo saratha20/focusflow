@@ -18,6 +18,7 @@ import { TaskDetailModal } from './components/task-detail/TaskDetailModal';
 import { TimerBar } from './components/timer/TimerBar';
 import { TimerFlowProvider } from './components/timer/TimerFlowProvider';
 import { SettingsPanel } from './components/settings/SettingsPanel';
+import { BackupProvider } from './state/BackupProvider';
 import styles from './App.module.css';
 
 /** Which popup is open. Task details remember where they were opened from, to go back there. */
@@ -54,49 +55,51 @@ export function App() {
   const detail = typeof popup === 'object' ? popup : null;
   const detailTask = detail ? tasks.find((t) => t.id === detail.taskId) : undefined;
   return (
-    <TimerFlowProvider>
-      {/* The pastel background follows the Official / Personal mode (see App.module.css). */}
-      <div className={styles.app} data-mode={settings.focusMode}>
-        <PretendDateBanner />
-        <Header
-          activeTab={tab}
-          onTabChange={setTab}
-          poolCount={poolCount(tasks)}
-          onOpenPool={() => setPopup('pool')}
-          onAddTask={() => setPopup('addTask')}
-          onOpenSettings={() => setPopup('settings')}
-        />
-        <main className={styles.main}>
-          {/* The Today tab places the timer bar under its heading; other tabs show it at the top. */}
-          {tab !== 'today' && <TimerBar />}
-          {tab === 'today' && (
-            <TodayPage
-              userName={user.name}
-              onOpenTask={(id) => setPopup({ taskId: id, from: 'board' })}
+    <BackupProvider>
+      <TimerFlowProvider>
+        {/* The pastel background follows the Official / Personal mode (see App.module.css). */}
+        <div className={styles.app} data-mode={settings.focusMode}>
+          <PretendDateBanner />
+          <Header
+            activeTab={tab}
+            onTabChange={setTab}
+            poolCount={poolCount(tasks)}
+            onOpenPool={() => setPopup('pool')}
+            onAddTask={() => setPopup('addTask')}
+            onOpenSettings={() => setPopup('settings')}
+          />
+          <main className={styles.main}>
+            {/* The Today tab places the timer bar under its heading; other tabs show it at the top. */}
+            {tab !== 'today' && <TimerBar />}
+            {tab === 'today' && (
+              <TodayPage
+                userName={user.name}
+                onOpenTask={(id) => setPopup({ taskId: id, from: 'board' })}
+              />
+            )}
+            {tab === 'habits' && <HabitsPage />}
+            {tab === 'productivity' && <ProductivityPage />}
+          </main>
+          <FloatingAddButton onClick={() => setPopup('addTask')} />
+
+          {popup === 'pool' && (
+            <TaskPoolPanel
+              onClose={close}
+              onAddTask={() => setPopup('addTask')}
+              onEditTask={(id) => setPopup({ taskId: id, from: 'pool' })}
             />
           )}
-          {tab === 'habits' && <HabitsPage />}
-          {tab === 'productivity' && <ProductivityPage />}
-        </main>
-        <FloatingAddButton onClick={() => setPopup('addTask')} />
-
-        {popup === 'pool' && (
-          <TaskPoolPanel
-            onClose={close}
-            onAddTask={() => setPopup('addTask')}
-            onEditTask={(id) => setPopup({ taskId: id, from: 'pool' })}
-          />
-        )}
-        {detail && detailTask?.status === 'active' && (
-          <TaskDetailModal
-            key={detailTask.id}
-            task={detailTask}
-            onClose={() => setPopup(detail.from === 'pool' ? 'pool' : 'none')}
-          />
-        )}
-        {popup === 'addTask' && <AddTaskWizard onClose={close} />}
-        {popup === 'settings' && <SettingsPanel onClose={close} />}
-      </div>
-    </TimerFlowProvider>
+          {detail && detailTask?.status === 'active' && (
+            <TaskDetailModal
+              key={detailTask.id}
+              task={detailTask}
+              onClose={() => setPopup(detail.from === 'pool' ? 'pool' : 'none')}
+            />
+          )}
+          {popup === 'addTask' && <AddTaskWizard onClose={close} />}
+          {popup === 'settings' && <SettingsPanel onClose={close} />}
+        </div>
+      </TimerFlowProvider>
+    </BackupProvider>
   );
 }

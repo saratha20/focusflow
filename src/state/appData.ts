@@ -34,6 +34,8 @@ export interface AppData {
   addSession: (session: Session) => Promise<void>;
   /** Saves the timer (null = stopped). */
   setActiveTimer: (timer: ActiveTimer | null) => Promise<void>;
+  /** Loads everything again from storage (after "Import backup" replaced the data). */
+  reloadData: () => Promise<void>;
 }
 
 export const AppDataContext = createContext<AppData | null>(null);

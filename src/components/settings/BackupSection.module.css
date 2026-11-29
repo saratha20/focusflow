@@ -1,0 +1,55 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.heading {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.status {
+  font-size: 14px;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.help {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auto {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* The real file picker is hidden; the "Import backup" button opens it. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.error {
+  font-size: 13px;
+  color: var(--overdue-badge-text);
+  background: var(--error-bg);
+  padding: 8px 12px;
+  border-radius: var(--radius-button);
+}

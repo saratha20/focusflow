@@ -1,6 +1,7 @@
-// The ⚙ Settings popup. For now: sound settings and where your data is kept.
-// (Name, Export/Import backup come in a later sprint.)
+// The ⚙ Settings popup: sound settings, backup, and where your data is kept.
+// (Changing your name comes in a later sprint.)
 import { Modal } from '../common/Modal';
+import { BackupSection } from './BackupSection';
 import { SoundSettings } from './SoundSettings';
 import styles from './SettingsPanel.module.css';
 
@@ -9,8 +10,9 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     <Modal title="Settings" onClose={onClose}>
       <div className={styles.panel}>
         <SoundSettings />
+        <BackupSection />
         <p className={styles.note}>
-          🔒 Your data is saved only in this browser. Backup and restore are coming soon.
+          🔒 Your data is saved only in this browser — use Export backup regularly.
         </p>
       </div>
     </Modal>
