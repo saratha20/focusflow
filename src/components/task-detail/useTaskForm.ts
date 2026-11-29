@@ -2,7 +2,7 @@
 // Kept apart from TaskDetailModal so that file only has to draw the screen.
 import { useState } from 'react';
 import { toTaskEdits, validateTaskEdits, type TaskEdits } from '../../logic/tasks';
-import type { CardColor, Category, Task } from '../../types';
+import type { CardColor, Category, Priority, Task } from '../../types';
 import type { EditableSubTask } from './SubTaskEditor';
 
 export function useTaskForm(task: Task) {
@@ -10,6 +10,7 @@ export function useTaskForm(task: Task) {
   const [start] = useState(() => toTaskEdits(task));
   const [title, setTitle] = useState(start.title);
   const [category, setCategory] = useState<Category>(start.category);
+  const [priority, setPriority] = useState<Priority>(start.priority);
   const [plannedDate, setPlannedDate] = useState(start.plannedDate ?? '');
   const [deadline, setDeadline] = useState(start.deadline ?? '');
   const [color, setColor] = useState<CardColor>(start.color);
@@ -27,6 +28,7 @@ export function useTaskForm(task: Task) {
   const edits: TaskEdits = {
     title,
     category,
+    priority,
     color,
     notes,
     plannedDate: plannedDate || null,
@@ -40,8 +42,17 @@ export function useTaskForm(task: Task) {
   };
 
   return {
-    values: { title, category, plannedDate, deadline, color, notes, subTasks },
-    set: { setTitle, setCategory, setPlannedDate, setDeadline, setColor, setNotes, setSubTasks },
+    values: { title, category, priority, plannedDate, deadline, color, notes, subTasks },
+    set: {
+      setTitle,
+      setCategory,
+      setPriority,
+      setPlannedDate,
+      setDeadline,
+      setColor,
+      setNotes,
+      setSubTasks,
+    },
     edits,
     /** Checked on every change, so the red message disappears as soon as the dates are fixed. */
     problem: triedToSave ? validateTaskEdits(edits, start) : null,

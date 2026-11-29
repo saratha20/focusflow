@@ -23,6 +23,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   title: `Task ${id}`,
   notes: '',
   category: 'official',
+  priority: 'medium',
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
@@ -154,5 +155,34 @@ describe('test mode (?today=… links)', () => {
       window.history.pushState({}, '', '/');
     }
     expect((await getTasks()).map((t) => t.id)).toEqual(['real']);
+  });
+});
+
+describe('upgrading saved data to version 2 (priority)', () => {
+  it('gives existing tasks Medium priority, and keeps everything else', async () => {
+    const { priority: _drop, ...oldTask } = task('old'); // a task saved before priorities existed
+    void _drop;
+    localStorage.setItem('focusflow:schemaVersion', '1');
+    localStorage.setItem('focusflow:tasks', JSON.stringify([oldTask]));
+
+    await initStorage();
+
+    const raw = JSON.parse(localStorage.getItem('focusflow:tasks')!);
+    expect(raw[0]).toEqual({ ...oldTask, priority: 'medium' });
+    expect(localStorage.getItem('focusflow:schemaVersion')).toBe('2');
+  });
+
+  it('does not change tasks that already have a priority', async () => {
+    localStorage.setItem('focusflow:schemaVersion', '1');
+    localStorage.setItem('focusflow:tasks', JSON.stringify([task('h', { priority: 'high' })]));
+    await initStorage();
+    expect((await getTasks())[0]!.priority).toBe('high');
+  });
+
+  it('treats a task without a priority as Medium when reading', async () => {
+    const { priority: _drop, ...oldTask } = task('x');
+    void _drop;
+    localStorage.setItem('focusflow:tasks', JSON.stringify([oldTask]));
+    expect((await getTasks())[0]!.priority).toBe('medium');
   });
 });

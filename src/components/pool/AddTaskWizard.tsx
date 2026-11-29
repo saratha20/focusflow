@@ -2,10 +2,11 @@
 // name → when? → last day? → Personal/Official (only if unsure) → sub-tasks? → added!
 import { useEffect, useRef, useState } from 'react';
 import { classify } from '../../classifier';
+import { detectPriority } from '../../logic/priority';
 import { addDays, formatShortDate, todayLocal } from '../../logic/dates';
 import { validateTaskDates, type SubTaskDraft } from '../../logic/tasks';
 import { useTasks } from '../../state/useTasks';
-import type { Category, LocalDate, Task } from '../../types';
+import type { Category, LocalDate, Priority, Task } from '../../types';
 import { Modal } from '../common/Modal';
 import { CategoryStep } from './CategoryStep';
 import { DateStep } from './DateStep';
@@ -25,6 +26,9 @@ interface Draft {
   guess: Category | null;
   /** true = the user picked or switched the category, so we learn from it. */
   userChoseCategory: boolean;
+  priority: Priority;
+  /** The word that pre-selected High ("urgent", "asap", …), or null. */
+  priorityWord: string | null;
   subTasks: SubTaskDraft[];
 }
 
@@ -35,6 +39,8 @@ const EMPTY: Draft = {
   category: null,
   guess: null,
   userChoseCategory: false,
+  priority: 'medium',
+  priorityWord: null,
   subTasks: [],
 };
 
@@ -104,6 +110,8 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
                   category: result.confident ? result.category : null,
                   guess: result.category,
                   userChoseCategory: false,
+                  priority: detectPriority(title).priority, // High for "urgent", "asap", …
+                  priorityWord: detectPriority(title).word,
                 });
               }
               goTo('planned');
@@ -168,6 +176,9 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
           <SubTaskQuestionStep
             taskName={name}
             category={draft.category}
+            priority={draft.priority}
+            priorityWord={draft.priorityWord}
+            onPriorityChange={(priority) => update({ priority })}
             autoDetected={!draft.userChoseCategory}
             onSwitchCategory={() =>
               update({

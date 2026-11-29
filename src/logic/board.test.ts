@@ -18,6 +18,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   title: id,
   notes: '',
   category: 'official',
+  priority: 'medium',
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
@@ -157,5 +158,60 @@ describe('applyBoardOrder', () => {
   it('returns nothing when nothing moved', () => {
     const tasks = [task('o1', { order: 0 }), task('o2', { order: 1 })];
     expect(applyBoardOrder(tasks, { personal: [], official: ['o1', 'o2'] })).toEqual([]);
+  });
+});
+
+describe('priority order', () => {
+  it('shows High first, then Medium, then Low; position decides inside a priority', () => {
+    const board = buildBoard(
+      [
+        task('low', { priority: 'low', order: 0 }),
+        task('med2', { priority: 'medium', order: 3 }),
+        task('high', { priority: 'high', order: 9 }),
+        task('med1', { priority: 'medium', order: 1 }),
+      ],
+      '2026-11-29',
+    );
+    expect(ids(board.official)).toEqual(['high', 'med1', 'med2', 'low']);
+  });
+
+  it('drag-and-drop reorders within the same priority', () => {
+    const tasks = [
+      task('h', { priority: 'high', order: 0 }),
+      task('m1', { priority: 'medium', order: 1 }),
+      task('m2', { priority: 'medium', order: 2 }),
+    ];
+    const changed = applyBoardOrder(tasks, { personal: [], official: ['h', 'm2', 'm1'] });
+    expect(changed.map((t) => [t.id, t.order])).toEqual([
+      ['m2', 1],
+      ['m1', 2],
+    ]);
+  });
+
+  it('a card dropped among another priority snaps back into its own group', () => {
+    const tasks = [
+      task('h1', { priority: 'high', order: 0 }),
+      task('h2', { priority: 'high', order: 1 }),
+      task('m', { priority: 'medium', order: 2 }),
+    ];
+    // Medium card dropped at the top, above the High cards:
+    const changed = applyBoardOrder(tasks, { personal: [], official: ['m', 'h1', 'h2'] });
+    expect(changed).toEqual([]); // nothing moves: High cards stay first
+  });
+
+  it('a card dropped on the other list goes into its own priority group there', () => {
+    const tasks = [
+      task('p-high', { category: 'personal', priority: 'high', order: 0 }),
+      task('p-low', { category: 'personal', priority: 'low', order: 1 }),
+      task('o-med', { priority: 'medium', order: 0 }),
+    ];
+    const changed = applyBoardOrder(tasks, {
+      personal: ['p-high', 'p-low', 'o-med'], // dropped on the strip = added at the end
+      official: [],
+    });
+    expect(changed.map((t) => [t.id, t.category, t.order])).toEqual([
+      ['o-med', 'personal', 1],
+      ['p-low', 'personal', 2],
+    ]);
   });
 });

@@ -2,6 +2,7 @@
 // Plus the rule for saving a new arrangement after drag-and-drop.
 import type { Category, Id, LocalDate, SubTask, Task } from '../types';
 import { daysBetween, formatShortDate } from './dates';
+import { priorityRank } from './priority';
 
 export interface BoardCard {
   task: Task;
@@ -14,13 +15,19 @@ export interface BoardCard {
 
 export type BoardColumns = Record<Category, BoardCard[]>;
 
-/** Sorts cards by their saved position (oldest first if two have the same position). */
-const byOrder = (a: Task, b: Task) => a.order - b.order || a.createdAt - b.createdAt;
+/**
+ * Card order in a column: High priority first, then Medium, then Low.
+ * Inside the same priority: the saved position (oldest first if two have the same position).
+ */
+const byPriorityThenOrder = (a: Task, b: Task) =>
+  priorityRank(a.priority) - priorityRank(b.priority) ||
+  a.order - b.order ||
+  a.createdAt - b.createdAt;
 
 /** The Personal and Official columns for one day. */
 export function buildBoard(tasks: Task[], day: LocalDate): BoardColumns {
   const columns: BoardColumns = { personal: [], official: [] };
-  const active = tasks.filter((t) => t.status === 'active').sort(byOrder);
+  const active = tasks.filter((t) => t.status === 'active').sort(byPriorityThenOrder);
 
   for (const task of active) {
     if (task.plannedDate === day) {
@@ -67,13 +74,18 @@ export type BoardArrangement = Record<Category, Id[]>;
 
 /**
  * After drag-and-drop: gives every card its new position (and new category if it was
- * dropped on the other column). Returns ONLY the tasks that changed, so only those are saved.
+ * dropped on the other list). Returns ONLY the tasks that changed, so only those are saved.
  */
 export function applyBoardOrder(tasks: Task[], arrangement: BoardArrangement): Task[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
+  const rank = (id: Id) => priorityRank(byId.get(id)?.priority ?? 'medium');
   const changed: Task[] = [];
   for (const category of ['personal', 'official'] as const) {
-    arrangement[category].forEach((id, index) => {
+    // Drag-and-drop only reorders WITHIN the same priority: a card dropped among cards of another
+    // priority snaps back to the nearest end of its own group. (JavaScript's sort keeps the
+    // dropped order for cards with the same priority.)
+    const ids = [...arrangement[category]].sort((a, b) => rank(a) - rank(b));
+    ids.forEach((id, index) => {
       const task = byId.get(id);
       if (!task) return;
       if (task.category !== category || task.order !== index) {

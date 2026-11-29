@@ -18,6 +18,7 @@ const task = (overrides: Partial<Task> = {}): Task => ({
   title: 'Task',
   notes: '',
   category: 'official',
+  priority: 'medium',
   plannedDate: '2026-11-28',
   originalPlannedDate: '2026-11-28',
   deadline: null,
@@ -89,5 +90,12 @@ describe('rollover', () => {
     const original = task();
     rollover([original], '2026-11-29');
     expect(original.plannedDate).toBe('2026-11-28');
+  });
+});
+
+describe('rollover and priority', () => {
+  it('keeps the priority', () => {
+    const [moved] = rollover([task({ priority: 'high' })], '2026-11-30');
+    expect(moved!.priority).toBe('high');
   });
 });

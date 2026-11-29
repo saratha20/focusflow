@@ -3,6 +3,7 @@ import { formatShortDate, todayLocal } from '../../logic/dates';
 import type { LocalDate, Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryPill } from '../common/CategoryPill';
+import { PriorityFlag } from '../common/PriorityFlag';
 import styles from './PoolTaskRow.module.css';
 
 interface Props {
@@ -49,6 +50,7 @@ export function PoolTaskRow({ task, onSchedule, onEdit }: Props) {
       </button>
       <div className={styles.meta}>
         <CategoryPill category={task.category} />
+        <PriorityFlag priority={task.priority} />
         {task.plannedDate && <span>Planned {formatShortDate(task.plannedDate)}</span>}
         {task.deadline && <span>Due {formatShortDate(task.deadline)}</span>}
         {subCount > 0 && (

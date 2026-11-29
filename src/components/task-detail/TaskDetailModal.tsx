@@ -7,6 +7,7 @@ import { useTasks } from '../../state/useTasks';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryToggle } from '../common/CategoryToggle';
+import { PriorityPicker } from '../common/PriorityPicker';
 import { Modal } from '../common/Modal';
 import form from '../common/Form.module.css';
 import { ColorPicker } from './ColorPicker';
@@ -25,7 +26,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
   const { updateTask, deleteTask, tickSubTask } = useTasks();
   const { today } = useAppData();
   const { values, set, edits, problem, trySave } = useTaskForm(task);
-  const { title, category, plannedDate, deadline, color, notes, subTasks } = values;
+  const { title, category, priority, plannedDate, deadline, color, notes, subTasks } = values;
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -87,6 +88,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
           />
         </div>
         <CategoryToggle value={category} onChange={set.setCategory} />
+        <PriorityPicker value={priority} onChange={set.setPriority} />
         <TaskDateFields
           plannedDate={plannedDate}
           deadline={deadline}

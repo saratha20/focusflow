@@ -24,6 +24,7 @@ const draft = (overrides: Partial<TaskDraft> = {}): TaskDraft => ({
   plannedDate: '2026-11-29',
   deadline: '2026-11-30',
   category: 'official',
+  priority: 'medium',
   subTasks: [],
   ...overrides,
 });
@@ -337,5 +338,19 @@ describe('validateTaskEdits only checks dates that were changed', () => {
 
   it('checks everything when there is nothing to compare with (e.g. brand-new tasks)', () => {
     expect(validateTaskEdits(toTaskEdits(overdue()))).toMatch(/can't be before the planned day/);
+  });
+});
+
+describe('priority', () => {
+  it('is saved when the task is created, and can be changed in the popup', () => {
+    const task = make({ priority: 'high' });
+    expect(task.priority).toBe('high');
+    expect(toTaskEdits(task).priority).toBe('high');
+    const edited = applyTaskEdits(
+      task,
+      { ...toTaskEdits(task), priority: 'low' },
+      { existing: [] },
+    );
+    expect(edited.priority).toBe('low');
   });
 });

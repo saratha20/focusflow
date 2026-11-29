@@ -1,0 +1,50 @@
+.segment {
+  display: flex;
+  gap: 4px;
+  background: var(--toggle-track);
+  padding: 4px;
+  border-radius: var(--radius-card);
+}
+
+.option {
+  flex: 1;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-tab);
+  background: transparent;
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.option svg {
+  opacity: 0.5;
+}
+
+.option[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow-tab);
+}
+
+.option[aria-pressed='true'] svg {
+  opacity: 1;
+}
+
+.high[aria-pressed='true'] {
+  color: var(--priority-high);
+  border-color: var(--priority-high);
+}
+
+.medium[aria-pressed='true'] {
+  color: var(--priority-medium);
+  border-color: var(--priority-medium);
+}
+
+.low[aria-pressed='true'] {
+  color: var(--priority-low);
+  border-color: var(--priority-low);
+}

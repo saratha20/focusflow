@@ -2,6 +2,7 @@ import { formatShortDate } from '../../logic/dates';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryPill } from '../common/CategoryPill';
+import { PriorityFlag } from '../common/PriorityFlag';
 import styles from '../common/Form.module.css';
 import own from './DoneStep.module.css';
 
@@ -24,6 +25,7 @@ export function DoneStep({ task, onAddAnother, onClose }: Props) {
       </h3>
       <div className={own.details}>
         <CategoryPill category={task.category} />
+        <PriorityFlag priority={task.priority} />
         <span>
           {task.plannedDate ? `Planned ${formatShortDate(task.plannedDate)}` : 'Not scheduled yet'}
         </span>

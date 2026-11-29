@@ -24,6 +24,7 @@ const task = (title: string, overrides: Partial<Task> = {}): Task => ({
   title,
   notes: '',
   category: 'official',
+  priority: 'medium',
   plannedDate: '2026-11-29',
   deadline: null,
   color: CARD_PALETTE[3]!,
@@ -268,5 +269,43 @@ describe('overdue task that rolled over (bug fix)', () => {
     expect(within(dialog).queryByText(/This task is overdue/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect((await getTasks())[0]!.deadline).toBe('2026-12-03');
+  });
+});
+
+describe('priority on the board', () => {
+  it('sorts High, Medium, Low and shows a flag with a word (nothing for Low)', async () => {
+    await openApp([
+      task('Low thing', { priority: 'low', order: 0 }),
+      task('Medium thing', { priority: 'medium', order: 1 }),
+      task('High thing', { priority: 'high', order: 2 }),
+    ]);
+    const titles = within(column('Official'))
+      .getAllByRole('article')
+      .map((a) => within(a).getByRole('heading').textContent);
+    expect(titles).toEqual(['High thing', 'Medium thing', 'Low thing']);
+
+    const card = (title: string) => screen.getByText(title).closest('article')!;
+    expect(within(card('High thing')).getByText('High')).toBeInTheDocument();
+    expect(within(card('Medium thing')).getByText('Medium')).toBeInTheDocument();
+    for (const word of ['High', 'Medium', 'Low']) {
+      expect(within(card('Low thing')).queryByText(word)).not.toBeInTheDocument();
+    }
+  });
+
+  it('can be changed in Task details, and the card moves to its group', async () => {
+    const user = await openApp([
+      task('First', { priority: 'medium', order: 0 }),
+      task('Second', { priority: 'medium', order: 1 }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+    await user.click(within(dialog).getByRole('button', { name: 'High' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect((await getTasks()).find((t) => t.id === 'Second')!.priority).toBe('high');
+    const titles = within(column('Official'))
+      .getAllByRole('article')
+      .map((a) => within(a).getByRole('heading').textContent);
+    expect(titles).toEqual(['Second', 'First']);
   });
 });

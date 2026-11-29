@@ -2,6 +2,7 @@
 import type { CSSProperties, HTMLAttributes, Ref } from 'react';
 import type { CardStatus } from '../../logic/board';
 import type { SubTask, Task } from '../../types';
+import { PriorityFlag } from '../common/PriorityFlag';
 import styles from './TaskCard.module.css';
 
 interface Props {
@@ -49,6 +50,9 @@ export function TaskCard(props: Props) {
     >
       <div className={styles.top}>
         <div className={styles.label} style={{ background: task.color.label }} aria-hidden="true" />
+        <span className={styles.priority}>
+          <PriorityFlag priority={task.priority} />
+        </span>
         <button
           ref={handleRef}
           type="button"

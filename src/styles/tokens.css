@@ -32,6 +32,14 @@
   --rolled-text: #78350f;
   --overdue: #dc2626;
   --overdue-hover: #b91c1c;
+
+  /* Priority flags (text colours, always shown with a word, never colour alone) */
+  --priority-high: #b91c1c;
+  --priority-high-soft: #fee2e2;
+  --priority-medium: #b45309;
+  --priority-medium-soft: #fef3c7;
+  --priority-low: #64748b;
+  --priority-low-soft: #f1f5f9;
   --toggle-track: #e2e8f0;
   --pretend-bg: #fef3c7;
   --pretend-text: #78350f;

@@ -41,6 +41,9 @@ export type Id = string;
 
 export type Category = 'personal' | 'official';
 
+/** How important a task is. New tasks are 'medium' unless the name says "urgent" etc. */
+export type Priority = 'high' | 'medium' | 'low';
+
 /** One colour pair from the card palette (see section 7). */
 export interface CardColor {
   bg: string;    // card background, e.g. "#DBEAFE"
@@ -62,6 +65,7 @@ export interface Task {
   title: string;
   notes: string;
   category: Category;
+  priority: Priority;            // High cards come first in each list, then Medium, then Low
   plannedDate: LocalDate | null; // the day it shows on now; null = sits in the pool, not on any day
   originalPlannedDate: LocalDate | null; // the FIRST day it was ever planned for; set once, never
                                          // changed by rollover (shown as "First planned: 26 Nov")
@@ -179,8 +183,9 @@ focusflow/
 │  │  ├─ dates.ts             todayLocal(), daysBetween(), week/month ranges, preview "pretend date"
 │  │  ├─ tasks.ts             createTask, scheduleTask, completeTask, restoreTask
 │  │  ├─ rollover.ts          move unfinished past tasks to today
+│  │  ├─ priority.ts          High/Medium/Low, sort order, "urgent"/"asap" → High
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
-│  │  ├─ board.ts             which tasks show today, ordering, overdue flag
+│  │  ├─ board.ts             which tasks show today, ordering (priority first), overdue flag
 │  │  ├─ colors.ts            card palette + "not same as neighbour" picker
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
@@ -293,7 +298,10 @@ focusflow/
 | `BackupSection` | Export backup (JSON download) and Import backup (file picker + confirm). |
 
 ### Shared
-`Button`, `IconButton`, `Modal` (focus-trapped, closes on Esc), `Badge`, `ProgressBar`.
+`Button`, `IconButton`, `Modal` (focus-trapped, closes on Esc), `Badge`, `ProgressBar`,
+`CategoryToggle`, `PriorityPicker` (one-click High / Medium / Low, used in the wizard's
+sub-tasks step and in Task details), `PriorityFlag` (small ⚑ + word on cards: red "High",
+amber "Medium", nothing for Low).
 
 ---
 
@@ -350,7 +358,8 @@ importBackup(file: BackupFile): Promise<void>   // validates, then replaces all 
   do all `JSON.parse` / `JSON.stringify` work and catch errors (corrupt data → fallback,
   storage full → show a friendly message).
 - **Schema version + migrations**: on start, if `schemaVersion` is older than the code's,
-  run small `migrateV1toV2()`-style functions. Backups carry the version too, so old backups
+  run small upgrade functions, oldest first. **Version 2** (task priority): `migrateToV2()` gives
+  every existing task `priority: 'medium'`; `readTasks()` also treats a missing priority as Medium. Backups carry the version too, so old backups
   can still be imported.
 - Size check: a year of heavy use is roughly 1–2 MB of JSON, well under the ~5 MB browser limit.
 
@@ -421,6 +430,7 @@ function. Screens never wait for storage to redraw.
 | `--stop` | `#F43F5E` | Stop button |
 | `--rolled-bg` / `--rolled-text` | `#FDE68A` / `#78350F` | Amber rolled-over badge |
 | `--overdue` | `#DC2626` | Red border + "Overdue" badge |
+| `--priority-high` / `--priority-medium` | `#B91C1C` / `#B45309` | "⚑ High" / "⚑ Medium" flag text on cards |
 | Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
 | Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
@@ -510,7 +520,7 @@ happen in Claude's cloud session.
 
 **Sprint 7 — Completed history, Excel export, backup/import**
 - `CompletedHistory` with **Restore** button (`restoreTask` + tests), `excel.ts` (Completed
-  sheet with sub-tasks under parents; Sessions sheet with Sub-task column), `BackupSection` (export/import with validation + confirm),
+  sheet with a **Priority** column and sub-tasks under parents; Sessions sheet with Sub-task column), `BackupSection` (export/import with validation + confirm),
   "data is saved only in this browser" note.
 - *Done when:* the downloaded `.xlsx` opens in Excel with both sheets; Restore puts a completed
   task back on Today; a backup exported from one browser imports correctly into another.
@@ -592,6 +602,13 @@ is now the rule we build.
     the selected mode fills the board; the other list is a slim, quiet strip with only its name
     and count (no task names or badges). Click the strip to switch; drop a card on it to move the
     card there. On phones the strip is a thin bar under the focused list.
+
+29. **Task priority (owner's feature request):** High / Medium / Low, default Medium; one-click
+    choice on the wizard's sub-tasks step; "urgent", "urgently", "asap", "important", "critical"
+    pre-select High. Cards show "⚑ High" (red) / "⚑ Medium" (amber) as text + icon; Low shows
+    nothing. Lists sort High → Medium → Low; drag-and-drop reorders within the same priority (a
+    card dropped among another priority snaps back to its own group). Kept on rollover. Saved
+    data version 2 (existing tasks become Medium). Excel export gets a Priority column (Sprint 7).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
