@@ -8,10 +8,14 @@ import styles from './PoolTaskRow.module.css';
 interface Props {
   task: Task;
   onSchedule: (plannedDate: LocalDate) => void;
+  onEdit: () => void;
 }
 
-/** One task in the Task Pool panel. Unscheduled tasks get a "Schedule" button. */
-export function PoolTaskRow({ task, onSchedule }: Props) {
+/**
+ * One task in the Task Pool panel. Clicking it opens the edit popup.
+ * Unscheduled tasks also get a "Schedule" button.
+ */
+export function PoolTaskRow({ task, onSchedule, onEdit }: Props) {
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState<LocalDate>(todayLocal());
   const subCount = task.subTasks.length;
@@ -25,9 +29,24 @@ export function PoolTaskRow({ task, onSchedule }: Props) {
   }
 
   return (
-    <li className={styles.row} style={{ background: task.color.bg }}>
+    <li
+      className={styles.row}
+      style={{ background: task.color.bg }}
+      onClick={(e) => {
+        // Clicks on the Schedule button or date picker shouldn't open the edit popup.
+        if (!(e.target as HTMLElement).closest('button, input, form')) onEdit();
+      }}
+    >
       <div className={styles.label} style={{ background: task.color.label }} aria-hidden="true" />
-      <p className={styles.title}>{task.title}</p>
+      {/* A real button, so keyboard and screen-reader users can open the edit popup too. */}
+      <button
+        type="button"
+        className={styles.title}
+        onClick={onEdit}
+        aria-label={`Edit ${task.title}`}
+      >
+        {task.title}
+      </button>
       <div className={styles.meta}>
         <CategoryPill category={task.category} />
         {task.plannedDate && <span>Planned {formatShortDate(task.plannedDate)}</span>}

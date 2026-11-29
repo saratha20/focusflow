@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '../types';
 import { CARD_PALETTE } from './colors';
 import {
+  applyTaskEdits,
   createTask,
   groupPoolTasks,
   poolCount,
   scheduleTask,
+  toTaskEdits,
   validateSubTaskDates,
   validateTaskDates,
+  validateTaskEdits,
   type TaskDraft,
 } from './tasks';
 
@@ -136,5 +139,92 @@ describe('groupPoolTasks', () => {
     expect(titles(groups.today)).toEqual(['past', 'today']);
     expect(titles(groups.upcoming)).toEqual(['soon', 'later']);
     expect(poolCount([none, past, today, later, soon, done])).toBe(5);
+  });
+});
+
+describe('editing a task', () => {
+  const withSubs = () =>
+    make({
+      plannedDate: '2026-11-29',
+      deadline: '2026-12-02',
+      subTasks: [
+        { title: 'Collect data', plannedDate: null, deadline: null },
+        { title: 'Build charts', plannedDate: null, deadline: null },
+      ],
+    });
+
+  it('round-trips: unchanged edits give back the same task', () => {
+    const task = withSubs();
+    expect(applyTaskEdits(task, toTaskEdits(task), { existing: [task] })).toEqual(task);
+  });
+
+  it('changes name and dates, but keeps the first planned date', () => {
+    const task = withSubs();
+    const edited = applyTaskEdits(
+      task,
+      { ...toTaskEdits(task), title: '  New name ', plannedDate: '2026-12-01' },
+      { existing: [task] },
+    );
+    expect(edited.title).toBe('New name');
+    expect(edited.plannedDate).toBe('2026-12-01');
+    expect(edited.originalPlannedDate).toBe('2026-11-29');
+  });
+
+  it('fills in the first planned date if the task had none', () => {
+    const task = make({ plannedDate: null, deadline: null });
+    const edited = applyTaskEdits(
+      task,
+      { ...toTaskEdits(task), plannedDate: '2026-12-03' },
+      { existing: [task] },
+    );
+    expect(edited.originalPlannedDate).toBe('2026-12-03');
+  });
+
+  it('keeps existing sub-tasks (id and done state), adds new ones, removes and reorders', () => {
+    const task = withSubs();
+    task.subTasks[0]!.done = true;
+    const [collect, charts] = toTaskEdits(task).subTasks;
+    const edited = applyTaskEdits(
+      task,
+      {
+        ...toTaskEdits(task),
+        subTasks: [{ title: 'Write summary', plannedDate: null, deadline: '2026-12-01' }, collect!],
+      },
+      { existing: [task], newId: () => 'new-sub' },
+    );
+    expect(edited.subTasks.map((s) => [s.id, s.title, s.done, s.order])).toEqual([
+      ['new-sub', 'Write summary', false, 0],
+      [collect!.id, 'Collect data', true, 1],
+    ]);
+    expect(edited.subTasks.find((s) => s.id === charts!.id)).toBeUndefined();
+  });
+
+  it('moves the card to the bottom of the other column when the category changes', () => {
+    const p1 = make({ category: 'personal' });
+    const p2 = make({ category: 'personal' }, [p1]);
+    const official = make({ category: 'official' });
+    const edited = applyTaskEdits(
+      official,
+      { ...toTaskEdits(official), category: 'personal' },
+      { existing: [p1, p2, official] },
+    );
+    expect(edited.category).toBe('personal');
+    expect(edited.order).toBe(p2.order + 1);
+  });
+
+  it('checks names and dates like the wizard', () => {
+    const edits = toTaskEdits(withSubs());
+    expect(validateTaskEdits(edits)).toBeNull();
+    expect(validateTaskEdits({ ...edits, title: '  ' })).toMatch(/needs a name/);
+    expect(validateTaskEdits({ ...edits, deadline: '2026-11-28' })).toMatch(/can't be before/);
+    expect(
+      validateTaskEdits({
+        ...edits,
+        subTasks: [{ title: 'Late', plannedDate: null, deadline: '2026-12-05' }],
+      }),
+    ).toMatch(/^Sub-task 1: .*after the main task/);
+    expect(
+      validateTaskEdits({ ...edits, subTasks: [{ title: '', plannedDate: null, deadline: null }] }),
+    ).toMatch(/Sub-task 1 needs a name/);
   });
 });

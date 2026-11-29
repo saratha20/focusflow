@@ -1,4 +1,4 @@
-/* Shared layout for every step of the "Add to pool" wizard. */
+/* Shared form styles: the "Add to pool" wizard steps and the edit popup. */
 .step {
   display: flex;
   flex-direction: column;
@@ -94,4 +94,9 @@
 
 .actions > :first-child {
   margin-right: auto; /* "Back" sits on the left, the main buttons on the right */
+}
+
+/* The wizard focuses this wrapper when a step has no text box; no outline needed. */
+.stepFocus:focus {
+  outline: none;
 }

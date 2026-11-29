@@ -3,7 +3,14 @@
 import { useCallback } from 'react';
 import { learn } from '../classifier';
 import { nowMs } from '../logic/dates';
-import { createTask, scheduleTask, type TaskDraft } from '../logic/tasks';
+import {
+  applyTaskEdits,
+  createTask,
+  scheduleTask,
+  validateTaskEdits,
+  type TaskDraft,
+  type TaskEdits,
+} from '../logic/tasks';
 import type { Category, Id, LocalDate, Task } from '../types';
 import { useAppData } from './useAppData';
 
@@ -37,5 +44,24 @@ export function useTasks() {
     [classifierMemory, setClassifierMemory],
   );
 
-  return { tasks, classifierMemory, addTask, schedule, rememberCategory };
+  /**
+   * Saves changes from the edit popup. Returns an error message (and saves nothing) if a check
+   * fails. Changing the category also teaches the classifier, like answering in the wizard.
+   */
+  const updateTask = useCallback(
+    async (id: Id, edits: TaskEdits): Promise<string | null> => {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return 'This task no longer exists.';
+      const problem = validateTaskEdits(edits);
+      if (problem) return problem;
+      const updated = applyTaskEdits(task, edits, { existing: tasks });
+      if (updated.category !== task.category)
+        await rememberCategory(updated.title, updated.category);
+      await putTasks([updated]);
+      return null;
+    },
+    [tasks, putTasks, rememberCategory],
+  );
+
+  return { tasks, classifierMemory, addTask, schedule, rememberCategory, updateTask };
 }

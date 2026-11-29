@@ -143,3 +143,97 @@ export function groupPoolTasks(tasks: Task[], today: LocalDate): PoolGroups {
 export function poolCount(tasks: Task[]): number {
   return tasks.filter((t) => t.status === 'active').length;
 }
+
+// ---------------------------------------------------------------------------
+// Editing an existing task (the edit popup)
+// ---------------------------------------------------------------------------
+
+/** One sub-task row in the edit popup. `id` is missing for sub-tasks added in the popup. */
+export interface SubTaskEdit extends SubTaskDraft {
+  id?: Id;
+}
+
+/** Everything the edit popup can change. */
+export interface TaskEdits {
+  title: string;
+  plannedDate: LocalDate | null;
+  deadline: LocalDate | null;
+  category: Category;
+  subTasks: SubTaskEdit[];
+}
+
+/** Same checks as the wizard. Returns the first problem as a friendly message, or null. */
+export function validateTaskEdits(edits: TaskEdits): string | null {
+  if (!edits.title.trim()) return 'The task needs a name.';
+  const datesProblem = validateTaskDates(edits.plannedDate, edits.deadline);
+  if (datesProblem) return datesProblem;
+  for (const [index, sub] of edits.subTasks.entries()) {
+    if (!sub.title.trim()) return `Sub-task ${index + 1} needs a name (or remove it).`;
+    const subProblem = validateSubTaskDates(sub, edits.deadline);
+    if (subProblem) return `Sub-task ${index + 1}: ${subProblem}`;
+  }
+  return null;
+}
+
+interface EditOptions {
+  /** All tasks — used to put the card at the bottom of its new column if the category changes. */
+  existing: Task[];
+  newId?: () => Id;
+}
+
+/**
+ * Applies the popup's changes to a task and returns the updated task.
+ * - `originalPlannedDate` is only filled in if it was still empty (it never changes after that).
+ * - Existing sub-tasks keep their id and done/not-done state; new ones start as not done.
+ * - Changing category moves the card to the bottom of the other column.
+ * Call validateTaskEdits first.
+ */
+export function applyTaskEdits(task: Task, edits: TaskEdits, options: EditOptions): Task {
+  const { existing, newId = () => crypto.randomUUID() } = options;
+  const oldSubs = new Map(task.subTasks.map((s) => [s.id, s]));
+
+  const subTasks: SubTask[] = edits.subTasks.map((sub, index) => {
+    const old = sub.id ? oldSubs.get(sub.id) : undefined;
+    return {
+      id: old?.id ?? newId(),
+      title: sub.title.trim(),
+      plannedDate: sub.plannedDate,
+      deadline: sub.deadline,
+      done: old?.done ?? false,
+      completedAt: old?.completedAt ?? null,
+      order: index,
+    };
+  });
+
+  let order = task.order;
+  if (edits.category !== task.category) {
+    const newColumn = existing.filter(
+      (t) => t.id !== task.id && t.status === 'active' && t.category === edits.category,
+    );
+    order = newColumn.length > 0 ? Math.max(...newColumn.map((t) => t.order)) + 1 : 0;
+  }
+
+  return {
+    ...task,
+    title: edits.title.trim(),
+    plannedDate: edits.plannedDate,
+    originalPlannedDate: task.originalPlannedDate ?? edits.plannedDate,
+    deadline: edits.deadline,
+    category: edits.category,
+    order,
+    subTasks,
+  };
+}
+
+/** Turns a task into the starting values for the edit popup. */
+export function toTaskEdits(task: Task): TaskEdits {
+  return {
+    title: task.title,
+    plannedDate: task.plannedDate,
+    deadline: task.deadline,
+    category: task.category,
+    subTasks: [...task.subTasks]
+      .sort((a, b) => a.order - b.order)
+      .map(({ id, title, plannedDate, deadline }) => ({ id, title, plannedDate, deadline })),
+  };
+}

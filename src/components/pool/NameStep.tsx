@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { MAX_TITLE_LENGTH } from '../../logic/tasks';
 import { Button } from '../common/Button';
-import styles from './WizardStep.module.css';
+import styles from '../common/Form.module.css';
 
 interface Props {
   initial: string;

@@ -190,3 +190,25 @@ describe('N shortcut and the Task Pool', () => {
     expect(screen.getByLabelText('What do you need to do?')).toHaveValue('Plan');
   });
 });
+
+describe('focus (where the typing cursor is)', () => {
+  it('puts the cursor in the name box after "Add another task"', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Gym: leg day');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'No deadline' }));
+    await user.click(screen.getByRole('button', { name: 'No, save task' }));
+    await user.click(await screen.findByRole('button', { name: 'Add another task' }));
+
+    const nameBox = screen.getByLabelText('What do you need to do?');
+    expect(nameBox).toHaveFocus();
+    await user.keyboard('Call mom'); // typing works straight away, without clicking the box
+    expect(nameBox).toHaveValue('Call mom');
+  });
+
+  it('moves the cursor to the date box on the next step', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Gym: leg day');
+    expect(screen.getByLabelText('When do you want to do this?')).toHaveFocus();
+  });
+});

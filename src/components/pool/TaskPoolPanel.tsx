@@ -10,10 +10,11 @@ import styles from './TaskPoolPanel.module.css';
 interface Props {
   onClose: () => void;
   onAddTask: () => void;
+  onEditTask: (id: string) => void;
 }
 
 /** Side panel listing every unfinished task, in three groups. */
-export function TaskPoolPanel({ onClose, onAddTask }: Props) {
+export function TaskPoolPanel({ onClose, onAddTask, onEditTask }: Props) {
   const { tasks, schedule } = useTasks();
   const groups = groupPoolTasks(tasks, todayLocal());
   const total = groups.unscheduled.length + groups.today.length + groups.upcoming.length;
@@ -26,7 +27,12 @@ export function TaskPoolPanel({ onClose, onAddTask }: Props) {
         </h3>
         <ul className={styles.list}>
           {list.map((task) => (
-            <PoolTaskRow key={task.id} task={task} onSchedule={(day) => schedule(task.id, day)} />
+            <PoolTaskRow
+              key={task.id}
+              task={task}
+              onSchedule={(day) => schedule(task.id, day)}
+              onEdit={() => onEditTask(task.id)}
+            />
           ))}
         </ul>
       </section>

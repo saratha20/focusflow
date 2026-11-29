@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { LocalDate } from '../../types';
 import { Button } from '../common/Button';
-import styles from './WizardStep.module.css';
+import styles from '../common/Form.module.css';
 
 interface Props {
   taskName: string;

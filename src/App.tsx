@@ -14,9 +14,11 @@ import { ProductivityPage } from './components/productivity/ProductivityPage';
 import { AddTaskWizard } from './components/pool/AddTaskWizard';
 import { TaskPoolPanel } from './components/pool/TaskPoolPanel';
 import { FloatingAddButton } from './components/pool/AddToPoolButton';
+import { EditTaskModal } from './components/task-detail/EditTaskModal';
 import styles from './App.module.css';
 
-type Popup = 'none' | 'pool' | 'addTask';
+/** Which popup is open. Editing remembers the task, and goes back to the pool when closed. */
+type Popup = 'none' | 'pool' | 'addTask' | { editTaskId: string };
 
 export function App() {
   const { user, tasks } = useAppData();
@@ -46,6 +48,7 @@ export function App() {
   }
 
   const close = () => setPopup('none');
+  const editing = typeof popup === 'object' ? tasks.find((t) => t.id === popup.editTaskId) : null;
   return (
     <div className={styles.app}>
       <PretendDateBanner />
@@ -63,7 +66,14 @@ export function App() {
       </main>
       <FloatingAddButton onClick={() => setPopup('addTask')} />
 
-      {popup === 'pool' && <TaskPoolPanel onClose={close} onAddTask={() => setPopup('addTask')} />}
+      {popup === 'pool' && (
+        <TaskPoolPanel
+          onClose={close}
+          onAddTask={() => setPopup('addTask')}
+          onEditTask={(id) => setPopup({ editTaskId: id })}
+        />
+      )}
+      {editing && <EditTaskModal task={editing} onClose={() => setPopup('pool')} />}
       {popup === 'addTask' && <AddTaskWizard onClose={close} />}
     </div>
   );

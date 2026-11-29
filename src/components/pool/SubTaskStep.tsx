@@ -3,7 +3,7 @@ import { formatShortDate } from '../../logic/dates';
 import { MAX_TITLE_LENGTH, validateSubTaskDates, type SubTaskDraft } from '../../logic/tasks';
 import type { LocalDate } from '../../types';
 import { Button } from '../common/Button';
-import styles from './WizardStep.module.css';
+import styles from '../common/Form.module.css';
 import own from './SubTaskStep.module.css';
 
 interface Props {

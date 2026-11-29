@@ -1,6 +1,6 @@
 import type { Category } from '../../types';
 import { Button } from '../common/Button';
-import styles from './WizardStep.module.css';
+import styles from '../common/Form.module.css';
 import own from './CategoryStep.module.css';
 
 interface Props {

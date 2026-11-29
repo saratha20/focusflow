@@ -2,7 +2,7 @@ import { formatShortDate } from '../../logic/dates';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryPill } from '../common/CategoryPill';
-import styles from './WizardStep.module.css';
+import styles from '../common/Form.module.css';
 import own from './DoneStep.module.css';
 
 interface Props {
