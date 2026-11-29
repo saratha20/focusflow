@@ -446,6 +446,41 @@ Badge contrast (priority and Overdue) is checked automatically by `src/styles/co
 pink `#FCE7F3/#DB2777`, blue `#DBEAFE/#2563EB`, violet `#EDE9FE/#7C3AED`,
 rose `#FFE4E6/#E11D48`, green `#DCFCE7/#16A34A`.
 
+**Pastel palette (visual refresh)**
+
+Lighter versions of *vibrant* colours: bright, cheerful pastels. Never muted, greyish or dull.
+Each colour has a soft shade (large areas) and a stronger accent (illustrations, small shapes).
+
+| Token (soft / strong) | Soft | Strong accent | Name |
+|---|---|---|---|
+| `--pastel-sky` / `--pastel-sky-strong` | `#BAE6FD` | `#7DD3FC` | Sky blue |
+| `--pastel-lilac` / `--pastel-lilac-strong` | `#DDD6FE` | `#C4B5FD` | Lilac |
+| `--pastel-mint` / `--pastel-mint-strong` | `#A7F3D0` | `#6EE7B7` | Mint |
+| `--pastel-peach` / `--pastel-peach-strong` | `#FED7AA` | `#FDBA74` | Peach |
+| `--pastel-pink` / `--pastel-pink-strong` | `#FBCFE8` | `#F9A8D4` | Soft pink |
+| `--pastel-lemon` | `#FEF9C3` | — | Lemon (small highlights only) |
+
+Where they go:
+- **Welcome screen:** background gradient sky → lilac → peach, with large blurred blobs in mint
+  and pink behind the content. Illustrations are coloured with the **strong** accents so they pop.
+  Blobs don't move when `prefers-reduced-motion` is on.
+- **Official mode background:** sky + lilac (soft gradient behind the board).
+- **Personal mode background:** mint + peach, with a touch of pink.
+- **Lemon:** only small highlights (e.g. a sparkle, a highlighted word), never a big area.
+- Header, columns and cards stay white / card-palette coloured on top of the pastel
+  background, so cards remain easy to tell apart.
+
+Rules:
+- **Text stays dark everywhere**: `--text` `#0F172A` (9.7–16.6:1 on every pastel). The grey
+  `--text-muted` `#475569` is fine on the soft shades (5.5–7.1:1) but **not** on lilac-strong
+  or pink-strong (≈4.1:1), so strong accents are for shapes and illustrations, never behind text.
+- **Buttons and brand colour stay as they are**: `--official` `#1E3A8A` with white text (10.4:1)
+  sits nicely on the pastels. If a brighter brand blue is ever wanted, `#2563EB` (5.2:1 with
+  white) is the lightest allowed; `#3B82F6` fails (3.7:1).
+- **Unchanged:** priority badges (High / Medium / Low), the overdue red (`--overdue`, overdue
+  badge) and the amber rolled-over badge keep their exact colours.
+- Pastel/text pairs are added to `src/styles/contrast.test.ts` when the tokens are added.
+
 **Responsive layout**
 - Board order: **Official first** (left / top), Personal second, in both modes.
 - Laptop: the focused list fills the width (`flex: 1`), cards in a grid
@@ -598,6 +633,11 @@ is now the rule we build.
 24. Test mode (`?today=…`) saves into **separate storage** (`focusflow-test:` keys), so pretend
     dates (which make rollover move tasks) never change real data.
 25. Changing a task's planned day **by hand** clears its "rolled over" count (it's a fresh plan).
+
+**Added for the visual refresh**
+26. Colour direction: bright, cheerful **pastels** (sky, lilac, mint, peach, pink, lemon) for
+    the welcome screen and the Official / Personal mode backgrounds; text stays dark; buttons,
+    priority badges and overdue red unchanged. Full palette in section 7.
 26. One **Task details** popup (opened from the board or the Task Pool) edits everything; sub-task
     ticks save straight away, other changes need "Save changes".
 27. Drag-and-drop: mouse drags the whole card, phones press-and-hold (250 ms), keyboard users use
