@@ -1,6 +1,15 @@
 // Rules for creating and scheduling tasks. Plain functions (no React, no storage),
 // so they are easy to test. Components call these, then save the result via storage.ts.
-import type { CardColor, Category, Id, LocalDate, SubTask, Task, Timestamp } from '../types';
+import type {
+  CardColor,
+  Category,
+  Id,
+  LocalDate,
+  Priority,
+  SubTask,
+  Task,
+  Timestamp,
+} from '../types';
 import { pickColor } from './colors';
 import { daysBetween, formatShortDate } from './dates';
 
@@ -16,6 +25,7 @@ export interface TaskDraft {
   plannedDate: LocalDate | null;
   deadline: LocalDate | null;
   category: Category;
+  priority: Priority;
   subTasks: SubTaskDraft[];
 }
 
@@ -90,6 +100,7 @@ export function createTask(draft: TaskDraft, options: CreateOptions): Task {
     title: draft.title.trim(),
     notes: '',
     category: draft.category,
+    priority: draft.priority,
     plannedDate: draft.plannedDate,
     originalPlannedDate: draft.plannedDate, // the first planned date, never changed by rollover
     deadline: draft.deadline,
@@ -159,6 +170,7 @@ export interface TaskEdits {
   plannedDate: LocalDate | null;
   deadline: LocalDate | null;
   category: Category;
+  priority: Priority;
   color: CardColor;
   notes: string;
   subTasks: SubTaskEdit[];
@@ -242,6 +254,7 @@ export function applyTaskEdits(task: Task, edits: TaskEdits, options: EditOption
     originalPlannedDate: task.originalPlannedDate ?? edits.plannedDate,
     deadline: edits.deadline,
     category: edits.category,
+    priority: edits.priority,
     color: edits.color,
     notes: edits.notes.trim(),
     order,
@@ -258,6 +271,7 @@ export function toTaskEdits(task: Task): TaskEdits {
     plannedDate: task.plannedDate,
     deadline: task.deadline,
     category: task.category,
+    priority: task.priority,
     color: task.color,
     notes: task.notes,
     subTasks: [...task.subTasks]

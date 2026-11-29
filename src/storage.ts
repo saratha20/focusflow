@@ -21,7 +21,8 @@ function key(name: KeyName): string {
 }
 
 /** Bump this when the shape of saved data changes, and add a migration below. */
-export const SCHEMA_VERSION = 1;
+// History: 1 = first version · 2 = tasks have a `priority` (older tasks become 'medium').
+export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
   soundOn: true,
@@ -72,8 +73,19 @@ function writeKey(key: string, value: unknown): void {
 export async function initStorage(): Promise<void> {
   const saved = readKey<number | null>(key('schemaVersion'), null);
   if (saved === SCHEMA_VERSION) return;
-  // Future example: if (saved === 1) migrateV1toV2();
+  // Run each upgrade step the saved data hasn't had yet, oldest first.
+  if (saved === null || saved < 2) migrateToV2();
   writeKey(key('schemaVersion'), SCHEMA_VERSION);
+}
+
+/** Version 2 added task priority: every existing task becomes Medium. */
+function migrateToV2(): void {
+  const tasks = readKey<unknown>(key('tasks'), []);
+  if (!Array.isArray(tasks) || tasks.length === 0) return;
+  writeKey(
+    key('tasks'),
+    tasks.map((t: Partial<Task>) => ({ ...t, priority: t.priority ?? 'medium' })),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -110,7 +122,9 @@ export async function saveUser(user: User): Promise<void> {
 
 function readTasks(): Task[] {
   const tasks = readKey<unknown>(key('tasks'), []);
-  return Array.isArray(tasks) ? (tasks as Task[]) : [];
+  if (!Array.isArray(tasks)) return [];
+  // Safety net: a task without a priority (e.g. from an old backup) counts as Medium.
+  return (tasks as Task[]).map((t) => (t.priority ? t : { ...t, priority: 'medium' }));
 }
 
 /** All tasks, active and completed. */

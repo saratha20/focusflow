@@ -44,6 +44,12 @@
   border-radius: var(--radius-pill);
 }
 
+.priority {
+  margin-left: auto;
+  margin-right: 6px;
+  line-height: 1;
+}
+
 .handle {
   width: 32px;
   height: 28px;
@@ -152,9 +158,15 @@
   background: var(--rolled-bg);
 }
 
+/* Red OUTLINE pill with a clock, so it can't be confused with the solid red HIGH badge. */
 .overdueBadge {
-  color: var(--surface);
-  background: var(--overdue);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--overdue-badge-text);
+  background: var(--overdue-badge-bg);
+  border: 1.5px solid var(--overdue-badge-border);
+  padding: 1px 7px;
 }
 
 .start {

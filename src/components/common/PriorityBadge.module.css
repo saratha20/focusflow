@@ -1,0 +1,49 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.icon {
+  font-size: 0.8em;
+  line-height: 1;
+}
+
+/* High: solid red, white bold capitals, one size bigger */
+.high {
+  background: var(--priority-high-bg);
+  color: var(--priority-high-text);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+/* Medium: light yellow fill with a thin border */
+.medium {
+  background: var(--priority-medium-bg);
+  color: var(--priority-medium-text);
+  border-color: var(--priority-medium-border);
+}
+
+/* Low: outline only (no fill), grey */
+.low {
+  background: transparent;
+  color: var(--priority-low-text);
+  border-color: var(--priority-low-border);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

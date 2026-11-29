@@ -8,6 +8,9 @@ export type Id = string;
 
 export type Category = 'personal' | 'official';
 
+/** How important a task is. New tasks are 'medium' unless the name says "urgent" etc. */
+export type Priority = 'high' | 'medium' | 'low';
+
 /** One colour pair from the card palette (see section 7). */
 export interface CardColor {
   bg: string; // card background, e.g. "#DBEAFE"
@@ -29,6 +32,7 @@ export interface Task {
   title: string;
   notes: string;
   category: Category;
+  priority: Priority; // High cards come first in each list, then Medium, then Low
   plannedDate: LocalDate | null; // the day it shows on now; null = sits in the pool, not on any day
   originalPlannedDate: LocalDate | null; // the FIRST day it was ever planned for; set once, never
   // changed by rollover (shown as "First planned: 26 Nov")

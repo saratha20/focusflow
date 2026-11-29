@@ -22,7 +22,8 @@ a focus timer with game-style celebrations, and automatic rollover.
   1. **When do you want to do this?** (planned date)
   2. **What is the last day to complete it?** (deadline; must be on/after planned date)
   3. **Category** — auto-detected (see section 2); ask only if unsure
-  4. **Are there any sub-tasks?** (Yes / No)
+  4. **Are there any sub-tasks?** (Yes / No) — the same step also has a one-click
+     **Priority** choice (High / Medium / Low, pre-selected Medium; see section 1b)
      - If **Yes**, ask for each sub-task's details, one by one, with "Add another" and "Done" buttons:
        - Sub-task name (required)
        - When to do it (optional; defaults to the main task's planned date)
@@ -41,6 +42,25 @@ a focus timer with game-style celebrations, and automatic rollover.
 - Excel export: Completed sheet lists sub-tasks under their parent; Sessions sheet has a Sub-task column
 - Tasks without a planned date stay in the pool until scheduled
 - The pool can be opened as a side panel to view/schedule unscheduled tasks
+
+## 1b. Task priority
+- Every task has a **priority: High, Medium or Low**. Default **Medium**.
+- In the Add-to-pool wizard it's a **one-click choice on the category / sub-tasks step**
+  (not a separate step), pre-selected **Medium**.
+- Words like **"urgent", "asap", "important"** (also "urgently", "critical") in the task name
+  pre-select **High**, with a short hint saying why. The user can change it.
+- Cards show a **priority badge** that differs by **shape, fill and icon**, never colour alone:
+  - **High:** solid red pill (`#DC2626`), white bold text, icon ▲, text "HIGH", one font size bigger
+  - **Medium:** light yellow pill, dark brown text, thin border, icon ●, "Medium"
+  - **Low:** grey outline pill (no fill), grey text, icon ▼, "Low"
+  - The same badges are used on cards, in the Task Pool and in the priority picker
+    (wizard and task details). All text meets WCAG AA contrast (4.5:1).
+- In each list, cards are sorted **High first, then Medium, then Low**. Drag-and-drop reorders
+  cards **within the same priority** (a card dropped among another priority snaps back into its
+  own group).
+- Priority can be changed in the task details popup, is **kept on rollover**, and is a column in
+  the Excel export (section 8).
+- Existing tasks saved before priorities existed become **Medium**.
 
 ## 2. Personal vs Official classification (simple version)
 - Keyword rules, e.g.
@@ -74,7 +94,8 @@ a focus timer with game-style celebrations, and automatic rollover.
   - **Drag and drop** cards to reorder them, or drag a card onto the other list's strip to change
     its category (use the `@dnd-kit` library)
   - Clicking a card opens a detail popup: edit name, dates, category, colour, notes
-- Each task card shows: name, deadline, and a "Start" action
+- Each task card shows: name, priority badge, deadline, and a "Start" action
+- Cards in each list are sorted by priority (High, Medium, Low), then by the user's drag order
 
 ## 4. Focus timer
 - Selecting a task shows a timer bar with the **current task name** and the running time
@@ -111,7 +132,9 @@ a focus timer with game-style celebrations, and automatic rollover.
 - When the app opens on a new day, unfinished tasks from previous days move to today
 - Because each card has its own colour, status is shown with badges/borders:
   - Rolled-over tasks: an **amber badge "from yesterday"** (or "rolled over 3×") on the card
-  - Tasks past their deadline: a **red border + red "Overdue" badge**
+  - Tasks past their deadline: a **red border on the card + a red OUTLINE "⏰ Overdue" badge**
+    (white background, red border and text, clock icon), so it can't be confused with the solid
+    red "▲ HIGH" priority badge
 
 ## 7. Look & feel
 - Professional, attractive palette:
@@ -157,7 +180,7 @@ a focus timer with game-style celebrations, and automatic rollover.
 ## 8. Completed history & Excel export
 - Every completed task is moved to a **Completed history** (saved via `src/storage.ts`)
 - A **"Download Excel"** button generates an .xlsx file (use the SheetJS / `xlsx` library) with columns:
-  Task | Category | Planned date | Deadline | Completion date | Time spent
+  Task | Category | Priority | Planned date | Deadline | Completion date | Time spent
 - Sorted by completion date, newest first
 - (A browser app cannot auto-write to a file on the laptop; the user downloads the latest file when needed)
 

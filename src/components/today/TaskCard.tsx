@@ -2,6 +2,7 @@
 import type { CSSProperties, HTMLAttributes, Ref } from 'react';
 import type { CardStatus } from '../../logic/board';
 import type { SubTask, Task } from '../../types';
+import { PriorityBadge } from '../common/PriorityBadge';
 import styles from './TaskCard.module.css';
 
 interface Props {
@@ -49,6 +50,9 @@ export function TaskCard(props: Props) {
     >
       <div className={styles.top}>
         <div className={styles.label} style={{ background: task.color.label }} aria-hidden="true" />
+        <span className={styles.priority}>
+          <PriorityBadge priority={task.priority} />
+        </span>
         <button
           ref={handleRef}
           type="button"
@@ -101,7 +105,12 @@ export function TaskCard(props: Props) {
       <div className={styles.footer}>
         {dueLabel && <span className={styles.due}>{dueLabel}</span>}
         {rolledLabel && <span className={styles.rolled}>{rolledLabel}</span>}
-        {overdue && <span className={styles.overdueBadge}>Overdue</span>}
+        {overdue && (
+          <span className={styles.overdueBadge}>
+            <ClockIcon />
+            Overdue
+          </span>
+        )}
         {/* The focus timer arrives in Sprint 3; the button is shown so the layout matches the mockup. */}
         <button
           type="button"
@@ -117,5 +126,25 @@ export function TaskCard(props: Props) {
         </button>
       </div>
     </article>
+  );
+}
+
+/** Small clock for the Overdue badge (drawn in the text colour). */
+function ClockIcon() {
+  return (
+    <svg
+      width="11"
+      height="11"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+      data-icon="clock"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
   );
 }

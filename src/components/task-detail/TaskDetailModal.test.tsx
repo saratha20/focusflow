@@ -20,6 +20,7 @@ beforeEach(async () => {
       plannedDate: '2026-11-29',
       deadline: '2026-12-02',
       category: 'official',
+      priority: 'medium',
       subTasks: [
         { title: 'Collect sales data', plannedDate: null, deadline: null },
         { title: 'Build charts', plannedDate: null, deadline: null },

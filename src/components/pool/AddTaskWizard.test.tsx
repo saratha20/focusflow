@@ -249,3 +249,66 @@ describe('red error message in the wizard', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('priority in the wizard', () => {
+  async function toSubTaskQuestion(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await startAdding(user, name);
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'No deadline' }));
+  }
+
+  it('is on the sub-tasks step (not a new step), with Medium pre-selected', async () => {
+    const user = await openApp();
+    await toSubTaskQuestion(user, 'Client meeting');
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Are there any sub-tasks?')).toBeInTheDocument();
+    expect(dialog.getByRole('button', { name: 'Medium' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(dialog.getByRole('button', { name: 'No, save task' }));
+    await screen.findByText(/Added/);
+    expect((await getTasks())[0]!.priority).toBe('medium');
+  });
+
+  it('pre-selects High for "urgent", and the user can change it', async () => {
+    const user = await openApp();
+    await toSubTaskQuestion(user, 'URGENT: reply to client');
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('button', { name: 'High' })).toHaveAttribute('aria-pressed', 'true');
+    expect(dialog.getByText('Set to High because the name says “urgent”.')).toBeInTheDocument();
+
+    await user.click(dialog.getByRole('button', { name: 'Low' }));
+    expect(dialog.getByRole('button', { name: 'Low' })).toHaveAttribute('aria-pressed', 'true');
+    expect(dialog.queryByText(/Set to High because/)).not.toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'No, save task' }));
+    await screen.findByText(/Added/);
+    expect((await getTasks())[0]!.priority).toBe('low');
+  });
+});
+
+describe('default buttons (Enter)', () => {
+  it('"No, save task" is the main button and Enter saves; on "Added", Enter is Done', async () => {
+    const user = await openApp();
+    await startAdding(user, 'Client meeting');
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'No deadline' }));
+
+    const save = screen.getByRole('button', { name: 'No, save task' });
+    expect(save).toHaveFocus();
+    expect(save.className).toMatch(/primary/);
+    expect(screen.getByRole('button', { name: 'Yes, add sub-tasks' }).className).not.toMatch(
+      /primary/,
+    );
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(/Added/)).toBeInTheDocument();
+    expect((await getTasks())[0]!.subTasks).toEqual([]);
+
+    const done = screen.getByRole('button', { name: 'Done' });
+    expect(done).toHaveFocus();
+    expect(done.className).toMatch(/primary/);
+    expect(screen.getByRole('button', { name: 'Add another task' }).className).not.toMatch(
+      /primary/,
+    );
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

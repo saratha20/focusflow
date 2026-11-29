@@ -2,6 +2,7 @@ import { formatShortDate } from '../../logic/dates';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryPill } from '../common/CategoryPill';
+import { PriorityBadge } from '../common/PriorityBadge';
 import styles from '../common/Form.module.css';
 import own from './DoneStep.module.css';
 
@@ -24,6 +25,7 @@ export function DoneStep({ task, onAddAnother, onClose }: Props) {
       </h3>
       <div className={own.details}>
         <CategoryPill category={task.category} />
+        <PriorityBadge priority={task.priority} />
         <span>
           {task.plannedDate ? `Planned ${formatShortDate(task.plannedDate)}` : 'Not scheduled yet'}
         </span>
@@ -36,9 +38,10 @@ export function DoneStep({ task, onAddAnother, onClose }: Props) {
       </div>
       <div className={styles.actions}>
         <span />
-        <Button onClick={onClose}>Done</Button>
-        <Button variant="primary" onClick={onAddAnother}>
-          Add another task
+        <Button onClick={onAddAnother}>Add another task</Button>
+        {/* The default: the wizard puts the cursor here, so Enter closes the popup. */}
+        <Button variant="primary" data-default onClick={onClose}>
+          Done
         </Button>
       </div>
     </div>

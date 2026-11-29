@@ -24,6 +24,7 @@ const task = (title: string, overrides: Partial<Task> = {}): Task => ({
   title,
   notes: '',
   category: 'official',
+  priority: 'medium',
   plannedDate: '2026-11-29',
   deadline: null,
   color: CARD_PALETTE[3]!,
@@ -154,7 +155,11 @@ describe('rollover', () => {
     ]);
     expect(within(column('Official')).getByText('Rolled over 2×')).toBeInTheDocument();
     const invoice = screen.getByText('Reply to invoice emails').closest('article')!;
-    expect(within(invoice).getByText('Overdue')).toBeInTheDocument();
+    // Overdue = red border on the card + an outline badge with a clock icon (not the solid HIGH style)
+    const overdueBadge = within(invoice).getByText('Overdue');
+    expect(overdueBadge.querySelector('svg[data-icon="clock"]')).not.toBeNull();
+    expect(overdueBadge.className).toMatch(/overdueBadge/);
+    expect(invoice.className).toMatch(/overdue/);
 
     // The Personal task rolled over too: switch to Personal mode to see it.
     await userEvent.click(strip('Personal'));
@@ -268,5 +273,42 @@ describe('overdue task that rolled over (bug fix)', () => {
     expect(within(dialog).queryByText(/This task is overdue/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
     expect((await getTasks())[0]!.deadline).toBe('2026-12-03');
+  });
+});
+
+describe('priority on the board', () => {
+  it('sorts High, Medium, Low and shows a badge with icon and word for each', async () => {
+    await openApp([
+      task('Low thing', { priority: 'low', order: 0 }),
+      task('Medium thing', { priority: 'medium', order: 1 }),
+      task('High thing', { priority: 'high', order: 2 }),
+    ]);
+    const titles = within(column('Official'))
+      .getAllByRole('article')
+      .map((a) => within(a).getByRole('heading').textContent);
+    expect(titles).toEqual(['High thing', 'Medium thing', 'Low thing']);
+
+    // Each badge has its own icon and word (not just a colour), and screen readers hear "… priority".
+    const card = (title: string) => screen.getByText(title).closest('article')!;
+    expect(within(card('High thing')).getByText('HIGH')).toHaveTextContent('▲HIGH priority');
+    expect(within(card('Medium thing')).getByText('Medium')).toHaveTextContent('●Medium priority');
+    expect(within(card('Low thing')).getByText('Low')).toHaveTextContent('▼Low priority');
+  });
+
+  it('can be changed in Task details, and the card moves to its group', async () => {
+    const user = await openApp([
+      task('First', { priority: 'medium', order: 0 }),
+      task('Second', { priority: 'medium', order: 1 }),
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Second' }));
+    const dialog = screen.getByRole('dialog', { name: 'Task details' });
+    await user.click(within(dialog).getByRole('button', { name: 'High' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+
+    expect((await getTasks()).find((t) => t.id === 'Second')!.priority).toBe('high');
+    const titles = within(column('Official'))
+      .getAllByRole('article')
+      .map((a) => within(a).getByRole('heading').textContent);
+    expect(titles).toEqual(['Second', 'First']);
   });
 });

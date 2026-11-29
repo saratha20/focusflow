@@ -2,10 +2,11 @@
 // name → when? → last day? → Personal/Official (only if unsure) → sub-tasks? → added!
 import { useEffect, useRef, useState } from 'react';
 import { classify } from '../../classifier';
+import { detectPriority } from '../../logic/priority';
 import { addDays, formatShortDate, todayLocal } from '../../logic/dates';
 import { validateTaskDates, type SubTaskDraft } from '../../logic/tasks';
 import { useTasks } from '../../state/useTasks';
-import type { Category, LocalDate, Task } from '../../types';
+import type { Category, LocalDate, Priority, Task } from '../../types';
 import { Modal } from '../common/Modal';
 import { CategoryStep } from './CategoryStep';
 import { DateStep } from './DateStep';
@@ -25,6 +26,9 @@ interface Draft {
   guess: Category | null;
   /** true = the user picked or switched the category, so we learn from it. */
   userChoseCategory: boolean;
+  priority: Priority;
+  /** The word that pre-selected High ("urgent", "asap", …), or null. */
+  priorityWord: string | null;
   subTasks: SubTaskDraft[];
 }
 
@@ -35,6 +39,8 @@ const EMPTY: Draft = {
   category: null,
   guess: null,
   userChoseCategory: false,
+  priority: 'medium',
+  priorityWord: null,
   subTasks: [],
 };
 
@@ -48,12 +54,18 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
   const today = todayLocal();
   const stepRef = useRef<HTMLDivElement>(null);
 
-  // Every time the step changes, put the cursor in the step's first box (or on the step itself),
+  // Every time the step changes, put the cursor where the user will act next,
   // so the user can type straight away — including after "Add another task".
   useEffect(() => {
     const box = stepRef.current;
     if (!box) return;
-    (box.querySelector<HTMLElement>('input, textarea') ?? box).focus();
+    // First choice: a text box. Otherwise the step's default button (marked data-default),
+    // so pressing Enter clicks it. Otherwise the step itself.
+    const target =
+      box.querySelector<HTMLElement>('input, textarea') ??
+      box.querySelector<HTMLElement>('[data-default]') ??
+      box;
+    target.focus();
   }, [step]);
 
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
@@ -104,6 +116,8 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
                   category: result.confident ? result.category : null,
                   guess: result.category,
                   userChoseCategory: false,
+                  priority: detectPriority(title).priority, // High for "urgent", "asap", …
+                  priorityWord: detectPriority(title).word,
                 });
               }
               goTo('planned');
@@ -168,6 +182,9 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
           <SubTaskQuestionStep
             taskName={name}
             category={draft.category}
+            priority={draft.priority}
+            priorityWord={draft.priorityWord}
+            onPriorityChange={(priority) => update({ priority })}
             autoDetected={!draft.userChoseCategory}
             onSwitchCategory={() =>
               update({
