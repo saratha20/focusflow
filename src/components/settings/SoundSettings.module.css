@@ -1,0 +1,84 @@
+.group {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.heading {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+
+.switch,
+.radio {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--official);
+  cursor: pointer;
+}
+
+.slider {
+  width: 100%;
+  min-height: var(--tap-min);
+  accent-color: var(--official);
+}
+
+.theme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.themeLabel {
+  flex: 1 1 180px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+
+.themeName {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.about {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preview {
+  min-height: var(--tap-min);
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preview:hover {
+  background: var(--surface-muted);
+}

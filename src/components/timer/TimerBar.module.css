@@ -1,0 +1,145 @@
+/* Matches the dark "Current task timer" bar in today-screen-mockup.html. */
+.bar {
+  position: sticky; /* stays in view while scrolling */
+  top: 8px;
+  z-index: 10;
+  background: var(--timer-bg);
+  color: var(--surface);
+  border-radius: var(--radius-panel);
+  padding: 18px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--running-dot);
+  box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.2);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.pausedDot {
+  background: var(--text-subtle);
+  box-shadow: 0 0 0 5px rgba(148, 163, 184, 0.2);
+  animation: none;
+}
+
+.what {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.name {
+  margin-top: 2px;
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sep {
+  color: var(--text-subtle);
+  font-weight: 500;
+}
+
+.clock {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.pause,
+.stop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-min);
+  padding: 0 18px;
+  border-radius: var(--radius-button);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pause {
+  border: 1px solid var(--timer-button-border);
+  background: var(--timer-button);
+}
+
+.pause:hover {
+  background: var(--timer-button-border);
+}
+
+.stop {
+  border: none;
+  background: var(--stop);
+}
+
+.stop:hover {
+  filter: brightness(0.92);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Phones: smaller padding and clock; the buttons share the full width. */
+@media (max-width: 767px) {
+  .bar {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .name {
+    font-size: 16px;
+  }
+
+  .clock {
+    font-size: 28px;
+  }
+
+  .buttons {
+    flex: 1 1 100%;
+  }
+
+  .buttons > button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

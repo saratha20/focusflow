@@ -4,17 +4,20 @@ import { useRef, useState, type FormEvent } from 'react';
 import { deleteConfirmMessage, MAX_NOTES_LENGTH, MAX_TITLE_LENGTH } from '../../logic/tasks';
 import { useAppData } from '../../state/useAppData';
 import { useTasks } from '../../state/useTasks';
+import { useTimerFlow } from '../../state/useTimerFlow';
 import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { CategoryToggle } from '../common/CategoryToggle';
 import { PriorityPicker } from '../common/PriorityPicker';
 import { Modal } from '../common/Modal';
+import { AllSubTasksDoneDialog } from '../celebrations/AllSubTasksDoneDialog';
 import form from '../common/Form.module.css';
 import { ColorPicker } from './ColorPicker';
 import { ConfirmDelete } from './ConfirmDelete';
-import { SubTaskEditor } from './SubTaskEditor';
+import { SubTasksField } from './SubTasksField';
 import { TaskDateFields } from './TaskDateFields';
 import styles from './TaskDetailModal.module.css';
+import { useSubTaskTicks } from './useSubTaskTicks';
 import { useTaskForm } from './useTaskForm';
 
 interface Props {
@@ -23,8 +26,10 @@ interface Props {
 }
 
 export function TaskDetailModal({ task, onClose }: Props) {
-  const { updateTask, deleteTask, tickSubTask } = useTasks();
+  const { updateTask, deleteTask } = useTasks();
   const { today } = useAppData();
+  const { completeWithCelebration } = useTimerFlow();
+  const { tick, askComplete, closeAskComplete } = useSubTaskTicks(task);
   const { values, set, edits, problem, trySave } = useTaskForm(task);
   const { title, category, priority, plannedDate, deadline, color, notes, subTasks } = values;
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -33,7 +38,6 @@ export function TaskDetailModal({ task, onClose }: Props) {
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
 
   const message = problem ?? saveError;
-  const doneCount = subTasks.filter((s) => s.done).length;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -55,6 +59,19 @@ export function TaskDetailModal({ task, onClose }: Props) {
     setConfirmingDelete(false);
     // Put the cursor back on "Delete task" once the form is showing again.
     requestAnimationFrame(() => deleteButtonRef.current?.focus());
+  }
+
+  if (askComplete) {
+    return (
+      <AllSubTasksDoneDialog
+        taskTitle={task.title}
+        onYes={() => {
+          onClose();
+          void completeWithCelebration(task.id);
+        }}
+        onNo={closeAskComplete}
+      />
+    );
   }
 
   if (confirmingDelete) {
@@ -97,22 +114,13 @@ export function TaskDetailModal({ task, onClose }: Props) {
           onPlannedDateChange={set.setPlannedDate}
           onDeadlineChange={set.setDeadline}
         />
-        <div className={form.field}>
-          <span className={form.label}>
-            Sub-tasks{' '}
-            {subTasks.length > 0 && (
-              <span className={form.optional}>
-                ({doneCount} / {subTasks.length} done · ticks are saved straight away)
-              </span>
-            )}
-          </span>
-          <SubTaskEditor
-            subTasks={subTasks}
-            parentDeadline={deadline || null}
-            onChange={set.setSubTasks}
-            onTick={(id, done) => tickSubTask(task.id, id, done)}
-          />
-        </div>
+        <SubTasksField
+          taskId={task.id}
+          subTasks={subTasks}
+          parentDeadline={deadline || null}
+          onChange={set.setSubTasks}
+          onTick={(id, done) => void tick(id, done)}
+        />
         <ColorPicker value={color} onChange={set.setColor} />
         <div className={form.field}>
           <label htmlFor="edit-notes" className={form.label}>

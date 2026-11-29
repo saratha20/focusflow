@@ -7,3 +7,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// The pretend browser can't draw on <canvas> (used for confetti); say "not available" quietly.
+HTMLCanvasElement.prototype.getContext = (() =>
+  null) as typeof HTMLCanvasElement.prototype.getContext;

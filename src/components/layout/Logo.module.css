@@ -21,3 +21,14 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+
+/* Phones: a slightly smaller name so the header fits on one line. */
+@media (max-width: 767px) {
+  .logo {
+    gap: 8px;
+  }
+
+  .name {
+    font-size: 17px;
+  }
+}
