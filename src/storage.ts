@@ -4,31 +4,73 @@
 // even though localStorage is instant — that way, when we switch to a real database
 // (e.g. Supabase), we only rewrite the inside of these functions and nothing else changes.
 //
-// So far: settings, user, tasks, classifier memory, work sessions and the running timer.
+// So far: settings, user, tasks, classifier memory, work sessions, the running timer,
+// and backups (export/import, "last backup" time, and the auto-backup file handle).
 // Habits come in a later sprint.
 import type {
   ActiveTimer,
+  BackupFile,
   ClassifierMemory,
   Id,
   LocalDate,
   Session,
   Settings,
   Task,
+  Timestamp,
   User,
 } from './types';
 
 import { addDays, fromLocalDate, isPretendDateActive } from './logic/dates';
+import { BACKUP_FORMAT_VERSION } from './logic/backup';
 
 type KeyName =
-  'schemaVersion' | 'settings' | 'user' | 'tasks' | 'classifier' | 'sessions' | 'activeTimer';
+  | 'schemaVersion'
+  | 'settings'
+  | 'user'
+  | 'tasks'
+  | 'classifier'
+  | 'sessions'
+  | 'activeTimer'
+  | 'lastBackupAt'
+  | 'backupReminderHiddenUntil';
 
 /**
- * The localStorage key for one kind of data.
- * Test mode (a "?today=…" link) uses SEPARATE keys, so pretending it's another day
- * (which makes rollover move tasks) never changes the user's real data.
+ * Notes about backups on THIS browser. They are not put into a backup file,
+ * an import leaves them alone, and changing them doesn't trigger an auto-backup.
  */
+const NOT_BACKED_UP = new Set(['schemaVersion', 'lastBackupAt', 'backupReminderHiddenUntil']);
+
+/**
+ * "focusflow:" for real data. Test mode (a "?today=…" link) uses SEPARATE keys
+ * ("focusflow-test:"), so pretending it's another day (which makes rollover move tasks)
+ * never changes the user's real data — and real backups never contain test data.
+ */
+function prefix(): string {
+  return isPretendDateActive() ? 'focusflow-test:' : 'focusflow:';
+}
+
+/** The localStorage key for one kind of data. */
 function key(name: KeyName): string {
-  return `${isPretendDateActive() ? 'focusflow-test:' : 'focusflow:'}${name}`;
+  return `${prefix()}${name}`;
+}
+
+// ---------------------------------------------------------------------------
+// "Something changed" signal (auto-backup listens to it)
+// ---------------------------------------------------------------------------
+
+type ChangeListener = () => void;
+const changeListeners = new Set<ChangeListener>();
+
+/** Calls `listener` after any change to backed-up data. Returns a function that stops it. */
+export function onDataChange(listener: ChangeListener): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+function notifyChange(fullKey: string): void {
+  const name = fullKey.slice(prefix().length);
+  if (NOT_BACKED_UP.has(name)) return;
+  changeListeners.forEach((listener) => listener());
 }
 
 /** Bump this when the shape of saved data changes, and add a migration below. */
@@ -71,6 +113,7 @@ function writeKey(key: string, value: unknown): void {
         'Export a backup and delete old data to free up space.',
     );
   }
+  notifyChange(key);
 }
 
 // ---------------------------------------------------------------------------
@@ -219,4 +262,143 @@ export async function getActiveTimer(): Promise<ActiveTimer | null> {
 /** Saves the timer; pass null when it is stopped. */
 export async function saveActiveTimer(timer: ActiveTimer | null): Promise<void> {
   writeKey(key('activeTimer'), timer);
+}
+
+// ---------------------------------------------------------------------------
+// Backup: export everything, import (replace) everything
+// ---------------------------------------------------------------------------
+
+/** Names like "tasks" or "habitLogs" — anything else in a backup file is ignored. */
+const SAFE_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/** The names of all saved FocusFlow items for the current mode (real or test). */
+function savedNames(): string[] {
+  const names: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const fullKey = localStorage.key(i);
+    if (fullKey?.startsWith(prefix())) names.push(fullKey.slice(prefix().length));
+  }
+  return names;
+}
+
+/**
+ * Collects EVERY saved FocusFlow item (tasks, settings, user, classifier, sessions,
+ * timer — and anything added later) into one backup object.
+ * Real data only: test-mode ("?today=") data uses other keys and is never included.
+ */
+export async function exportBackup(now: Timestamp): Promise<BackupFile> {
+  const data: Record<string, unknown> = {};
+  for (const name of savedNames()) {
+    if (NOT_BACKED_UP.has(name)) continue;
+    const raw = localStorage.getItem(prefix() + name);
+    if (raw === null) continue;
+    try {
+      data[name] = JSON.parse(raw);
+    } catch {
+      console.warn(`FocusFlow: skipped damaged "${name}" while making a backup.`);
+    }
+  }
+  return {
+    app: 'focusflow',
+    formatVersion: BACKUP_FORMAT_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: now,
+    exportedAtText: new Date(now).toISOString(),
+    data,
+  };
+}
+
+/**
+ * Replaces ALL current data with the backup (check it first with parseBackup).
+ * Older backups are upgraded to the current data version afterwards.
+ */
+export async function importBackup(backup: BackupFile): Promise<void> {
+  // 1. Remove the current data (but keep this browser's backup notes).
+  for (const name of savedNames()) {
+    if (name === 'schemaVersion' || !NOT_BACKED_UP.has(name)) {
+      localStorage.removeItem(prefix() + name);
+    }
+  }
+  // 2. Write everything from the backup.
+  for (const [name, value] of Object.entries(backup.data)) {
+    if (SAFE_NAME.test(name) && !NOT_BACKED_UP.has(name)) writeKey(prefix() + name, value);
+  }
+  writeKey(key('schemaVersion'), backup.schemaVersion);
+  // 3. Upgrade older backups (e.g. tasks without a priority).
+  await initStorage();
+}
+
+/** When the last backup (manual or auto) succeeded, or null if never. */
+export async function getLastBackupAt(): Promise<Timestamp | null> {
+  const value = readKey<unknown>(key('lastBackupAt'), null);
+  return typeof value === 'number' ? value : null;
+}
+
+export async function saveLastBackupAt(time: Timestamp): Promise<void> {
+  writeKey(key('lastBackupAt'), time);
+}
+
+/** The backup reminder stays hidden until this moment ("Dismiss"), or null. */
+export async function getBackupReminderHiddenUntil(): Promise<Timestamp | null> {
+  const value = readKey<unknown>(key('backupReminderHiddenUntil'), null);
+  return typeof value === 'number' ? value : null;
+}
+
+export async function saveBackupReminderHiddenUntil(time: Timestamp): Promise<void> {
+  writeKey(key('backupReminderHiddenUntil'), time);
+}
+
+// ---------------------------------------------------------------------------
+// Auto-backup file "handle" (Chrome/Edge only)
+// A handle is the browser's remembered link to the file the user picked. It can't be put in
+// localStorage, so it is kept in IndexedDB (another storage area built into the browser).
+// ---------------------------------------------------------------------------
+
+const HANDLE_DB = 'focusflow';
+const HANDLE_STORE = 'handles';
+const HANDLE_KEY = 'autoBackup';
+
+function openHandleDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(HANDLE_DB, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(HANDLE_STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+/** Runs one read or write on the handle store. */
+async function withHandleStore<T>(
+  mode: IDBTransactionMode,
+  action: (store: IDBObjectStore) => IDBRequest,
+): Promise<T> {
+  const db = await openHandleDb();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const request = action(db.transaction(HANDLE_STORE, mode).objectStore(HANDLE_STORE));
+      request.onsuccess = () => resolve(request.result as T);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** The file auto-backup writes to, or null if auto-backup is off. */
+export async function getAutoBackupHandle(): Promise<FileSystemFileHandle | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  try {
+    const handle = await withHandleStore<unknown>('readonly', (s) => s.get(HANDLE_KEY));
+    return handle instanceof FileSystemFileHandle ? handle : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers the auto-backup file; pass null to forget it (auto-backup off). */
+export async function saveAutoBackupHandle(handle: FileSystemFileHandle | null): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  await withHandleStore('readwrite', (s) =>
+    handle ? s.put(handle, HANDLE_KEY) : s.delete(HANDLE_KEY),
+  );
 }
