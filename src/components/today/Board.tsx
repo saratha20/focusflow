@@ -5,12 +5,14 @@ import { useState } from 'react';
 import {
   closestCorners,
   DndContext,
+  pointerWithin,
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
   type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core';
@@ -25,11 +27,15 @@ interface Props {
   today: LocalDate;
   focusMode: Category;
   onOpenTask: (id: Id) => void;
+  onSwitchMode: (mode: Category) => void;
 }
+
+/** Official always comes first (left), Personal second (right). */
+const ORDER: Category[] = ['official', 'personal'];
 
 const isColumn = (id: unknown): id is Category => id === 'personal' || id === 'official';
 
-export function Board({ today, focusMode, onOpenTask }: Props) {
+export function Board({ today, focusMode, onOpenTask, onSwitchMode }: Props) {
   const { tasks, arrangeBoard } = useTasks();
   const columns = buildBoard(tasks, today);
   const saved: BoardArrangement = {
@@ -37,7 +43,8 @@ export function Board({ today, focusMode, onOpenTask }: Props) {
     official: columns.official.map((c) => c.task.id),
   };
   const [dragging, setDragging] = useState<BoardArrangement | null>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  /** The column that is folded into a slim strip right now. */
+  const stripCategory: Category = focusMode === 'official' ? 'personal' : 'official';
   const arrangement = dragging ?? saved;
 
   const sensors = useSensors(
@@ -57,9 +64,17 @@ export function Board({ today, focusMode, onOpenTask }: Props) {
           ? 'official'
           : null;
 
-  // While dragging over the OTHER column, move the card there so the gap opens up under the pointer.
+  // If the pointer is over the strip, that wins; otherwise pick the nearest card/column.
+  const collisionDetection: CollisionDetection = (args) => {
+    const hits = pointerWithin(args);
+    const onStrip = hits.find((hit) => hit.id === stripCategory);
+    return onStrip ? [onStrip] : closestCorners(args);
+  };
+
+  // While dragging inside the focused column, move the card so the gap opens up under the pointer.
+  // (Over the strip we only highlight it; the card moves there when it's dropped.)
   function handleDragOver({ active, over }: DragOverEvent) {
-    if (!over || !dragging) return;
+    if (!over || !dragging || over.id === stripCategory) return;
     const from = columnOf(active.id, dragging);
     const to = columnOf(over.id, dragging);
     if (!from || !to || from === to) return;
@@ -70,7 +85,10 @@ export function Board({ today, focusMode, onOpenTask }: Props) {
   async function handleDragEnd({ active, over }: DragEndEvent) {
     let final = dragging ?? saved;
     const to = over ? columnOf(over.id, final) : null;
-    if (over && to && !isColumn(over.id)) {
+    if (over?.id === stripCategory) {
+      // Dropped on the strip: the card goes to the end of that category.
+      final = moveInArrangement(final, active.id as Id, stripCategory, Infinity);
+    } else if (over && to && !isColumn(over.id)) {
       final = moveInArrangement(final, active.id as Id, to, final[to].indexOf(over.id as Id));
     }
     await arrangeBoard(final);
@@ -97,7 +115,7 @@ export function Board({ today, focusMode, onOpenTask }: Props) {
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       accessibility={{ announcements }}
       onDragStart={() => setDragging(saved)}
       onDragOver={handleDragOver}
@@ -105,16 +123,15 @@ export function Board({ today, focusMode, onOpenTask }: Props) {
       onDragCancel={() => setDragging(null)}
     >
       <div className={styles.board}>
-        {(['personal', 'official'] as const).map((category) => (
+        {ORDER.map((category) => (
           <BoardColumn
             key={category}
             category={category}
             cards={cardsFor(category)}
             focused={focusMode === category}
             today={today}
-            collapsed={collapsed}
-            onToggleCollapsed={() => setCollapsed((c) => !c)}
             onOpenTask={onOpenTask}
+            onSwitchMode={onSwitchMode}
           />
         ))}
       </div>

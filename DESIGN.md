@@ -247,9 +247,9 @@ focusflow/
 |---|---|
 | `TodayPage` | Puts together the heading, toggle, timer bar and board. |
 | `DayHeading` | Date line ("SUNDAY, 29 NOVEMBER") and today's motivational quote. |
-| `ModeToggle` | "Personal mode / Official mode" segmented button; saves choice in settings. |
-| `Board` | Holds the two columns and the `@dnd-kit` drag-and-drop context; dropping in the other column changes category. |
-| `BoardColumn` | One column: coloured top border, title, task count, "IN FOCUS" pill. Grows to ~65% or shrinks to ~35% with animation. |
+| `ModeToggle` | "Official mode / Personal mode" segmented button (Official first); saves choice in settings. |
+| `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
+| `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid. **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
 | `TaskCard` | Coloured card: label bar, title, sub-task progress, "Due …", rolled-over / overdue badges, Start button or "Running" tag. Click opens details. |
 | `TaskDetailModal` | Edit name, dates, category, colour, notes; sub-task checklist; delete task; start timer on a sub-task. |
 | `SubTaskChecklist` | Tick, add, edit, reorder, delete sub-tasks. Asks "mark the task complete?" when the last one is ticked. |
@@ -431,11 +431,14 @@ pink `#FCE7F3/#DB2777`, blue `#DBEAFE/#2563EB`, violet `#EDE9FE/#7C3AED`,
 rose `#FFE4E6/#E11D48`, green `#DCFCE7/#16A34A`.
 
 **Responsive layout**
-- ≥ 1024px: columns side by side at 65 / 35 (`flex: 65 1 300px` / `flex: 35 1 300px`, as in the
-  mockup). The focused column lays its cards out in a grid (`minmax(240px, 1fr)`).
-- 768–1023px: still side by side, cards in a single column.
-- < 768px: columns stack, focused column first; the other column is collapsible.
-  Header tabs become a bottom tab bar; "Add to pool" becomes a floating "+" button.
+- Board order: **Official first** (left / top), Personal second, in both modes.
+- Laptop: the focused list fills the width (`flex: 1`), cards in a grid
+  (`repeat(auto-fill, minmax(240px, 1fr))`). The other list is a 60px strip on its own side
+  (white, grey `--text-quiet` text, vertical "Personal · 2"). Switching animates `flex-grow` /
+  `flex-basis` over 0.35s, and the cards fade in.
+- < 768px: the focused list fills the screen (one card per row); the strip becomes a 48px bar
+  under it ("Personal · 2 ▸"). Header tabs become a bottom tab bar; "Add to pool" becomes a
+  floating "+" button.
 - Minimum tap target 44px. Max content width 1360px.
 
 ---
@@ -477,7 +480,8 @@ happen in Claude's cloud session.
 - `TodayPage`, `DayHeading` (date only for now), `ModeToggle` with animation, `Board`,
   `BoardColumn`, `TaskCard` (badges, progress), drag & drop with `@dnd-kit`,
   `TaskDetailModal`, `SubTaskChecklist`, `ColorPicker`.
-- *Done when:* the screen matches the mockup; opening the preview link with `?today=` set a few
+- *Done when:* the board matches the mockup's cards and colours with the focus layout below;
+  opening the preview link with `?today=` set a few
   days ahead shows rolled-over and overdue badges correctly (and "First planned" keeps the old date); dragging a card to the other column changes its category.
 
 **Sprint 3 — Timer + completion question + celebrations + session logging**
@@ -558,8 +562,8 @@ is now the rule we build.
 13. **Where do Settings and Completed history live?** They aren't in the 3 tabs.
     *Decision: a ⚙ Settings button in the header; Completed history + Download Excel at the bottom
     of the Productivity tab.*
-14. On a **phone**, 65 / 35 side by side is too narrow to read. *Decision: stack the columns,
-    focused one first, the other collapsible.*
+14. On a **phone**, two lists side by side are too narrow to read. *Decision: stack the columns,
+    focused one first, the other shown as a thin bar under it (see 28).*
 15. The mockup shows "Due today" — what does a card with **no deadline** show? *Decision: nothing.*
 16. In the mockup the focused column shows cards in a **2-column grid** and the small one in a
     single column. Is that intended? *Decision: yes.*
@@ -580,6 +584,11 @@ is now the rule we build.
 27. Drag-and-drop: mouse drags the whole card, phones press-and-hold (250 ms), keyboard users use
     the ⠿ handle (Space to pick up, arrow keys, Space to drop). Dropping on the other column
     teaches the classifier.
+
+28. **Focus layout (owner's change request, replaces the 65 / 35 split):** Official always first;
+    the selected mode fills the board; the other list is a slim, quiet strip with only its name
+    and count (no task names or badges). Click the strip to switch; drop a card on it to move the
+    card there. On phones the strip is a thin bar under the focused list.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

@@ -63,8 +63,19 @@ async function openApp(tasks: Task[]) {
 const column = (name: 'Personal' | 'Official') =>
   screen.getByRole('region', { name: `${name} tasks` });
 
+const strip = (name: 'Personal' | 'Official') =>
+  screen.getByRole('button', { name: new RegExp(`^Switch to ${name} mode`) });
+
 describe('Today board', () => {
-  it("shows today's tasks in two columns with counts, and hides other days", async () => {
+  it('puts Official first: on the board and in the toggle', async () => {
+    await openApp([task('Report'), task('Gym', { category: 'personal' })]);
+    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    expect(regions).toEqual(['Official tasks', 'Personal tasks']);
+    const toggle = within(screen.getByRole('group', { name: 'Focus mode' })).getAllByRole('button');
+    expect(toggle.map((b) => b.textContent)).toEqual(['Official mode', 'Personal mode']);
+  });
+
+  it("shows today's tasks in the focused list, and hides other days", async () => {
     await openApp([
       task('Prepare Q4 client report', { deadline: '2026-11-30' }),
       task('Update project timeline', { order: 1 }),
@@ -73,24 +84,48 @@ describe('Today board', () => {
       task('Done already', { status: 'completed' }),
     ]);
     expect(within(column('Official')).getByText('2 tasks')).toBeInTheDocument();
-    expect(within(column('Personal')).getByText('1 task')).toBeInTheDocument();
+    expect(within(column('Official')).getByText('IN FOCUS')).toBeInTheDocument();
     expect(within(column('Official')).getByText('Due 30 Nov')).toBeInTheDocument();
     expect(screen.queryByText('Next week thing')).not.toBeInTheDocument();
     expect(screen.queryByText('Done already')).not.toBeInTheDocument();
   });
 
-  it('switches focus mode, and remembers it', async () => {
+  it('folds the other list into a quiet strip: only its name and count, no task names', async () => {
+    await openApp([
+      task('Report'),
+      task('Gym: leg day', { category: 'personal', plannedDate: '2026-11-28' }), // rolled over
+      task('Call mom', { category: 'personal', deadline: '2026-11-28' }), // overdue
+    ]);
+    expect(within(column('Personal')).getByText('Personal · 2')).toBeInTheDocument();
+    expect(strip('Personal')).toHaveAccessibleName('Switch to Personal mode (2 tasks)');
+    // Nothing from the Personal cards is shown: no names, no badges.
+    expect(screen.queryByText('Gym: leg day')).not.toBeInTheDocument();
+    expect(screen.queryByText('Call mom')).not.toBeInTheDocument();
+    expect(screen.queryByText('From yesterday')).not.toBeInTheDocument();
+    expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
+  });
+
+  it('switches mode by clicking the strip (or the toggle), and remembers it', async () => {
     const user = await openApp([task('Report'), task('Gym', { category: 'personal' })]);
-    expect(within(column('Official')).getByText('IN FOCUS')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Official mode' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Personal mode' }));
+    await user.click(strip('Personal'));
     expect(within(column('Personal')).getByText('IN FOCUS')).toBeInTheDocument();
-    expect(within(column('Official')).queryByText('IN FOCUS')).not.toBeInTheDocument();
+    expect(screen.getByText('Gym')).toBeInTheDocument();
+    expect(screen.queryByText('Report')).not.toBeInTheDocument();
+    expect(within(column('Official')).getByText('Official · 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Personal mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect((await getSettings()).focusMode).toBe('personal');
+
+    await user.click(screen.getByRole('button', { name: 'Official mode' }));
+    expect(screen.getByText('Report')).toBeInTheDocument();
+    expect((await getSettings()).focusMode).toBe('official');
   });
 
   it('shows sub-task progress on the card', async () => {
@@ -117,10 +152,13 @@ describe('rollover', () => {
       task('Write review notes', { plannedDate: '2026-11-27', deadline: '2026-12-02' }),
       task('Reply to invoice emails', { plannedDate: '2026-11-28', deadline: '2026-11-28' }),
     ]);
-    expect(within(column('Personal')).getByText('From yesterday')).toBeInTheDocument();
     expect(within(column('Official')).getByText('Rolled over 2×')).toBeInTheDocument();
     const invoice = screen.getByText('Reply to invoice emails').closest('article')!;
     expect(within(invoice).getByText('Overdue')).toBeInTheDocument();
+
+    // The Personal task rolled over too: switch to Personal mode to see it.
+    await userEvent.click(strip('Personal'));
+    expect(within(column('Personal')).getByText('From yesterday')).toBeInTheDocument();
 
     const saved = await getTasks();
     const review = saved.find((t) => t.id === 'Write review notes')!;

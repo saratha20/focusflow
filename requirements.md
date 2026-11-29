@@ -53,19 +53,26 @@ a focus timer with game-style celebrations, and automatic rollover.
 - Keep this logic in its own file (`src/classifier.ts`) so it can be upgraded to AI later
 
 ## 3. Daily screen
-- Shows tasks planned for today in **two lists side by side: Personal and Official**
-- A **toggle button** at the top: "Personal mode / Official mode"
-  - Active mode's list is larger (~65% width, bigger text/cards)
-  - Other list is smaller (~35%) but always visible
+- Shows tasks planned for today in **two lists: Official and Personal**. **Official always comes
+  first** (left on laptops, top on phones), Personal second.
+- A **toggle button** at the top: "Official mode / Personal mode" (Official first)
+  - The selected mode's list **fills the whole board width**; its cards are laid out in a
+    **grid**, as many per row as fit
+  - The other list **collapses into a slim, quiet strip** on its side (about 56–64px wide)
+    showing **only its name and task count**, written vertically, e.g. "Personal · 2", in muted
+    colours. No task names and no badges, so it doesn't distract.
+  - **Clicking the strip** switches to that mode
+  - **Dragging a card onto the strip** moves it to that category (and teaches the classifier)
   - Smooth animation when switching
+  - **On phones** the strip becomes a thin bar under the focused list: "Personal · 2 ▸"
 - **Trello-style board look**:
   - Personal and Official are two **columns** (like Trello lists), with a coloured header
     (Official = navy/blue, Personal = teal) and a task count
   - Each task is a **card** with rounded corners, soft shadow and hover lift
   - **Each task card has its own colour**: auto-assigned from a pleasant palette when created
     (no two neighbouring cards the same colour); user can change it with a colour picker on the card
-  - **Drag and drop** cards to reorder them, or drag a card to the other column to change its category
-    (use the `@dnd-kit` library)
+  - **Drag and drop** cards to reorder them, or drag a card onto the other list's strip to change
+    its category (use the `@dnd-kit` library)
   - Clicking a card opens a detail popup: edit name, dates, category, colour, notes
 - Each task card shows: name, deadline, and a "Start" action
 

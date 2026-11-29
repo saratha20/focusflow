@@ -1,15 +1,12 @@
 .column {
-  flex-basis: 300px;
-  flex-shrink: 1;
   min-width: 0;
-  background: var(--surface);
   border-radius: var(--radius-panel);
-  padding: 18px;
-  box-shadow: var(--shadow-card);
-  border-top: 5px solid var(--column-color);
+  /* Smoothly grow / shrink when the mode changes. */
   transition:
     flex-grow 0.35s ease,
-    background-color 0.15s ease;
+    flex-basis 0.35s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .personal {
@@ -22,16 +19,16 @@
   --column-soft: var(--official-soft);
 }
 
-/* In focus: ~65% of the width. The other column: ~35%. */
+/* ---- In focus: fills the board ---- */
 .focused {
-  flex-grow: 65;
+  flex: 1 1 0;
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  border-top: 5px solid var(--column-color);
 }
 
-.small {
-  flex-grow: 35;
-}
-
-.over {
+.focused.over {
   background: var(--drop-zone);
 }
 
@@ -44,14 +41,9 @@
 
 .name {
   margin: 0;
-  font-size: 17px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--column-color);
-  transition: font-size 0.35s ease;
-}
-
-.focused .name {
-  font-size: 22px;
 }
 
 .count {
@@ -73,72 +65,121 @@
   border-radius: var(--radius-pill);
 }
 
-.collapse {
-  display: none; /* only on phones, see below */
-}
-
+/* As many cards per row as fit. */
 .cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 60px; /* room to drop a card into an empty column */
-}
-
-/* The column in focus shows its cards in a grid when there's room (like the mockup). */
-.focused .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  min-height: 60px;
+  animation: fade-in 0.35s ease;
 }
 
 .empty {
+  grid-column: 1 / -1;
   font-size: 13px;
   color: var(--text-muted);
   text-align: center;
   padding: 18px 8px;
   border: 2px dashed var(--border);
   border-radius: var(--radius-card);
-  grid-column: 1 / -1;
 }
 
-/* Phones: columns stack, the focused one first; the other can be folded away. */
+/* ---- Not in focus: a slim, quiet strip ---- */
+.strip {
+  flex: 0 0 60px;
+  align-self: stretch;
+  min-height: 220px;
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.strip:hover {
+  background: var(--surface-muted);
+}
+
+/* While a card is dragged over the strip, show it will land in that category. */
+.strip.over {
+  background: var(--column-soft);
+  border: 2px dashed var(--column-color);
+}
+
+.stripButton {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 0;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text-quiet);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  animation: fade-in 0.35s ease;
+}
+
+.stripButton:hover,
+.over .stripButton {
+  color: var(--text-muted);
+}
+
+.stripText {
+  writing-mode: vertical-rl; /* written top-to-bottom */
+  white-space: nowrap;
+}
+
+.arrow {
+  display: none; /* only on phones */
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- Phones: the strip becomes a thin bar under the focused list ---- */
 @media (max-width: 767px) {
-  .column {
+  .focused {
     flex-basis: 100%;
     padding: 14px;
   }
 
-  .focused {
-    order: -1;
+  .cards {
+    grid-template-columns: 1fr;
   }
 
-  .focused .cards {
-    display: flex;
+  .strip {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 0;
+    order: 1; /* always below the focused list */
   }
 
-  .collapse {
-    display: block;
-    margin-left: auto;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
-    background: var(--surface);
-    font-size: 13px;
-    font-weight: 600;
+  .stripButton {
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    min-height: 48px;
   }
 
-  .collapsed .cards {
-    display: none;
+  .stripText {
+    writing-mode: horizontal-tb;
   }
 
-  .collapsed .header {
-    margin-bottom: 0;
+  .arrow {
+    display: inline;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .column,
-  .name {
+  .cards,
+  .stripButton {
     transition: none;
+    animation: none;
   }
 }

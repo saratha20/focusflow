@@ -1,6 +1,6 @@
 // The Today tab: date and greeting, the mode toggle, and the Personal/Official board.
 import { useAppData } from '../../state/useAppData';
-import type { Id } from '../../types';
+import type { Category, Id } from '../../types';
 import { Board } from './Board';
 import { DayHeading } from './DayHeading';
 import { ModeToggle } from './ModeToggle';
@@ -13,6 +13,7 @@ interface Props {
 
 export function TodayPage({ userName, onOpenTask }: Props) {
   const { today, settings, updateSettings } = useAppData();
+  const switchMode = (focusMode: Category) => updateSettings({ focusMode });
   return (
     <>
       <section className={styles.top}>
@@ -22,12 +23,19 @@ export function TodayPage({ userName, onOpenTask }: Props) {
           onChange={(focusMode) => updateSettings({ focusMode })}
         />
       </section>
-      <Board today={today} focusMode={settings.focusMode} onOpenTask={onOpenTask} />
+      <Board
+        today={today}
+        focusMode={settings.focusMode}
+        onOpenTask={onOpenTask}
+        onSwitchMode={switchMode}
+      />
       <p className={styles.hint}>
         <span className={styles.laptopHint}>
-          Drag cards to reorder, or drop a card on the other list to change its category.
+          Drag cards to reorder, or drop a card on the slim strip to move it to the other list.
         </span>
-        <span className={styles.phoneHint}>Press and hold a card to drag it.</span>
+        <span className={styles.phoneHint}>
+          Press and hold a card to drag it; drop it on the bar below to move it to the other list.
+        </span>
       </p>
     </>
   );

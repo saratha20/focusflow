@@ -11,6 +11,7 @@
   --text-body: #334155;
   --text-muted: #475569;
   --text-subtle: #94a3b8;
+  --text-quiet: #64748b; /* quiet but still readable (4.7:1 on white) */
 
   /* Categories */
   --official: #1e3a8a;

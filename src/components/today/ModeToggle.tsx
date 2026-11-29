@@ -6,11 +6,11 @@ interface Props {
   onChange: (mode: Category) => void;
 }
 
-/** "Personal mode / Official mode" switch. The chosen column becomes the big one. */
+/** "Official mode / Personal mode" switch (Official first). The chosen list fills the board. */
 export function ModeToggle({ value, onChange }: Props) {
   return (
     <div className={styles.toggle} role="group" aria-label="Focus mode">
-      {(['personal', 'official'] as const).map((mode) => (
+      {(['official', 'personal'] as const).map((mode) => (
         <button
           key={mode}
           type="button"
