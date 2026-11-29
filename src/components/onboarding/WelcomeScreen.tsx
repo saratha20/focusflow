@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { useAppData } from '../../state/useAppData';
 import { Logo } from '../layout/Logo';
+import { WelcomeIllustration } from './WelcomeIllustration';
+import { SideDoodles } from './SideDoodles';
+import { OFFICIAL_DOODLES } from './officialDoodles';
+import { PERSONAL_DOODLES } from './personalDoodles';
 import styles from './WelcomeScreen.module.css';
 
 const MAX_NAME_LENGTH = 40;
@@ -27,8 +31,15 @@ export function WelcomeScreen() {
 
   return (
     <div className={styles.page}>
+      {/* Soft blurred colour blobs behind the card (decorative only). */}
+      <div className={`${styles.blob} ${styles.blobMint}`} aria-hidden="true" />
+      <div className={`${styles.blob} ${styles.blobPink}`} aria-hidden="true" />
+      {/* Work pictures on the left, personal pictures on the right (wide screens only). */}
+      <SideDoodles side="left" doodles={OFFICIAL_DOODLES} />
+      <SideDoodles side="right" doodles={PERSONAL_DOODLES} />
       <form className={styles.card} onSubmit={handleSubmit}>
         <Logo />
+        <WelcomeIllustration />
         <h1 className={styles.title}>Welcome! Let's get you set up.</h1>
         <p className={styles.text}>
           FocusFlow helps you plan your day, focus on one task at a time and build good habits.

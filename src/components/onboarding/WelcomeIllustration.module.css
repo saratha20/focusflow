@@ -1,0 +1,59 @@
+/* Colours come from the pastel "strong" accents in tokens.css. */
+.art {
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  align-self: center;
+}
+
+.card {
+  fill: var(--pastel-lilac-strong);
+}
+
+.tickDone {
+  fill: var(--pastel-mint-strong);
+}
+
+.tickOpen {
+  fill: var(--surface);
+}
+
+.tickMark,
+.hands {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line {
+  fill: var(--surface);
+  opacity: 0.85;
+}
+
+.clock {
+  fill: var(--pastel-sky-strong);
+}
+
+.clockFace {
+  fill: var(--surface);
+}
+
+.heart {
+  fill: var(--pastel-pink-strong);
+}
+
+.sparkle {
+  fill: var(--pastel-peach-strong);
+}
+
+.sparkleSmall {
+  fill: var(--pastel-lemon);
+  stroke: var(--pastel-peach-strong);
+  stroke-width: 1.5;
+}
+
+.dot {
+  fill: var(--pastel-mint-strong);
+}
