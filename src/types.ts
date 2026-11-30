@@ -56,7 +56,7 @@ export interface DeletedTask {
 }
 
 /** A habit's own colour: one of the pastel colours (DESIGN.md section 7). */
-export type HabitColor = 'sky' | 'lilac' | 'mint' | 'peach' | 'pink';
+export type HabitColor = 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink';
 
 export interface Habit {
   id: Id;

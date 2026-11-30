@@ -82,7 +82,7 @@ describe('Habits tab', () => {
     expect((await getHabits())[0]).toMatchObject({
       name: 'Walk the dog',
       emoji: '🚶',
-      color: 'sky',
+      color: 'lemon',
     });
   });
 
