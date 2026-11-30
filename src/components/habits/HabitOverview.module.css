@@ -1,0 +1,64 @@
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Week / Month: the same pill switch look as the Official / Personal toggle. */
+.switch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--toggle-track);
+  border-radius: var(--radius-card);
+}
+
+.option {
+  min-height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-tab);
+  background: transparent;
+  color: var(--text-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.option[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-tab);
+}
+
+.score {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-body);
+  background: var(--pastel-lemon);
+  padding: 10px 14px;
+  border-radius: var(--radius-button);
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: 16px;
+  }
+}

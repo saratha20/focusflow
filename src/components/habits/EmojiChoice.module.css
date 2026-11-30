@@ -1,0 +1,39 @@
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.option {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  font-size: 20px;
+}
+
+.none {
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* The chosen emoji gets a dark ring (not colour alone). */
+.option[aria-pressed='true'] {
+  border-color: var(--official);
+  background: var(--official-soft);
+  box-shadow: 0 0 0 2px var(--official);
+}
+
+.own {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ownInput {
+  width: 90px;
+  text-align: center;
+  font-size: 20px;
+}

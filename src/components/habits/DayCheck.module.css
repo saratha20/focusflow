@@ -1,0 +1,65 @@
+/* Square for one day. Done = solid teal with ✓; missed = empty outline; today = navy ring;
+   future = faint dashed; before the habit existed = "–". Never colour alone. */
+.cell {
+  position: relative;
+  width: 100%;
+  min-width: 36px;
+  min-height: var(--tap-min);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-weight: 700;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.cell:hover:not(:disabled) {
+  border-color: var(--personal);
+}
+
+.cell[data-state='done'] {
+  background: var(--personal);
+  border-color: var(--personal);
+  color: var(--surface);
+}
+
+.cell[data-today] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--official);
+}
+
+.cell[data-state='future'] {
+  border-style: dashed;
+  border-color: var(--border);
+  background: var(--surface-muted);
+  cursor: not-allowed;
+}
+
+.cell[data-state='before'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+
+.mark {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.number {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cell[data-state='future'] .number {
+  color: var(--text-quiet);
+}

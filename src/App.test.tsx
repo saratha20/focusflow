@@ -42,7 +42,7 @@ describe('returning visit', () => {
     renderApp();
 
     await user.click(await screen.findByRole('button', { name: 'Habits' }));
-    expect(screen.getByRole('heading', { name: 'Habits' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your habits' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Habits' })).toHaveAttribute('aria-current', 'page');
 
     await user.click(screen.getByRole('button', { name: 'Productivity' }));
