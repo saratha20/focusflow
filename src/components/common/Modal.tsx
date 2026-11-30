@@ -3,6 +3,7 @@
 // Popups can open on top of each other (e.g. "Switch tasks?" over Task details): only the
 // top one reacts to Esc and Tab. Put `data-autofocus` on the element that should get the cursor.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { addOpenModal, isTopModal, removeOpenModal } from './modalStack';
 import styles from './Modal.module.css';
 
 interface Props {
@@ -18,9 +19,6 @@ interface Props {
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** The open popups, oldest first. The last one is on top. */
-const openStack: HTMLElement[] = [];
-
 export function Modal({ title, onClose, children, variant = 'center' }: Props) {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -33,7 +31,7 @@ export function Modal({ title, onClose, children, variant = 'center' }: Props) {
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const box = boxRef.current!;
-    openStack.push(box);
+    addOpenModal(box);
     // Focus the chosen element, else the first text box, otherwise the popup itself.
     const first =
       box.querySelector<HTMLElement>('[data-autofocus]') ??
@@ -44,7 +42,7 @@ export function Modal({ title, onClose, children, variant = 'center' }: Props) {
     document.body.style.overflow = 'hidden'; // stop the page behind from scrolling
 
     function handleKey(event: KeyboardEvent) {
-      if (openStack[openStack.length - 1] !== box) return; // another popup is on top
+      if (!isTopModal(box)) return; // another popup is on top
       if (event.key === 'Escape') {
         event.stopPropagation();
         onCloseRef.current();
@@ -69,7 +67,7 @@ export function Modal({ title, onClose, children, variant = 'center' }: Props) {
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
-      openStack.splice(openStack.indexOf(box), 1);
+      removeOpenModal(box);
       document.body.style.overflow = originalOverflow;
       previouslyFocused?.focus?.();
     };

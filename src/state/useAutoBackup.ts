@@ -22,6 +22,8 @@ export function useAutoBackup(onBackedUp: () => Promise<void>) {
   const supported = canAutoBackupToFile() && !isPretendDateActive();
   const [status, setStatus] = useState<AutoBackupStatus>(supported ? 'off' : 'unsupported');
   const [fileName, setFileName] = useState<string | null>(null);
+  // False until we know whether auto-backup was already on (so nothing asks too early).
+  const [checked, setChecked] = useState(!supported);
   const handleRef = useRef<FileSystemFileHandle | null>(null);
 
   const use = (handle: FileSystemFileHandle | null) => {
@@ -48,9 +50,14 @@ export function useAutoBackup(onBackedUp: () => Promise<void>) {
     let cancelled = false;
     (async () => {
       const handle = await storage.getAutoBackupHandle();
-      if (!handle || cancelled) return;
-      use(handle);
-      setStatus((await hasWritePermission(handle, false)) ? 'on' : 'paused');
+      if (cancelled) return;
+      if (handle) {
+        use(handle);
+        const allowed = await hasWritePermission(handle, false);
+        if (cancelled) return;
+        setStatus(allowed ? 'on' : 'paused');
+      }
+      setChecked(true);
     })();
     return () => {
       cancelled = true;
@@ -71,12 +78,14 @@ export function useAutoBackup(onBackedUp: () => Promise<void>) {
     };
   }, [status, writeNow]);
 
-  const turnOn = useCallback(async () => {
+  /** Returns false if the user pressed Cancel in the save window. */
+  const turnOn = useCallback(async (): Promise<boolean> => {
     const handle = await pickAutoBackupFile();
-    if (!handle) return; // the user pressed Cancel
+    if (!handle) return false;
     await storage.saveAutoBackupHandle(handle);
     use(handle);
     await writeNow();
+    return true;
   }, [writeNow]);
 
   const reconnect = useCallback(async () => {
@@ -90,5 +99,5 @@ export function useAutoBackup(onBackedUp: () => Promise<void>) {
     setStatus('off');
   }, []);
 
-  return { status, fileName, turnOn, reconnect, turnOff };
+  return { status, checked, fileName, turnOn, reconnect, turnOff };
 }

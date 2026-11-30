@@ -1,6 +1,6 @@
 // Backup rules (no React, no storage): checking a backup file, naming it,
 // and deciding what "Last backup: …" says and when to show the gentle reminder.
-import type { BackupFile, LocalDate, Timestamp } from '../types';
+import type { AutoBackupNudge, AutoBackupStatus, BackupFile, LocalDate, Timestamp } from '../types';
 import { daysBetween, toLocalDate } from './dates';
 
 /** Bump this if the layout of the backup file itself changes. */
@@ -110,4 +110,35 @@ export function shouldShowBackupReminder(input: ReminderInput): boolean {
   if (input.hiddenUntil !== null && input.now < input.hiddenUntil) return false;
   const days = daysSinceBackup(input.lastBackupAt, input.today);
   return days === null || days > REMINDER_AFTER_DAYS;
+}
+
+// ---------------------------------------------------------------------------
+// "Protect your tasks" popup (asks people to turn on auto-backup)
+// ---------------------------------------------------------------------------
+
+/** "Later" asks again after this long. */
+export const NUDGE_LATER_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface NudgeInput {
+  /** Chrome/Edge on a computer (never phones, Safari, Firefox). */
+  browserCanAutoBackup: boolean;
+  autoBackup: AutoBackupStatus;
+  taskCount: number;
+  nudge: AutoBackupNudge;
+  /** A ?today= link: only shown to test the 7-day "Later" rule. */
+  testMode: boolean;
+  now: Timestamp;
+}
+
+/**
+ * Should the "Protect your tasks" popup appear? (The board also waits until no other popup
+ * is open.) Works for existing users too: it only looks at the current state.
+ */
+export function shouldShowAutoBackupNudge(input: NudgeInput): boolean {
+  const { nudge, now } = input;
+  if (!input.browserCanAutoBackup || nudge.neverAsk || input.taskCount === 0) return false;
+  // Test mode can't turn auto-backup on, so it only shows once a "Later" has run out.
+  if (input.testMode) return nudge.laterUntil !== null && now >= nudge.laterUntil;
+  if (input.autoBackup !== 'off') return false;
+  return nudge.laterUntil === null || now >= nudge.laterUntil;
 }

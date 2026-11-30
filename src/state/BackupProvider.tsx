@@ -2,32 +2,34 @@
 // with Settings and the board. All saving still goes through storage.ts.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as storage from '../storage';
-import { backupFileName, backupToText, REMINDER_SNOOZE_MS } from '../logic/backup';
+import { backupFileName, backupToText, NUDGE_LATER_MS, REMINDER_SNOOZE_MS } from '../logic/backup';
 import { nowMs, todayLocal } from '../logic/dates';
 import { downloadTextFile } from '../fileBackup';
-import { Toast } from '../components/celebrations/Toast';
-import type { BackupFile, Timestamp } from '../types';
+import type { AutoBackupNudge, BackupFile, Timestamp } from '../types';
 import { BackupContext, type BackupState } from './backup';
 import { useAppData } from './useAppData';
 import { useAutoBackup } from './useAutoBackup';
+import { useNotice } from './useNotice';
 
 export function BackupProvider({ children }: { children: ReactNode }) {
   const { reloadData } = useAppData();
   const [lastBackupAt, setLastBackupAt] = useState<Timestamp | null>(null);
   const [reminderHiddenUntil, setReminderHiddenUntil] = useState<Timestamp | null>(null);
-  // A short message at the bottom ("Backup restored"). It lives here, not in Settings, so it
-  // still shows after restoring from the welcome screen (which disappears once data is back).
-  const [notice, setNotice] = useState<string | null>(null);
-  const hideNotice = useCallback(() => setNotice(null), []);
+  const [nudge, setNudge] = useState<AutoBackupNudge | null>(null);
+  // "Backup restored" is shown by NoticeProvider (above this one), so it still shows after
+  // restoring from the welcome screen (which disappears once the data is back).
+  const showNotice = useNotice();
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [last, hidden] = await Promise.all([
+      const [last, hidden, savedNudge] = await Promise.all([
         storage.getLastBackupAt(),
         storage.getBackupReminderHiddenUntil(),
+        storage.getAutoBackupNudge(),
       ]);
       if (cancelled) return;
+      setNudge(savedNudge);
       setLastBackupAt(last);
       setReminderHiddenUntil(hidden);
     })();
@@ -43,7 +45,7 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     setLastBackupAt(time);
   }, []);
 
-  const { status, fileName, turnOn, reconnect, turnOff } = useAutoBackup(markBackedUp);
+  const { status, checked, fileName, turnOn, reconnect, turnOff } = useAutoBackup(markBackedUp);
 
   const exportNow = useCallback(async () => {
     const backup = await storage.exportBackup(nowMs());
@@ -61,9 +63,9 @@ export function BackupProvider({ children }: { children: ReactNode }) {
       await storage.saveLastBackupAt(last);
       setLastBackupAt(last);
       await reloadData();
-      setNotice('Backup restored');
+      showNotice({ message: 'Backup restored' });
     },
-    [reloadData],
+    [reloadData, showNotice],
   );
 
   const dismissReminder = useCallback(async () => {
@@ -72,11 +74,24 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     setReminderHiddenUntil(until);
   }, []);
 
+  /** "Later" = ask again in 7 days; "never" = Don't ask again (Settings still has the option). */
+  const answerNudge = useCallback(async (answer: 'later' | 'never') => {
+    const next: AutoBackupNudge =
+      answer === 'never'
+        ? { laterUntil: null, neverAsk: true }
+        : { laterUntil: nowMs() + NUDGE_LATER_MS, neverAsk: false };
+    await storage.saveAutoBackupNudge(next);
+    setNudge(next);
+  }, []);
+
   const value = useMemo<BackupState>(
     () => ({
       lastBackupAt,
       reminderHiddenUntil,
       autoBackup: status,
+      autoBackupChecked: checked,
+      nudge,
+      answerNudge,
       autoBackupFileName: fileName,
       exportNow,
       restore,
@@ -89,6 +104,9 @@ export function BackupProvider({ children }: { children: ReactNode }) {
       lastBackupAt,
       reminderHiddenUntil,
       status,
+      checked,
+      nudge,
+      answerNudge,
       fileName,
       exportNow,
       restore,
@@ -99,10 +117,5 @@ export function BackupProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return (
-    <BackupContext.Provider value={value}>
-      {children}
-      {notice && <Toast message={notice} onDone={hideNotice} />}
-    </BackupContext.Provider>
-  );
+  return <BackupContext.Provider value={value}>{children}</BackupContext.Provider>;
 }
