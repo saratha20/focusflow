@@ -1,0 +1,20 @@
+.quote {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 16px;
+  font-family: var(--font-hand);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--quote-text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; /* one line only; hover shows the full quote */
+}
+
+/* Not enough room next to the tabs and buttons (and on phones): hide it. */
+@media (max-width: 1199px) {
+  .quote {
+    display: none;
+  }
+}

@@ -95,6 +95,8 @@
   --progress-track: rgba(15, 23, 42, 0.1);
   --drop-zone: rgba(76, 29, 149, 0.06);
   --error-bg: #fef2f2;
+  --badge-on-dark: rgba(255, 255, 255, 0.25); /* count badge on a filled (pressed) button */
+  --quote-text: #5b4b7a; /* soft purple-grey for the handwritten quote (7.9:1 on white) */
   --toolbar-bg: rgba(255, 255, 255, 0.96); /* frosted sticky row on the Today tab */
 
   /* Habit grids: a missed past day is a red ✗ (week grid / calendar) or a red square (month). */
@@ -105,6 +107,7 @@
   /* Fonts */
   --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-hand: Caveat, 'Segoe Print', 'Comic Sans MS', cursive; /* the daily quote in the header */
 
   /* Shape */
   --radius-panel: 16px;

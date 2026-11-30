@@ -109,6 +109,12 @@ describe('Official colours: deep purple and lavender, no blue (WCAG AA ≥ 4.5:1
   });
 });
 
+describe('handwritten quote in the header (WCAG AA ≥ 4.5:1)', () => {
+  it('soft purple-grey text on the white header', () => {
+    expect(contrast(token('quote-text'), token('surface'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('habit colours and missed days (WCAG AA ≥ 4.5:1)', () => {
   const names = ['lemon', 'lilac', 'mint', 'peach', 'pink'];
 

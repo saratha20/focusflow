@@ -1,6 +1,7 @@
 import type { TabId } from '../../types';
 import { AddTaskButton } from '../pool/AddTaskButton';
 import { TaskPoolButton } from '../pool/TaskPoolButton';
+import { HeaderQuote } from './HeaderQuote';
 import { Logo } from './Logo';
 import { NavTabs } from './NavTabs';
 import styles from './Header.module.css';
@@ -14,7 +15,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-/** White bar at the top of every tab: logo, tabs, Task Pool, Add task and Settings (⚙). */
+/** White bar at the top of every tab: logo, tabs, daily quote, Task Pool, Add task and ⚙. */
 export function Header(props: Props) {
   const { activeTab, onTabChange, poolCount, onOpenPool, onAddTask, onOpenSettings } = props;
   return (
@@ -22,7 +23,10 @@ export function Header(props: Props) {
       <div className={styles.inner}>
         <Logo />
         <NavTabs activeTab={activeTab} onTabChange={onTabChange} />
-        <div className={styles.spacer} />
+        {/* The free space between the tabs and Task Pool; the daily quote sits in its middle. */}
+        <div className={styles.spacer}>
+          <HeaderQuote />
+        </div>
         <TaskPoolButton count={poolCount} onClick={onOpenPool} />
         <AddTaskButton onClick={onAddTask} />
         <button
