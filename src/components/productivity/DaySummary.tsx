@@ -3,8 +3,8 @@ import type { DaySummary as Summary } from '../../logic/productivity';
 import { CategoryPill } from '../common/CategoryPill';
 import styles from './DaySummary.module.css';
 
-/** "1 h 5 min", or a dash when nothing was tracked. */
-const time = (ms: number) => (ms > 0 ? formatDuration(ms) : '–');
+/** "1 h 5 min", or "0 min" when nothing was tracked (same style as the weekly chart). */
+const time = (ms: number) => (ms > 0 ? formatDuration(ms) : '0 min');
 
 /** The day in numbers: focus time, Official vs Personal, tasks and habits done, time per task. */
 export function DaySummary({ summary }: { summary: Summary }) {

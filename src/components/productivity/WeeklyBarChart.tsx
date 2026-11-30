@@ -26,7 +26,7 @@ export function WeeklyBarChart({ totals, selected, today, onSelect }: Props) {
           Weekly focus
         </h2>
         <p className={styles.range}>
-          {formatWeekRange(totals[0]!.day, today)} · {weekMs > 0 ? formatDuration(weekMs) : '0 h'}{' '}
+          {formatWeekRange(totals[0]!.day, today)} · {weekMs > 0 ? formatDuration(weekMs) : '0 min'}{' '}
           focused
         </p>
       </div>
