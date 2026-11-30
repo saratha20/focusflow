@@ -1,10 +1,10 @@
-/* Side columns fill the space left and right of the 560px welcome card,
+/* Side columns fill the space left and right of the 880px welcome card,
    with a 40px gap so nothing ever touches the card. */
 .column {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: calc(50% - 320px);
+  width: calc(50% - 480px);
   z-index: -1; /* behind the card, in front of the gradient */
   pointer-events: none;
 }
@@ -33,7 +33,7 @@
 }
 
 /* Too narrow for side pictures: hide them so they never overlap the card or name field. */
-@media (max-width: 1079px) {
+@media (max-width: 1199px) {
   .column {
     display: none;
   }
