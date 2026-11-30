@@ -46,6 +46,15 @@ export interface Task {
   rolloverCount: number; // 0 = never rolled over; drives "From yesterday" / "Rolled over 2×"
 }
 
+/**
+ * A task in "Recently deleted". The task is kept exactly as it was (sub-tasks, notes, colour,
+ * priority, dates); its sessions still point to it by id. Removed for good after 30 days.
+ */
+export interface DeletedTask {
+  task: Task;
+  deletedAt: Timestamp;
+}
+
 export interface Habit {
   id: Id;
   name: string;
@@ -116,6 +125,12 @@ export interface BackupFile {
   exportedAt: Timestamp;
   exportedAtText: string; // the same moment, readable, e.g. "2026-11-29T14:05:00.000Z"
   data: Record<string, unknown>;
+}
+
+/** The "Protect your tasks" popup's memory: "Later" (ask again after 7 days) or "Don't ask again". */
+export interface AutoBackupNudge {
+  laterUntil: Timestamp | null;
+  neverAsk: boolean;
 }
 
 /** What Settings shows about auto-backup (Chrome/Edge on a computer only). */
