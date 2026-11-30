@@ -1,4 +1,4 @@
-// The "Add to pool" popup. Asks the questions from requirements section 1, one at a time:
+// The "Add task" popup (opened by "+ Add task", the floating "+" or the N key). Asks the questions from requirements section 1, one at a time:
 // name → when? → last day? → Personal/Official (only if unsure) → sub-tasks? → added!
 import { useEffect, useRef, useState } from 'react';
 import { classify } from '../../classifier';
@@ -96,7 +96,7 @@ export function AddTaskWizard({ onClose }: { onClose: () => void }) {
 
   const name = draft.title;
   return (
-    <Modal title="Add to pool" onClose={onClose}>
+    <Modal title="Add task" onClose={onClose}>
       <div ref={stepRef} tabIndex={-1} className={styles.stepFocus}>
         {error && (
           <p className={styles.error} role="alert">

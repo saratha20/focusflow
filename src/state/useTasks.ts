@@ -20,7 +20,7 @@ import { useAppData } from './useAppData';
 export function useTasks() {
   const { tasks, classifierMemory, putTasks, removeTask, setClassifierMemory } = useAppData();
 
-  /** Creates a task from the "Add to pool" wizard and returns it. */
+  /** Creates a task from the "Add task" wizard and returns it. */
   const addTask = useCallback(
     async (draft: TaskDraft): Promise<Task> => {
       const task = createTask(draft, { now: nowMs(), existing: tasks });

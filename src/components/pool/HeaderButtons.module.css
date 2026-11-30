@@ -46,7 +46,7 @@
   display: none;
 }
 
-/* Phones: hide the header "Add to pool" button and show the round floating one instead. */
+/* Phones: hide the header "Add task" button and show the round floating one instead. */
 @media (max-width: 767px) {
   .add {
     display: none;

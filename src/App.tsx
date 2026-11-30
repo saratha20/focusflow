@@ -13,7 +13,7 @@ import { HabitsPage } from './components/habits/HabitsPage';
 import { ProductivityPage } from './components/productivity/ProductivityPage';
 import { AddTaskWizard } from './components/pool/AddTaskWizard';
 import { TaskPoolPanel } from './components/pool/TaskPoolPanel';
-import { FloatingAddButton } from './components/pool/AddToPoolButton';
+import { FloatingAddButton } from './components/pool/AddTaskButton';
 import { TaskDetailModal } from './components/task-detail/TaskDetailModal';
 import { TimerBar } from './components/timer/TimerBar';
 import { TimerFlowProvider } from './components/timer/TimerFlowProvider';

@@ -1,5 +1,5 @@
 import type { TabId } from '../../types';
-import { AddToPoolButton } from '../pool/AddToPoolButton';
+import { AddTaskButton } from '../pool/AddTaskButton';
 import { TaskPoolButton } from '../pool/TaskPoolButton';
 import { Logo } from './Logo';
 import { NavTabs } from './NavTabs';
@@ -14,7 +14,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-/** White bar at the top of every tab: logo, tabs, Task Pool, Add to pool and Settings (⚙). */
+/** White bar at the top of every tab: logo, tabs, Task Pool, Add task and Settings (⚙). */
 export function Header(props: Props) {
   const { activeTab, onTabChange, poolCount, onOpenPool, onAddTask, onOpenSettings } = props;
   return (
@@ -24,7 +24,7 @@ export function Header(props: Props) {
         <NavTabs activeTab={activeTab} onTabChange={onTabChange} />
         <div className={styles.spacer} />
         <TaskPoolButton count={poolCount} onClick={onOpenPool} />
-        <AddToPoolButton onClick={onAddTask} />
+        <AddTaskButton onClick={onAddTask} />
         <button
           type="button"
           className={styles.settings}

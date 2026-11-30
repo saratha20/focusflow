@@ -16,7 +16,7 @@ function isTypingIn(target: EventTarget | null): boolean {
   return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-/** Pressing N (on its own) opens "Add to pool" — unless typing or a popup is already open. */
+/** Pressing N (on its own) opens "Add task" — unless typing or a popup is already open. */
 export function isAddTaskShortcut(event: KeyPress, popupOpen: boolean): boolean {
   if (popupOpen) return false;
   if (event.ctrlKey || event.metaKey || event.altKey) return false;

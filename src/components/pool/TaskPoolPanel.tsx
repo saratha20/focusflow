@@ -43,7 +43,7 @@ export function TaskPoolPanel({ onClose, onAddTask, onEditTask }: Props) {
     <Modal title="Task Pool" variant="side" onClose={onClose}>
       <div className={styles.panel}>
         <Button variant="primary" fullWidth onClick={onAddTask}>
-          + Add to pool
+          + Add task
         </Button>
         {total === 0 ? (
           <p className={styles.empty}>
