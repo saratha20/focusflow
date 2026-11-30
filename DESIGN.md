@@ -843,6 +843,38 @@ is now the rule we build.
     `migrateToV3()` gives existing habits colours in the order they were added; older backups get
     colours on import. Colours are part of backups like everything else.
 
+**Added during Sprint 6 (Productivity)**
+55. **Day timeline:** one block per work session (soft blue = Official, soft teal = Personal, with a
+    strong left edge and dark text), placed by clock time; breaks of 5 min or more get a quiet
+    "Break · 15 min" label. Blocks too short to write in still show their colour; their full
+    description ("Task, Official, 9:00 AM to 9:25 AM, 25 min") is in the tooltip and read out by
+    screen readers. The usual range is 6 AM – 12 AM (Settings), stretched to whole hours when a
+    session falls outside it.
+56. **Work in progress counts:** while the timer is running, the current stretch shows as a live
+    block ending "now" (dashed edge + "Running" tag) and is included in the totals and the chart.
+    A paused timer adds nothing (pausing already saved the session).
+57. **Day picker:** ‹ › arrows, a date box for any past day and a "Back to today" link; future days
+    can't be picked. "Time per task" counts sub-task sessions under their main task and uses the
+    task's current name (or the saved name if the task was deleted for good).
+58. **Weekly focus chart:** the Monday–Sunday week of the chosen day, each bar stacked Official
+    (navy) + Personal (teal) with its hours written above it and a colour key below. Clicking a
+    bar opens that day; future days are greyed out. The scale rounds up to whole hours.
+
+**Owner's test of Sprint 6 (same PR)**
+59. **Timeline sizing:** an hour is 120px (2px per minute), and the timeline **zooms to the hours
+    that were worked, plus one hour either side** (an empty day shows only the friendly message;
+    the 6 AM – 12 AM setting is used when there's nothing to zoom to). Every block is at least
+    24px tall (the running one 44px) and two sessions always keep a 4px space, so 1-minute
+    sessions never merge; blocks too short for their times line show the length next to the name
+    ("Prepare client report · 1 min"). This replaces the "6 AM – 12 AM" part of decision 55.
+60. **Running tag always shows:** it sits on the name line of the live block, which also has a
+    dashed green outline.
+61. **One rounding rule everywhere:** lengths of a minute or more are rounded to the **nearest**
+    minute (1:14 → 1 min, 2:34 → 3 min, total 3:48 → 4 min), in the Productivity tab, timer
+    messages and celebrations alike, so the parts add up to the total.
+62. **Empty times read "0 min"** in both the Summary tiles and the weekly chart line
+    ("0 min focused"). "Habits done" still shows "–" when there are no habits (it isn't a time).
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*

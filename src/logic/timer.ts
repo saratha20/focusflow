@@ -116,11 +116,15 @@ export function formatClock(ms: number): string {
   return `${pad(hours)}:${pad(minutes)}:${pad(totalSeconds % 60)}`;
 }
 
-/** A friendly length of time, e.g. "45 sec", "42 min", "1 h 5 min", "2 h". */
+/**
+ * A friendly length of time, e.g. "45 sec", "42 min", "1 h 5 min", "2 h".
+ * Minutes are rounded to the NEAREST minute (1 min 34 s → "2 min"), the same everywhere,
+ * so the per-block times on the Productivity tab add up to the total (owner's Sprint 6 test).
+ */
 export function formatDuration(ms: number): string {
   const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
   if (totalSeconds < 60) return `${totalSeconds} sec`;
-  const totalMinutes = Math.floor(totalSeconds / 60);
+  const totalMinutes = Math.round(totalSeconds / 60);
   if (totalMinutes < 60) return `${totalMinutes} min`;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;

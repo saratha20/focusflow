@@ -166,7 +166,12 @@ describe('formatting', () => {
 
   it('formatDuration reads nicely', () => {
     expect(formatDuration(45 * SEC)).toBe('45 sec');
-    expect(formatDuration(42 * MIN + 30 * SEC)).toBe('42 min');
+    expect(formatDuration(42 * MIN + 29 * SEC)).toBe('42 min');
+    // Rounded to the nearest minute everywhere: 1:14 → 1 min, 2:34 → 3 min, 3:48 → 4 min.
+    expect(formatDuration(MIN + 14 * SEC)).toBe('1 min');
+    expect(formatDuration(2 * MIN + 34 * SEC)).toBe('3 min');
+    expect(formatDuration(3 * MIN + 48 * SEC)).toBe('4 min');
+    expect(formatDuration(59 * MIN + 45 * SEC)).toBe('1 h');
     expect(formatDuration(65 * MIN)).toBe('1 h 5 min');
     expect(formatDuration(120 * MIN)).toBe('2 h');
   });
