@@ -173,7 +173,7 @@ describe('upgrading saved data to version 2 (priority)', () => {
 
     const raw = JSON.parse(localStorage.getItem('focusflow:tasks')!);
     expect(raw[0]).toEqual({ ...oldTask, priority: 'medium' });
-    expect(localStorage.getItem('focusflow:schemaVersion')).toBe('2');
+    expect(localStorage.getItem('focusflow:schemaVersion')).toBe(String(SCHEMA_VERSION));
   });
 
   it('does not change tasks that already have a priority', async () => {

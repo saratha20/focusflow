@@ -6,6 +6,8 @@ import {
   getHabitLogs,
   getHabits,
   importBackup,
+  initStorage,
+  SCHEMA_VERSION,
   saveHabit,
   setHabitDone,
 } from './storage';
@@ -15,6 +17,7 @@ const habit = (id: string, name = id): Habit => ({
   id,
   name,
   emoji: '💧',
+  color: 'peach',
   createdAt: 1,
   order: 0,
 });
@@ -73,5 +76,32 @@ describe('habit storage', () => {
     await importBackup(backup);
     expect(await getHabits()).toEqual([habit('a')]);
     expect(await getHabitLogs()).toEqual([{ habitId: 'a', date: '2026-11-29', tickedAt: 5 }]);
+  });
+
+  it('habits saved before colours existed get one each when the app starts', async () => {
+    const old = [
+      { id: 'a', name: 'A', emoji: null, createdAt: 1, order: 0 },
+      { id: 'b', name: 'B', emoji: null, createdAt: 1, order: 1 },
+    ];
+    localStorage.setItem('focusflow:schemaVersion', '2');
+    localStorage.setItem('focusflow:habits', JSON.stringify(old));
+    await initStorage();
+    expect(JSON.parse(localStorage.getItem('focusflow:habits')!)).toEqual([
+      { ...old[0], color: 'sky' },
+      { ...old[1], color: 'lilac' },
+    ]);
+    expect(localStorage.getItem('focusflow:schemaVersion')).toBe(String(SCHEMA_VERSION));
+  });
+
+  it('an older backup without habit colours imports with colours added', async () => {
+    await importBackup({
+      app: 'focusflow',
+      formatVersion: 1,
+      schemaVersion: 2,
+      exportedAt: 1,
+      exportedAtText: '',
+      data: { habits: [{ id: 'a', name: 'A', emoji: null, createdAt: 1, order: 0 }] },
+    });
+    expect((await getHabits())[0]?.color).toBe('sky');
   });
 });

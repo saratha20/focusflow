@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Habit, HabitLog } from '../types';
 import {
   allHabitsDone,
+  allTimeStats,
   bestStreak,
   canTick,
   createHabit,
@@ -10,7 +11,8 @@ import {
   habitGrid,
   habitLabel,
   habitStats,
-  overallStats,
+  pickHabitColor,
+  withHabitColors,
   streakLabel,
   withHabitDone,
 } from './habits';
@@ -20,7 +22,8 @@ const TODAY = '2026-11-30'; // a Monday
 /** A habit created at 9 AM on `createdOn` (local time). */
 const habit = (id: string, createdOn = '2026-11-01', order = 0): Habit => {
   const [y, m, d] = createdOn.split('-').map(Number);
-  return { id, name: id, emoji: null, createdAt: new Date(y!, m! - 1, d!, 9).getTime(), order };
+  const createdAt = new Date(y!, m! - 1, d!, 9).getTime();
+  return { id, name: id, emoji: null, color: 'sky', createdAt, order };
 };
 
 const logs = (habitId: string, days: string[]): HabitLog[] =>
@@ -33,7 +36,14 @@ describe('createHabit', () => {
       { name: '  Read  ', emoji: '  ' },
       { now: 123, existing, newId: () => 'new' },
     );
-    expect(created).toEqual({ id: 'new', name: 'Read', emoji: null, createdAt: 123, order: 5 });
+    expect(created).toEqual({
+      id: 'new',
+      name: 'Read',
+      emoji: null,
+      color: 'lilac', // both existing habits are sky, so the next unused colour
+      createdAt: 123,
+      order: 5,
+    });
   });
 });
 
@@ -101,46 +111,47 @@ describe('streaks', () => {
   });
 });
 
-describe('completion %', () => {
+describe('days done in a period', () => {
   const week = ['2026-11-23', '2026-11-29'] as const; // Mon–Sun, all in the past
 
   it('counts done days out of all days in a past week', () => {
     const h = habit('water');
     const stats = habitStats(h, logs('water', ['2026-11-23', '2026-11-25']), ...week, TODAY);
-    expect(stats).toEqual({ done: 2, total: 7, percent: 29 });
+    expect(stats).toEqual({ done: 2, total: 7 });
   });
 
   it('does not count days before the habit was created', () => {
     const h = habit('water', '2026-11-27'); // created on Friday
     const stats = habitStats(h, logs('water', ['2026-11-27', '2026-11-28']), ...week, TODAY);
-    expect(stats).toEqual({ done: 2, total: 3, percent: 67 });
+    expect(stats).toEqual({ done: 2, total: 3 });
   });
 
   it('does not count future days, and counts today only once it is ticked', () => {
     const h = habit('water');
     const thisWeek = ['2026-11-30', '2026-12-06'] as const;
-    expect(habitStats(h, [], ...thisWeek, TODAY)).toEqual({ done: 0, total: 0, percent: null });
+    expect(habitStats(h, [], ...thisWeek, TODAY)).toEqual({ done: 0, total: 0 });
     expect(habitStats(h, logs('water', [TODAY]), ...thisWeek, TODAY)).toEqual({
       done: 1,
       total: 1,
-      percent: 100,
     });
     // On Wednesday: Mon done, Tue missed, Wed not ticked yet → 1 of 2.
     expect(habitStats(h, logs('water', [TODAY]), ...thisWeek, '2026-12-02')).toEqual({
       done: 1,
       total: 2,
-      percent: 50,
     });
   });
 
-  it('overall score adds up every habit', () => {
-    const habits = [habit('water'), habit('read')];
-    const all = [
-      ...logs('water', ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26']),
-      ...logs('read', ['2026-11-23', '2026-11-24', '2026-11-25']),
-    ];
-    expect(overallStats(habits, all, ...week, TODAY)).toEqual({ done: 7, total: 14, percent: 50 });
-    expect(overallStats([], [], ...week, TODAY).percent).toBeNull();
+  it('cards count all time: from the day the habit was added up to today', () => {
+    const h = habit('water', '2026-11-19'); // 11 past days (19–29 Nov) + today
+    const ticks = logs('water', ['2026-11-19', '2026-11-20', '2026-11-29']);
+    expect(allTimeStats(h, ticks, TODAY)).toEqual({ done: 3, total: 11 });
+    // Ticking today adds today to both numbers.
+    expect(allTimeStats(h, [...ticks, ...logs('water', [TODAY])], TODAY)).toEqual({
+      done: 4,
+      total: 12,
+    });
+    // A habit added today with nothing ticked yet: 0 / 0.
+    expect(allTimeStats(habit('new', TODAY), [], TODAY)).toEqual({ done: 0, total: 0 });
   });
 });
 
@@ -181,5 +192,33 @@ describe('grids', () => {
   it('labels a habit with its emoji when it has one', () => {
     expect(habitLabel({ name: 'Water', emoji: '💧' })).toBe('💧 Water');
     expect(habitLabel({ name: 'Water', emoji: null })).toBe('Water');
+  });
+});
+
+describe('habit colours', () => {
+  const coloured = (color: Habit['color']) => ({ ...habit('x'), color });
+
+  it('picks the colour used least, so habits look different while colours are left', () => {
+    expect(pickHabitColor([])).toBe('sky');
+    expect(pickHabitColor([coloured('sky'), coloured('lilac')])).toBe('mint');
+    const allFive = (['sky', 'lilac', 'mint', 'peach', 'pink'] as const).map(coloured);
+    expect(pickHabitColor(allFive)).toBe('sky'); // all used once → start again
+    expect(pickHabitColor([...allFive, coloured('sky')])).toBe('lilac');
+  });
+
+  it('gives older habits without a colour one each, in the order they were added', () => {
+    const { color: _unused, ...plain } = habit('a');
+    void _unused;
+    const old = [
+      { ...plain, id: 'b', order: 1 },
+      { ...plain, id: 'a', order: 0 },
+      { ...habit('c'), color: 'sky' as const, order: 2 },
+    ];
+    const result = withHabitColors(old);
+    expect(result.map((h) => [h.id, h.color])).toEqual([
+      ['b', 'mint'],
+      ['a', 'lilac'],
+      ['c', 'sky'], // kept its own colour
+    ]);
   });
 });

@@ -55,10 +55,14 @@ export interface DeletedTask {
   deletedAt: Timestamp;
 }
 
+/** A habit's own colour: one of the pastel colours (DESIGN.md section 7). */
+export type HabitColor = 'sky' | 'lilac' | 'mint' | 'peach' | 'pink';
+
 export interface Habit {
   id: Id;
   name: string;
   emoji: string | null; // e.g. "💧"
+  color: HabitColor; // Today card, overview card and done squares
   createdAt: Timestamp; // stats only count days from this date
   order: number;
 }

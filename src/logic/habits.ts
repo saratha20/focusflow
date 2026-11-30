@@ -1,13 +1,13 @@
-// Habit rules: ticking, streaks, completion % and the week / month grids.
+// Habit rules: colours, ticking, streaks, "days done" and the week / month grids.
 // Plain functions with "today" passed in, so tests can use fixed dates.
 //
-// Counting rules (DESIGN.md decisions 46–48):
+// Counting rules (DESIGN.md decisions 46–48 and 52):
 // - Days before a habit was created never count (not as done, not as missed).
 // - Future days can't be ticked and don't count.
 // - Today counts towards "total days" only once it's ticked — the day isn't over yet,
-//   so an unticked today is not a "miss" (and doesn't pull the % down every morning).
+//   so an unticked today is not a "miss".
 // - A streak is still alive while today is unticked: it counts back from yesterday.
-import type { Habit, HabitLog, Id, LocalDate, Timestamp } from '../types';
+import type { Habit, HabitColor, HabitLog, Id, LocalDate, Timestamp } from '../types';
 import { addDays, daysInRange, toLocalDate } from './dates';
 
 export const MAX_HABIT_NAME_LENGTH = 60;
@@ -42,9 +42,56 @@ export function habitStartDay(habit: Habit): LocalDate {
   return toLocalDate(new Date(habit.createdAt));
 }
 
+// ---------------------------------------------------------------------------
+// Colours: every habit gets its own pastel colour (DESIGN.md section 7).
+// Lemon is left out on purpose: the design keeps it for small highlights only.
+// ---------------------------------------------------------------------------
+
+export const HABIT_COLORS: HabitColor[] = ['sky', 'lilac', 'mint', 'peach', 'pink'];
+
+export const HABIT_COLOR_NAMES: Record<HabitColor, string> = {
+  sky: 'Sky blue',
+  lilac: 'Lilac',
+  mint: 'Mint',
+  peach: 'Peach',
+  pink: 'Soft pink',
+};
+
+export function isHabitColor(value: unknown): value is HabitColor {
+  return HABIT_COLORS.includes(value as HabitColor);
+}
+
+/**
+ * The colour for a new habit: the one used by the fewest existing habits, so every habit
+ * looks different while there are colours left (ties go to the first in the palette).
+ */
+export function pickHabitColor(existing: Pick<Habit, 'color'>[]): HabitColor {
+  const uses = (color: HabitColor) => existing.filter((h) => h.color === color).length;
+  return HABIT_COLORS.reduce((best, color) => (uses(color) < uses(best) ? color : best));
+}
+
+/**
+ * Gives a colour to every habit that has none (habits saved before colours existed),
+ * in the order they were added. Habits that already have a colour keep it.
+ */
+export function withHabitColors(habits: Partial<Habit>[]): Habit[] {
+  const done: Habit[] = habits.filter((h) => isHabitColor(h.color)) as Habit[];
+  const ordered = [...habits].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const given = new Map<Partial<Habit>, Habit>();
+  for (const habit of ordered) {
+    if (isHabitColor(habit.color)) continue;
+    const coloured = { ...habit, color: pickHabitColor(done) } as Habit;
+    done.push(coloured);
+    given.set(habit, coloured);
+  }
+  return habits.map((h) => given.get(h) ?? (h as Habit));
+}
+
 export interface HabitDraft {
   name: string;
   emoji: string | null;
+  /** Left out = pick one automatically (new habits). */
+  color?: HabitColor;
 }
 
 /** A new habit, placed after the existing ones. */
@@ -57,6 +104,7 @@ export function createHabit(
     id: newId(),
     name: draft.name.trim().slice(0, MAX_HABIT_NAME_LENGTH),
     emoji: draft.emoji?.trim() || null,
+    color: draft.color ?? pickHabitColor(existing),
     createdAt: now,
     order: existing.reduce((max, h) => Math.max(max, h.order + 1), 0),
   };
@@ -120,18 +168,13 @@ export function bestStreak(habit: Habit, logs: HabitLog[], today: LocalDate): nu
 }
 
 export interface HabitStats {
-  /** Days ticked in the period. */
+  /** Days ticked. */
   done: number;
-  /** Days that count in the period (see the rules at the top of this file). */
+  /** Days that count (see the rules at the top of this file). */
   total: number;
-  /** 0–100, rounded; null when no day counts yet (e.g. a future month). */
-  percent: number | null;
 }
 
-const percentOf = (done: number, total: number) =>
-  total === 0 ? null : Math.round((done / total) * 100);
-
-/** Done / total days and % for one habit between `from` and `to` (both included). */
+/** Done / total days for one habit between `from` and `to` (both included). */
 export function habitStats(
   habit: Habit,
   logs: HabitLog[],
@@ -147,25 +190,15 @@ export function habitStats(
     if (done.has(day)) ticked++;
     if (day < today || done.has(day)) total++;
   }
-  return { done: ticked, total, percent: percentOf(ticked, total) };
+  return { done: ticked, total };
 }
 
-/** All habits together: "You completed 82% of your habits this month". */
-export function overallStats(
-  habits: Habit[],
-  logs: HabitLog[],
-  from: LocalDate,
-  to: LocalDate,
-  today: LocalDate,
-): HabitStats {
-  let done = 0;
-  let total = 0;
-  for (const habit of habits) {
-    const stats = habitStats(habit, logs, from, to, today);
-    done += stats.done;
-    total += stats.total;
-  }
-  return { done, total, percent: percentOf(done, total) };
+/**
+ * All-time "days done" for a habit card: every day since the habit was added, up to today
+ * (today only once it's ticked). The same whichever week or month is on screen.
+ */
+export function allTimeStats(habit: Habit, logs: HabitLog[], today: LocalDate): HabitStats {
+  return habitStats(habit, logs, habitStartDay(habit), today, today);
 }
 
 /** True when there is at least one habit and every one is ticked for today. */

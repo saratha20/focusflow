@@ -25,6 +25,7 @@ import type {
 
 import { addDays, fromLocalDate, isPretendDateActive } from './logic/dates';
 import { BACKUP_FORMAT_VERSION } from './logic/backup';
+import { withHabitColors } from './logic/habits';
 
 type KeyName =
   | 'schemaVersion'
@@ -89,8 +90,9 @@ function notifyChange(fullKey: string): void {
 // History: 1 = first version · 2 = tasks have a `priority` (older tasks become 'medium').
 // ("Recently deleted" added a NEW item, `deletedTasks`, without changing any existing data,
 // so it needed no new version: data and backups without it simply have an empty bin.
-// Habits and their ticks are new items too, so they needed no new version either.)
-export const SCHEMA_VERSION = 2;
+// Habits and their ticks were new items too, so they needed no new version.)
+// 3 = habits have a `color` (older habits get one from the pastel palette).
+export const SCHEMA_VERSION = 3;
 
 export const DEFAULT_SETTINGS: Settings = {
   soundOn: true,
@@ -144,6 +146,7 @@ export async function initStorage(): Promise<void> {
   if (saved === SCHEMA_VERSION) return;
   // Run each upgrade step the saved data hasn't had yet, oldest first.
   if (saved === null || saved < 2) migrateToV2();
+  if (saved === null || saved < 3) migrateToV3();
   writeKey(key('schemaVersion'), SCHEMA_VERSION);
 }
 
@@ -155,6 +158,13 @@ function migrateToV2(): void {
     key('tasks'),
     tasks.map((t: Partial<Task>) => ({ ...t, priority: t.priority ?? 'medium' })),
   );
+}
+
+/** Version 3 added habit colours: every existing habit gets its own pastel colour. */
+function migrateToV3(): void {
+  const habits = readKey<unknown>(key('habits'), []);
+  if (!Array.isArray(habits) || habits.length === 0) return;
+  writeKey(key('habits'), withHabitColors(habits as Partial<Habit>[]));
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +293,8 @@ export async function deleteFromBinForever(ids: Id[]): Promise<void> {
 function readHabits(): Habit[] {
   const habits = readKey<unknown>(key('habits'), []);
   if (!Array.isArray(habits)) return [];
-  return (habits as Habit[]).filter((h) => h && typeof h.id === 'string');
+  // Safety net: a habit without a colour (e.g. from an old backup) gets one.
+  return withHabitColors((habits as Habit[]).filter((h) => h && typeof h.id === 'string'));
 }
 
 function readHabitLogs(): HabitLog[] {

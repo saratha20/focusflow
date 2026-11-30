@@ -27,12 +27,17 @@ export function useHabits() {
     [habits, putHabit],
   );
 
-  /** Changes a habit's name and emoji (its history stays). */
+  /** Changes a habit's name, emoji and colour (its history stays). */
   const updateHabit = useCallback(
     async (id: Id, draft: HabitDraft) => {
       const habit = habits.find((h) => h.id === id);
       if (!habit) return;
-      await putHabit({ ...habit, name: draft.name.trim(), emoji: draft.emoji?.trim() || null });
+      await putHabit({
+        ...habit,
+        name: draft.name.trim(),
+        emoji: draft.emoji?.trim() || null,
+        color: draft.color ?? habit.color,
+      });
     },
     [habits, putHabit],
   );
