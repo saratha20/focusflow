@@ -24,18 +24,25 @@ const byPriorityThenOrder = (a: Task, b: Task) =>
   a.order - b.order ||
   a.createdAt - b.createdAt;
 
+/** Sub-tasks planned for `day` when the main task is planned for ANOTHER day. */
+function subTasksPlannedFor(task: Task, day: LocalDate): SubTask[] {
+  if (task.plannedDate === day) return [];
+  return task.subTasks.filter((s) => !s.done && s.plannedDate === day);
+}
+
+/** Does this task have a card on the board of `day`? (Active, and planned that day itself or
+ *  through one of its unfinished sub-tasks.) */
+export function isOnDay(task: Task, day: LocalDate): boolean {
+  if (task.status !== 'active') return false;
+  return task.plannedDate === day || subTasksPlannedFor(task, day).length > 0;
+}
+
 /** The Personal and Official columns for one day. */
 export function buildBoard(tasks: Task[], day: LocalDate): BoardColumns {
   const columns: BoardColumns = { personal: [], official: [] };
-  const active = tasks.filter((t) => t.status === 'active').sort(byPriorityThenOrder);
-
-  for (const task of active) {
-    if (task.plannedDate === day) {
-      columns[task.category].push({ task, subTasksForDay: [] });
-      continue;
-    }
-    const subTasksForDay = task.subTasks.filter((s) => !s.done && s.plannedDate === day);
-    if (subTasksForDay.length > 0) columns[task.category].push({ task, subTasksForDay });
+  const onDay = tasks.filter((t) => isOnDay(t, day)).sort(byPriorityThenOrder);
+  for (const task of onDay) {
+    columns[task.category].push({ task, subTasksForDay: subTasksPlannedFor(task, day) });
   }
   return columns;
 }

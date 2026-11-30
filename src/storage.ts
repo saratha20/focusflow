@@ -99,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.7,
   soundTheme: 'arcade',
   focusMode: 'official',
+  boardView: 'cards', // older saved settings without it get this default when read
   timelineStartHour: 6,
   timelineEndHour: 24,
 };
