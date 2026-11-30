@@ -151,10 +151,22 @@ describe('Recently deleted', () => {
     await user.click(toggle);
     await user.click(screen.getByRole('button', { name: 'Empty bin' }));
     const ask = screen.getByRole('dialog', { name: 'Empty bin?' });
-    expect(ask).toHaveTextContent("This can't be undone.");
+    expect(ask).toHaveTextContent(
+      "Delete all 2 tasks in Recently deleted forever? This can't be undone.",
+    );
     await user.click(within(ask).getByRole('button', { name: 'Empty bin' }));
     expect(await getDeletedTasks()).toEqual([]);
     expect(screen.queryByRole('button', { name: /Recently deleted/ })).not.toBeInTheDocument();
+  });
+
+  it('"Empty bin" with one task says "Delete 1 task" (not "all 1 task")', async () => {
+    await setUp([], [[task('A'), day(28)]]);
+    const { user, toggle } = await openBin(0);
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Empty bin' }));
+    expect(screen.getByRole('dialog', { name: 'Empty bin?' })).toHaveTextContent(
+      "Delete 1 task in Recently deleted forever? This can't be undone.",
+    );
   });
 
   it('removes tasks that have been in the bin for 30 days when the app opens', async () => {

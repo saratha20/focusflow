@@ -33,7 +33,8 @@ export function RecentlyDeleted() {
   const count = items.length;
   const question =
     confirming === 'all'
-      ? `Delete all ${count} task${count === 1 ? '' : 's'} in Recently deleted forever? This can't be undone.`
+      ? // "Delete 1 task …" for one; "Delete all 3 tasks …" for more.
+        `Delete ${count === 1 ? '1 task' : `all ${count} tasks`} in Recently deleted forever? This can't be undone.`
       : `Delete '${confirming?.task.title}' forever? This can't be undone.`;
 
   return (
