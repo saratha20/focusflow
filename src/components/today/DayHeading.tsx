@@ -3,14 +3,16 @@ import { quoteForDate } from '../../logic/quotes';
 import type { LocalDate } from '../../types';
 import styles from './DayHeading.module.css';
 
-/** "SUNDAY, 29 NOVEMBER", the big greeting, and today's motivational quote. */
+/** "MONDAY, 30 NOVEMBER", the greeting, and today's quote on one small line under it. */
 export function DayHeading({ today, userName }: { today: LocalDate; userName: string }) {
   const quote = quoteForDate(today);
+  const fullQuote = `“${quote.text}”${quote.author ? ` — ${quote.author}` : ''}`;
   return (
     <div className={styles.wrap}>
       <p className={styles.date}>{formatLongDate(today)}</p>
       <h1 className={styles.heading}>Hi {userName}, let's make today count.</h1>
-      <figure className={styles.quote} aria-label="Today's motivation">
+      {/* title: a long quote is cut with "…" on laptops; hovering shows all of it. */}
+      <figure className={styles.quote} aria-label="Today's motivation" title={fullQuote}>
         <blockquote className={styles.text}>“{quote.text}”</blockquote>
         {quote.author && <figcaption className={styles.author}>— {quote.author}</figcaption>}
       </figure>

@@ -11,7 +11,7 @@ const OPTIONS: { view: BoardView; label: string; icon: string }[] = [
   { view: 'list', label: 'List', icon: '☰' },
 ];
 
-/** Small "Cards | List" switch above the board. The choice is saved in settings. */
+/** Small "Cards | List" switch on the right of the toolbar row. The choice is saved in settings. */
 export function BoardViewToggle({ value, onChange }: Props) {
   return (
     <div className={styles.toggle} role="group" aria-label="Board view">
@@ -23,7 +23,7 @@ export function BoardViewToggle({ value, onChange }: Props) {
           className={styles.option}
           onClick={() => onChange(view)}
         >
-          <span aria-hidden="true">{icon}</span> {label}
+          <span aria-hidden="true">{icon}</span> <span className={styles.label}>{label}</span>
         </button>
       ))}
     </div>

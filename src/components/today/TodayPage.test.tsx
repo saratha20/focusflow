@@ -6,7 +6,7 @@ import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { CARD_PALETTE } from '../../logic/colors';
 import { quoteForDate } from '../../logic/quotes';
-import { getSettings, getTasks, saveTasks } from '../../storage';
+import { addSession, getSettings, getTasks, saveTasks } from '../../storage';
 import type { SubTask, Task } from '../../types';
 
 const sub = (id: string, overrides: Partial<SubTask> = {}): SubTask => ({
@@ -334,6 +334,39 @@ describe('daily motivation', () => {
     const tomorrow = screen.getByRole('figure', { name: "Today's motivation" });
     expect(tomorrow).toHaveTextContent(quoteForDate('2026-11-30').text);
     expect(quoteForDate('2026-11-30').text).not.toBe(quoteForDate('2026-11-29').text);
+  });
+});
+
+describe('compact Today layout', () => {
+  it('puts the mode switch and Cards | List in one toolbar row, right above the board', async () => {
+    await openAppWithView([task('Report')]);
+    const mode = screen.getByRole('group', { name: 'Focus mode' });
+    const view = screen.getByRole('group', { name: 'Board view' });
+    expect(mode.parentElement).toBe(view.parentElement);
+    // Same row order: mode first (left), then the view switch (right).
+    expect(mode.nextElementSibling).toBe(view);
+  });
+
+  it('shows the board hint to a new user', async () => {
+    await openAppWithView([task('Report')]);
+    expect(screen.getByText(/Click a task to pick it, then press Start/)).toBeInTheDocument();
+  });
+
+  it('hides the board hint once the timer has been used 3 times', async () => {
+    for (const id of ['a', 'b', 'c']) {
+      await addSession({
+        id,
+        taskId: 'Report',
+        subTaskId: null,
+        taskTitle: 'Report',
+        subTaskTitle: null,
+        category: 'official',
+        start: new Date(2026, 10, 28, 9, 0).getTime(),
+        end: new Date(2026, 10, 28, 9, 30).getTime(),
+      });
+    }
+    await openAppWithView([task('Report')]);
+    expect(screen.queryByText(/Click a task to pick it, then press Start/)).not.toBeInTheDocument();
   });
 });
 

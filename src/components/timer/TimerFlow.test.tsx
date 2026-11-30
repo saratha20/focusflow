@@ -72,6 +72,12 @@ type User = ReturnType<typeof userEvent.setup>;
 const pick = (user: User, title: string) =>
   user.click(screen.getByRole('button', { name: `Select ${title}` }));
 
+/** The slim bar shows the status ("Working on") and an Official/Personal pill as separate bits. */
+function expectStatus(status: string, category: string) {
+  expect(within(timerBar()).getByText(status)).toBeInTheDocument();
+  expect(within(timerBar()).getByText(category)).toBeInTheDocument();
+}
+
 /** Pick a task, then press the one Start button on the timer bar. */
 async function pickAndStart(user: User, title: string) {
   await pick(user, title);
@@ -83,7 +89,8 @@ describe('one Start button on the timer bar', () => {
     await openApp([task('Report')]);
     expect(timerBar()).toHaveTextContent('Pick a task');
     expect(within(timerBar()).getByRole('button', { name: 'Start' })).toBeDisabled();
-    expect(within(timerBar()).getByRole('timer')).toHaveTextContent('00:00:00');
+    // Slim bar: no clock until a timer has started.
+    expect(within(timerBar()).queryByRole('timer')).not.toBeInTheDocument();
     // No Start / Resume buttons on the cards any more.
     expect(screen.queryByRole('button', { name: /Start timer/ })).not.toBeInTheDocument();
   });
@@ -94,7 +101,7 @@ describe('one Start button on the timer bar', () => {
     const report = screen.getByRole('button', { name: 'Select Report' });
     expect(report).toHaveAttribute('aria-pressed', 'true');
     expect(report.closest('article')).toHaveTextContent('Selected');
-    expect(within(timerBar()).getByText('Selected · Official')).toBeInTheDocument();
+    expectStatus('Selected', 'Official');
     expect(within(timerBar()).getByText('Report')).toBeInTheDocument();
     expect(within(timerBar()).getByRole('button', { name: 'Start' })).toBeEnabled();
 
@@ -151,7 +158,8 @@ describe('focus timer', () => {
     const { user, view } = await openApp([task('Prepare report'), task('Email', { order: 1 })]);
 
     await pickAndStart(user, 'Prepare report');
-    expect(within(timerBar()).getByText('Working on · Official')).toBeInTheDocument();
+    expectStatus('Working on', 'Official');
+    expect(within(timerBar()).getByRole('timer')).toHaveTextContent('00:00:00');
     expect(screen.getByText('Running')).toBeInTheDocument(); // tag on the card
 
     vi.setSystemTime(at(9, 10)); // worked 10 minutes
@@ -162,7 +170,7 @@ describe('focus timer', () => {
     view.unmount();
     renderApp();
     await screen.findByText('Sunday, 29 November');
-    expect(within(timerBar()).getByText('Paused · Official')).toBeInTheDocument();
+    expectStatus('Paused', 'Official');
     expect(within(timerBar()).getByRole('timer')).toHaveTextContent('00:10:00');
     // The paused task is still the highlighted one after the refresh.
     expect(screen.getByRole('button', { name: 'Select Prepare report' })).toHaveAttribute(
@@ -202,7 +210,7 @@ describe('focus timer', () => {
 
     expect(await getSessions()).toHaveLength(1);
     expect((await getTasks())[0]).toMatchObject({ status: 'active' });
-    expect(within(timerBar()).getByText('Selected · Official')).toBeInTheDocument();
+    expectStatus('Selected', 'Official');
     expect(within(timerBar()).getByRole('button', { name: 'Start' })).toBeEnabled();
   });
 
@@ -286,22 +294,19 @@ describe('timer on a sub-task', () => {
       task('Email', { order: 1 }), // keeps the day from being "all done"
     ]);
     await pick(user, 'Report');
-    const choices = within(timerBar()).getByRole('group', { name: 'What to time' });
+    const choices = within(timerBar()).getByRole('combobox', { name: 'What to time' });
     // Only unfinished sub-tasks can be picked; "Whole task" is chosen at first.
     expect(
       within(choices)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
+        .getAllByRole('option')
+        .map((o) => o.textContent),
     ).toEqual(['Whole task', 'Collect data']);
-    expect(within(choices).getByRole('button', { name: 'Whole task' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await user.click(within(choices).getByRole('button', { name: 'Collect data' }));
+    expect(choices).toHaveDisplayValue('Whole task');
+    await user.selectOptions(choices, 'Collect data');
     expect(timerBar()).toHaveTextContent('Report ›, sub-task: Collect data');
     await user.click(within(timerBar()).getByRole('button', { name: 'Start' }));
     // While timing, the choices are hidden (Stop first to time something else).
-    expect(within(timerBar()).queryByRole('group', { name: 'What to time' })).toBeNull();
+    expect(within(timerBar()).queryByRole('combobox', { name: 'What to time' })).toBeNull();
 
     vi.setSystemTime(at(9, 25));
     await user.click(within(timerBar()).getByRole('button', { name: 'Stop' }));
@@ -324,7 +329,10 @@ describe('timer on a sub-task', () => {
       task('Report', { subTasks: [sub('Collect data'), { ...sub('Charts'), order: 1 }] }),
     ]);
     await pick(user, 'Report');
-    await user.click(within(timerBar()).getByRole('button', { name: 'Charts' }));
+    await user.selectOptions(
+      within(timerBar()).getByRole('combobox', { name: 'What to time' }),
+      'Charts',
+    );
     await user.click(within(timerBar()).getByRole('button', { name: 'Start' }));
     await user.click(within(timerBar()).getByRole('button', { name: 'Stop' }));
     await user.click(screen.getByRole('button', { name: 'Not yet' }));
@@ -357,7 +365,10 @@ describe('timer on a sub-task', () => {
       task('Report', { subTasks: [sub('Collect data'), { ...sub('Charts'), order: 1 }] }),
     ]);
     await pick(user, 'Report');
-    await user.click(within(timerBar()).getByRole('button', { name: 'Collect data' }));
+    await user.selectOptions(
+      within(timerBar()).getByRole('combobox', { name: 'What to time' }),
+      'Collect data',
+    );
     await user.click(within(timerBar()).getByRole('button', { name: 'Start' }));
 
     await user.click(screen.getByRole('button', { name: 'Edit Report' }));

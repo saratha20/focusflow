@@ -1,13 +1,10 @@
 // One column (Official or Personal) on the Today board. It has two looks:
-// - in focus: fills the board, cards in a grid ("Cards" view) or slim rows ("List" view);
+// - in focus: fills the board, cards in a grid ("Cards" view) or slim rows ("List" view: two
+//   columns of rows on wide screens, one on narrower screens and phones);
 // - not in focus: a slim, quiet strip showing only "Personal · 2". Clicking the strip
 //   switches to that mode, and dropping a card on it moves the card to that category.
 import { useDroppable } from '@dnd-kit/core';
-import {
-  rectSortingStrategy,
-  SortableContext,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
+import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { cardStatus, type BoardCard } from '../../logic/board';
 import type { BoardView, Category, Id, LocalDate } from '../../types';
 import { SortableTaskCard } from './SortableTaskCard';
@@ -71,10 +68,8 @@ export function BoardColumn(props: Props) {
         <span className={styles.count}>{count}</span>
         <span className={styles.inFocus}>IN FOCUS</span>
       </div>
-      <SortableContext
-        items={cards.map((c) => c.task.id)}
-        strategy={view === 'list' ? verticalListSortingStrategy : rectSortingStrategy}
-      >
+      {/* The grid strategy works for both views, including the 2-column list on wide screens. */}
+      <SortableContext items={cards.map((c) => c.task.id)} strategy={rectSortingStrategy}>
         {cards.length === 0 ? (
           <p className={styles.empty}>No {name.toLowerCase()} tasks for today.</p>
         ) : (

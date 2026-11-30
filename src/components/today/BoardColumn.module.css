@@ -23,7 +23,7 @@
 .focused {
   flex: 1 1 0;
   background: var(--surface);
-  padding: 18px;
+  padding: 14px 18px 18px;
   box-shadow: var(--shadow-card);
   border-top: 5px solid var(--column-color);
 }
@@ -36,12 +36,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .name {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--column-color);
 }
@@ -74,15 +74,23 @@
   animation: fade-in 0.35s ease;
 }
 
-/* "List" view: one slim, full-width row per task. */
+/* "List" view: slim rows, one column on narrower screens and phones... */
 .rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   animation: fade-in 0.35s ease;
+}
+
+/* ...and two columns side by side on wide screens (rows fill left → right, then down). */
+@media (min-width: 1100px) {
+  .rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
 }
 
 .empty {

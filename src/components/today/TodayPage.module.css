@@ -1,19 +1,21 @@
-.top {
+/* Tighter spacing than other tabs, so tasks start about 300px down on a laptop. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* One row: mode switch on the left, Cards | List on the right. Wraps on narrow screens. */
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-}
-
-.boardTools {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: -8px; /* sit close to the board */
+  gap: 8px 16px;
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
   text-align: center;
 }

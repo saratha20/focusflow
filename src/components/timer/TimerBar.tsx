@@ -1,12 +1,15 @@
-// The dark timer bar (from the mockup): what you're working on, the time, and the buttons.
+// The slim dark timer bar: ONE line, about 56px tall, sticky at the top while you scroll
+// (owner's review of the Board layout update):
+//   status dot · task name (› sub-task) · Official/Personal · time · Pause · Stop
 // - Today tab: always shown. Nothing picked → "Pick a task" + a disabled Start. A picked task →
-//   its name, a row of its sub-tasks to choose from, and Start.
+//   its name, a small "What to time" menu (when it has sub-tasks) and Start.
 // - Other tabs: only shown while a timer exists (running or paused).
 import { elapsedMs, formatClock } from '../../logic/timer';
 import { useAppData } from '../../state/useAppData';
 import { useNow } from '../../state/useNow';
 import { useTimer } from '../../state/useTimer';
 import { useTimerFlow } from '../../state/useTimerFlow';
+import { CategoryPill } from '../common/CategoryPill';
 import { SubTaskPicker } from './SubTaskPicker';
 import { TimerButtons } from './TimerButtons';
 import styles from './TimerBar.module.css';
@@ -32,20 +35,21 @@ export function TimerBar({ alwaysShow = false }: Props) {
       ? task.subTasks.find((s) => s.id === selected.subTaskId)
       : undefined;
   const clock = formatClock(timed ? elapsedMs(timed, sessions, now) : 0);
-  const category = task?.category === 'personal' ? 'Personal' : 'Official';
-  const label = timed
-    ? `${running ? 'Working on' : 'Paused'} · ${category}`
-    : task
-      ? `Selected · ${category}`
-      : 'Focus timer';
+  // The status in words too, so the dot's colour is never the only signal.
+  const status = timed ? (running ? 'Working on' : 'Paused') : task ? 'Selected' : null;
   const dotClass = running ? styles.dot : `${styles.dot} ${styles.pausedDot}`;
+  const fullName = task ? `${task.title}${sub ? ` › ${sub.title}` : ''}` : undefined;
 
   return (
-    <section className={styles.bar} aria-label="Current task timer">
-      <div className={dotClass} aria-hidden="true" />
+    <section
+      className={task ? styles.bar : `${styles.bar} ${styles.idle}`}
+      aria-label="Current task timer"
+    >
+      {/* Dot, status, name and Official/Personal stay together (one line on phones too). */}
       <div className={styles.what}>
-        <p className={styles.label}>{label}</p>
-        <p className={styles.name} aria-live="polite">
+        <div className={dotClass} aria-hidden="true" />
+        {status && <span className={styles.status}>{status}</span>}
+        <p className={styles.name} aria-live="polite" title={fullName}>
           {task ? task.title : 'Pick a task'}
           {sub && (
             <>
@@ -57,22 +61,20 @@ export function TimerBar({ alwaysShow = false }: Props) {
             </>
           )}
         </p>
-        {!task && <p className={styles.help}>Click a task below, then press Start.</p>}
-        {task && !timed && (
-          <SubTaskPicker
-            task={task}
-            chosenId={selected?.subTaskId ?? null}
-            onChoose={(subTaskId) => select(task.id, subTaskId)}
-          />
-        )}
+        {task && <CategoryPill category={task.category} />}
       </div>
-      <span
-        className={timed ? styles.clock : `${styles.clock} ${styles.idleClock}`}
-        role="timer"
-        aria-label={`Time worked: ${clock}`}
-      >
-        {clock}
-      </span>
+      {task && !timed && (
+        <SubTaskPicker
+          task={task}
+          chosenId={selected?.subTaskId ?? null}
+          onChoose={(subTaskId) => select(task.id, subTaskId)}
+        />
+      )}
+      {timed && (
+        <span className={styles.clock} role="timer" aria-label={`Time worked: ${clock}`}>
+          {clock}
+        </span>
+      )}
       <TimerButtons
         state={timed ? timed.status : task ? 'ready' : 'empty'}
         onStart={startSelected}

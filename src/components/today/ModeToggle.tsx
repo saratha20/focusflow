@@ -18,7 +18,9 @@ export function ModeToggle({ value, onChange }: Props) {
           className={`${styles.option} ${styles[mode]}`}
           onClick={() => onChange(mode)}
         >
-          {mode === 'personal' ? 'Personal mode' : 'Official mode'}
+          {mode === 'personal' ? 'Personal' : 'Official'}{' '}
+          {/* "mode" is hidden on phones so both buttons fit on one line. */}
+          <span className={styles.word}>mode</span>
         </button>
       ))}
     </div>

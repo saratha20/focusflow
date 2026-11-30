@@ -32,11 +32,22 @@
 
 @media (max-width: 767px) {
   .toggle {
-    width: 100%;
+    flex: 1 1 auto; /* shares the toolbar line with Cards | List */
   }
 
   .option {
     flex: 1;
-    padding: 0 10px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  /* Still read out by screen readers ("Official mode"). */
+  .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

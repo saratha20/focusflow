@@ -1,40 +1,26 @@
-/* Small pill buttons on the dark timer bar: "Whole task", "Collect data", … */
+/* The "What to time" drop-down on the dark timer bar. */
 .picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.choice {
-  min-height: 36px;
-  padding: 0 12px;
+  flex: 0 1 200px;
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: 0 10px;
   border: 1px solid var(--timer-button-border);
-  border-radius: var(--radius-pill);
-  background: transparent;
+  border-radius: var(--radius-button);
+  background: var(--timer-button);
   color: var(--surface);
+  font: inherit;
   font-size: 13px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
 
-.choice:hover {
-  background: var(--timer-button);
+.picker:hover {
+  border-color: var(--text-subtle);
 }
 
-/* The chosen one: filled white with dark text, plus a ✓ (not colour alone). */
-.choice[aria-pressed='true'] {
-  background: var(--surface);
+/* The open list uses the system's light menu, so keep its text dark. */
+.picker option {
   color: var(--text);
-  border-color: var(--surface);
-}
-
-.choice[aria-pressed='true']::before {
-  content: '✓ ';
-}
-
-@media (max-width: 767px) {
-  .choice {
-    min-height: var(--tap-min);
-  }
+  background: var(--surface);
 }

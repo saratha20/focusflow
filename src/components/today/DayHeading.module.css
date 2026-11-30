@@ -1,53 +1,66 @@
+/* Compact heading so the tasks start higher up the page (owner's review of the Board layout). */
+.wrap {
+  min-width: 0;
+}
+
+/* The date stands out: bold and dark. */
 .date {
   font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 800;
+  color: var(--text);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .heading {
-  margin-top: 4px;
-  font-size: 26px;
+  margin-top: 2px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-@media (max-width: 767px) {
-  .heading {
-    font-size: 22px;
-  }
-}
-
-.wrap {
-  min-width: 0; /* lets long quotes wrap instead of pushing the toggle off screen */
-  flex: 1 1 320px;
-}
-
-/* Today's motivational quote: a quiet line under the greeting, with a soft accent bar. */
+/* Today's quote: one small line right under the greeting, with a soft accent bar. */
 .quote {
-  margin: 10px 0 0;
-  padding-left: 12px;
+  margin: 4px 0 0;
+  padding-left: 10px;
   border-left: 3px solid var(--pastel-lilac-strong);
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 8px;
-  row-gap: 2px;
-  max-width: 64ch;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .text {
   margin: 0;
-  font-size: 15px;
+  min-width: 0;
   font-style: italic;
   color: var(--text-body);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis; /* long quotes end in "…" instead of taking a second line */
 }
 
 .author {
-  font-size: 13px;
+  flex-shrink: 0;
+  padding-left: 6px;
   font-weight: 600;
   color: var(--text-muted);
-  white-space: nowrap;
+}
+
+/* Phones: a long quote may wrap rather than be cut off. */
+@media (max-width: 767px) {
+  .heading {
+    font-size: 18px;
+  }
+
+  .quote {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .text {
+    overflow-wrap: anywhere;
+  }
 }

@@ -1,16 +1,17 @@
 /* Matches the dark "Current task timer" bar in today-screen-mockup.html. */
+/* The dark timer bar from the mockup, slimmed to one line about 56px tall. */
 .bar {
   position: sticky; /* stays in view while scrolling */
   top: 8px;
   z-index: 10;
+  min-height: 56px;
   background: var(--timer-bg);
   color: var(--surface);
   border-radius: var(--radius-panel);
-  padding: 18px 24px;
+  padding: 6px 6px 6px 18px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 
 .dot {
@@ -19,34 +20,44 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--running-dot);
-  box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.2);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
 .pausedDot {
   background: var(--text-subtle);
-  box-shadow: 0 0 0 5px rgba(148, 163, 184, 0.2);
+  box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.2);
   animation: none;
 }
 
 .what {
-  flex: 1 1 260px;
+  flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.label {
-  font-size: 12px;
-  font-weight: 600;
+/* "Working on" / "Paused" / "Selected" in small capitals, next to the dot. */
+.status {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
+/* The task name takes the free space; a long name ends in "…" (hover shows all of it). */
 .name {
-  margin-top: 2px;
-  font-size: 19px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 16px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sep {
@@ -54,28 +65,20 @@
   font-weight: 500;
 }
 
+/* The clock keeps its digits, just smaller. */
 .clock {
+  flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 36px;
+  font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.help {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--text-subtle);
-}
-
-/* No timer yet: the clock waits at 00:00:00 in a quieter colour. */
-.idleClock {
-  color: var(--text-subtle);
-}
-
 .buttons {
+  flex-shrink: 0;
   display: flex;
-  gap: 10px;
+  gap: 6px;
 }
 
 .start,
@@ -85,7 +88,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--tap-min);
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: var(--radius-button);
   color: var(--surface);
   font-size: 14px;
@@ -136,34 +139,45 @@
   white-space: nowrap;
 }
 
-/* Phones: smaller padding and clock; the buttons share the full width. */
+/* Phones: two lines. Top: dot, status, name, Official/Personal. Bottom: menu, clock, buttons. */
 @media (max-width: 767px) {
   .bar {
-    padding: 14px 16px;
-    gap: 12px;
+    flex-wrap: wrap;
+    padding: 8px 8px 8px 14px;
+    gap: 8px 10px;
+  }
+
+  .what {
+    flex-basis: 100%; /* first line to itself */
+    gap: 10px;
+  }
+
+  /* Nothing picked: "Pick a task" and Start fit on one slim line. */
+  .idle .what {
+    flex-basis: 0;
+  }
+
+  .idle .buttons {
+    flex: 0 0 auto;
   }
 
   .name {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .clock {
-    font-size: 28px;
+    font-size: 20px;
   }
 
   .buttons {
-    flex: 1 1 100%;
-  }
-
-  .buttons > button {
-    flex: 1;
-    justify-content: center;
+    flex: 1 1 auto;
+    justify-content: flex-end;
   }
 }
 
 @keyframes pulse {
   50% {
-    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.08);
+    box-shadow: 0 0 0 7px rgba(52, 211, 153, 0.08);
   }
 }
 

@@ -1,5 +1,6 @@
-// A small row of choices on the timer bar: time the whole task, or one of its unfinished
+// A small "What to time" menu on the timer bar: the whole task, or one of its unfinished
 // sub-tasks. Shown only before Start (to time another sub-task: Stop, pick, Start).
+// A drop-down (not a row of buttons) so the bar stays one slim line.
 import { pickableSubTasks } from '../../logic/selection';
 import type { Id, Task } from '../../types';
 import styles from './SubTaskPicker.module.css';
@@ -11,23 +12,24 @@ interface Props {
   onChoose: (subTaskId: Id | null) => void;
 }
 
+const WHOLE = 'whole'; // the menu value for "Whole task"
+
 export function SubTaskPicker({ task, chosenId, onChoose }: Props) {
   const subs = pickableSubTasks(task);
   if (subs.length === 0) return null;
-  const choices = [{ id: null, title: 'Whole task' }, ...subs];
   return (
-    <div className={styles.picker} role="group" aria-label="What to time">
-      {choices.map((c) => (
-        <button
-          key={c.id ?? 'whole'}
-          type="button"
-          className={styles.choice}
-          aria-pressed={chosenId === c.id}
-          onClick={() => onChoose(c.id)}
-        >
-          {c.title}
-        </button>
+    <select
+      className={styles.picker}
+      aria-label="What to time"
+      value={chosenId ?? WHOLE}
+      onChange={(e) => onChoose(e.target.value === WHOLE ? null : e.target.value)}
+    >
+      <option value={WHOLE}>Whole task</option>
+      {subs.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.title}
+        </option>
       ))}
-    </div>
+    </select>
   );
 }

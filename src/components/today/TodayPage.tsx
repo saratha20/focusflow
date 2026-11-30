@@ -1,5 +1,8 @@
-// The Today tab: date and greeting, the mode toggle, the backup reminder (when due),
-// the timer bar (always shown here), the "Cards | List" switch and the Personal/Official board.
+// The Today tab, laid out compactly so tasks start high on the page (owner's review):
+// date + greeting + one-line quote, the backup reminder (when due), the slim sticky timer bar,
+// ONE toolbar row (Official | Personal mode on the left, Cards | List on the right), the board,
+// and a small hint that disappears after the timer has been used 3 times.
+import { showBoardHint } from '../../logic/hints';
 import { useAppData } from '../../state/useAppData';
 import type { Category, Id } from '../../types';
 import { TimerBar } from '../timer/TimerBar';
@@ -16,20 +19,15 @@ interface Props {
 }
 
 export function TodayPage({ userName, onOpenTask }: Props) {
-  const { today, settings, updateSettings } = useAppData();
+  const { today, settings, updateSettings, sessions, activeTimer } = useAppData();
   const switchMode = (focusMode: Category) => updateSettings({ focusMode });
   return (
-    <>
-      <section className={styles.top}>
-        <DayHeading today={today} userName={userName} />
-        <ModeToggle
-          value={settings.focusMode}
-          onChange={(focusMode) => updateSettings({ focusMode })}
-        />
-      </section>
+    <div className={styles.page}>
+      <DayHeading today={today} userName={userName} />
       <BackupReminder />
       <TimerBar alwaysShow />
-      <div className={styles.boardTools}>
+      <div className={styles.toolbar}>
+        <ModeToggle value={settings.focusMode} onChange={switchMode} />
         <BoardViewToggle
           value={settings.boardView}
           onChange={(boardView) => updateSettings({ boardView })}
@@ -42,16 +40,18 @@ export function TodayPage({ userName, onOpenTask }: Props) {
         onOpenTask={onOpenTask}
         onSwitchMode={switchMode}
       />
-      <p className={styles.hint}>
-        <span className={styles.laptopHint}>
-          Click a task to pick it, then press Start. ✏️ opens its details. Drag to reorder, or drop
-          it on the slim strip to move it to the other list.
-        </span>
-        <span className={styles.phoneHint}>
-          Tap a task to pick it, then press Start. Press and hold to drag; drop it on the bar below
-          to move it to the other list.
-        </span>
-      </p>
-    </>
+      {showBoardHint(sessions, activeTimer) && (
+        <p className={styles.hint}>
+          <span className={styles.laptopHint}>
+            Click a task to pick it, then press Start. ✏️ opens its details. Drag to reorder, or
+            drop it on the slim strip to move it to the other list.
+          </span>
+          <span className={styles.phoneHint}>
+            Tap a task to pick it, then press Start. Press and hold to drag; drop it on the bar
+            below to move it to the other list.
+          </span>
+        </p>
+      )}
+    </div>
   );
 }

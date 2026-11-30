@@ -1,17 +1,17 @@
-/* A smaller cousin of the mode toggle, sitting at the top right of the board. */
+/* Sits on the right of the toolbar row, the same height as the mode switch on its left. */
 .toggle {
   display: inline-flex;
   background: var(--toggle-track);
-  padding: 3px;
-  border-radius: var(--radius-button);
-  gap: 3px;
+  padding: 4px;
+  border-radius: var(--radius-card);
+  gap: 4px;
 }
 
 .option {
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 0 14px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-tab);
   background: transparent;
   color: var(--text-body);
   font-size: 13px;
@@ -24,8 +24,21 @@
   box-shadow: var(--shadow-task);
 }
 
+/* Phones: icons only, so it fits on one line next to the mode switch.
+   The words stay for screen readers (the same trick as .visually-hidden). */
 @media (max-width: 767px) {
   .option {
-    min-height: var(--tap-min);
+    min-width: var(--tap-min);
+    padding: 0 10px;
+    font-size: 16px;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
