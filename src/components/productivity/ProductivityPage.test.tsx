@@ -129,7 +129,7 @@ describe('Productivity tab', () => {
       plannedDate: '2026-11-30',
       originalPlannedDate: '2026-11-30',
       deadline: null,
-      color: { bg: '#DBEAFE', label: '#2563EB' },
+      color: 'sky',
       order: 0,
       subTasks: [],
       status: 'active',

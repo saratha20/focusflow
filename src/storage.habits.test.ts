@@ -105,40 +105,15 @@ describe('habit storage', () => {
     expect((await getHabits())[0]?.color).toBe('lemon');
   });
 
-  it('habits saved with the old "Sky blue" colour become Lemon when the app starts', async () => {
+  it('Sky blue habits keep their colour (no conversion) when the app starts', async () => {
     const saved = [
       { id: 'a', name: 'A', emoji: null, color: 'sky', createdAt: 1, order: 0 },
       { id: 'b', name: 'B', emoji: null, color: 'mint', createdAt: 1, order: 1 },
     ];
     localStorage.setItem('focusflow:schemaVersion', String(SCHEMA_VERSION));
     localStorage.setItem('focusflow:habits', JSON.stringify(saved));
-    // Even before the app starts, reading habits never hands out 'sky'.
-    expect((await getHabits()).map((h) => h.color)).toEqual(['lemon', 'mint']);
     await initStorage();
-    // ...and the saved data itself is rewritten; the data version stays the same.
-    expect(JSON.parse(localStorage.getItem('focusflow:habits')!)).toEqual([
-      { ...saved[0], color: 'lemon' },
-      saved[1],
-    ]);
-    expect(localStorage.getItem('focusflow:schemaVersion')).toBe(String(SCHEMA_VERSION));
-  });
-
-  it('an old backup with "Sky blue" habits imports them as Lemon', async () => {
-    await importBackup({
-      app: 'focusflow',
-      formatVersion: 1,
-      schemaVersion: SCHEMA_VERSION,
-      exportedAt: 1,
-      exportedAtText: '',
-      data: {
-        habits: [
-          { id: 'a', name: 'A', emoji: null, color: 'sky', createdAt: 1, order: 0 },
-          { id: 'b', name: 'B', emoji: null, color: 'pink', createdAt: 1, order: 1 },
-        ],
-      },
-    });
-    expect((await getHabits()).map((h) => h.color)).toEqual(['lemon', 'pink']);
-    const stored = JSON.parse(localStorage.getItem('focusflow:habits')!) as { color: string }[];
-    expect(stored.map((h) => h.color)).toEqual(['lemon', 'pink']);
+    expect((await getHabits()).map((h) => h.color)).toEqual(['sky', 'mint']);
+    expect(JSON.parse(localStorage.getItem('focusflow:habits')!)).toEqual(saved);
   });
 });

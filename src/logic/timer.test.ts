@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Session, Task } from '../types';
-import { CARD_PALETTE } from './colors';
 import {
   elapsedMs,
   finishSegment,
@@ -26,7 +25,7 @@ const task: Task = {
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
-  color: CARD_PALETTE[0]!,
+  color: 'teal',
   order: 0,
   subTasks: [
     {

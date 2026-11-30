@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
-import { CARD_PALETTE } from '../../logic/colors';
 import { plantForDate } from '../../logic/dailyPlant';
 import { quoteForDate } from '../../logic/quotes';
 import { addSession, getSettings, getTasks, saveTasks } from '../../storage';
@@ -29,7 +28,7 @@ const task = (title: string, overrides: Partial<Task> = {}): Task => ({
   priority: 'medium',
   plannedDate: '2026-11-29',
   deadline: null,
-  color: CARD_PALETTE[3]!,
+  color: 'sky',
   order: 0,
   subTasks: [],
   status: 'active',
@@ -212,15 +211,15 @@ describe('task details from the board', () => {
     const user = await openApp([task('Report')]);
     await user.click(screen.getByRole('button', { name: 'Edit Report' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
-    await user.click(within(dialog).getByRole('radio', { name: 'Violet' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Lavender' }));
     await user.type(within(dialog).getByLabelText(/Notes/), 'Ask Sam for the figures');
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     const [saved] = await getTasks();
-    expect(saved!.color).toEqual(CARD_PALETTE[4]);
+    expect(saved!.color).toEqual('lavender');
     expect(saved!.notes).toBe('Ask Sam for the figures');
     const card = screen.getByText('Report').closest('article')!;
-    expect(card).toHaveStyle({ background: CARD_PALETTE[4]!.bg });
+    expect(card).toHaveAttribute('data-task-color', 'lavender');
   });
 });
 
@@ -244,14 +243,14 @@ describe('overdue task that rolled over (bug fix)', () => {
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
 
     await user.type(within(dialog).getByLabelText(/Notes/), 'Chase the vendor');
-    await user.click(within(dialog).getByRole('radio', { name: 'Green' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Mint' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // saved and closed
     const [saved] = await getTasks();
     expect(saved).toMatchObject({
       notes: 'Chase the vendor',
-      color: CARD_PALETTE[6],
+      color: 'mint',
       plannedDate: '2026-12-01',
       deadline: '2026-11-29',
     });

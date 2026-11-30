@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '../types';
-import { CARD_PALETTE } from './colors';
+import { TASK_COLORS } from './colors';
 import {
   allSubTasksDone,
   applyTaskEdits,
@@ -95,7 +95,7 @@ describe('createTask', () => {
     expect(task.subTasks).toEqual([
       expect.objectContaining({ title: 'Collect data', done: false, order: 0, plannedDate: null }),
     ]);
-    expect(CARD_PALETTE).toContainEqual(task.color);
+    expect(TASK_COLORS).toContain(task.color);
   });
 
   it('puts a new card at the bottom of its column, with a different colour from the card above', () => {
@@ -249,10 +249,10 @@ describe('colour, notes and rollover badge in edits', () => {
     const task = make();
     const edited = applyTaskEdits(
       task,
-      { ...toTaskEdits(task), color: CARD_PALETTE[4]!, notes: '  Ask Sam for figures \n' },
+      { ...toTaskEdits(task), color: 'lavender', notes: '  Ask Sam for figures \n' },
       { existing: [task] },
     );
-    expect(edited.color).toEqual(CARD_PALETTE[4]);
+    expect(edited.color).toEqual('lavender');
     expect(edited.notes).toBe('Ask Sam for figures');
   });
 
@@ -307,7 +307,7 @@ describe('validateTaskEdits only checks dates that were changed', () => {
   it('lets an overdue task save when only notes or colour change', () => {
     const before = toTaskEdits(overdue());
     expect(validateTaskEdits({ ...before, notes: 'Call them first' }, before)).toBeNull();
-    expect(validateTaskEdits({ ...before, color: CARD_PALETTE[5]! }, before)).toBeNull();
+    expect(validateTaskEdits({ ...before, color: 'rose' }, before)).toBeNull();
   });
 
   it('still checks the order when the planned day or last day is changed', () => {
@@ -405,7 +405,7 @@ describe('sameTaskEdits (spotting unsaved changes)', () => {
   it('notices a changed name, notes, colour or date', () => {
     expect(sameTaskEdits({ ...start, title: 'New' }, start)).toBe(false);
     expect(sameTaskEdits({ ...start, notes: 'x' }, start)).toBe(false);
-    expect(sameTaskEdits({ ...start, color: CARD_PALETTE[2]! }, start)).toBe(false);
+    expect(sameTaskEdits({ ...start, color: 'pink' }, start)).toBe(false);
     expect(sameTaskEdits({ ...start, deadline: '2026-12-05' }, start)).toBe(false);
   });
 

@@ -25,7 +25,7 @@ const task = (title: string): Task => ({
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
-  color: { bg: '#DBEAFE', label: '#2563EB' },
+  color: 'sky',
   order: 0,
   subTasks: [],
   status: 'active',

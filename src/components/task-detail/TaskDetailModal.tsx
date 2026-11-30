@@ -105,7 +105,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
   return (
     <Modal title="Task details" onClose={onClose}>
       <form className={styles.form} onSubmit={save} noValidate>
-        <div className={styles.colorBar} style={{ background: color.label }} aria-hidden="true" />
+        <div className={styles.colorBar} data-task-color={color} aria-hidden="true" />
         <NameField value={title} onChange={set.setTitle} />
         <CategoryToggle value={category} onChange={set.setCategory} />
         <PriorityPicker value={priority} onChange={set.setPriority} />

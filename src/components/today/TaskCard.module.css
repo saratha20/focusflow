@@ -1,9 +1,11 @@
 .card {
+  --card-shadow: var(--shadow-task); /* the "Sticky-note look" swaps in a paper shadow */
   position: relative;
+  background: var(--task-bg); /* the task's sticky-note colour (data-task-color) */
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   padding: 18px;
-  box-shadow: var(--shadow-task);
+  box-shadow: var(--card-shadow);
   cursor: grab;
   touch-action: manipulation;
   transition:
@@ -35,6 +37,7 @@
 }
 
 .label {
+  background: var(--task-label);
   height: 6px;
   width: 48px;
   border-radius: var(--radius-pill);
@@ -76,6 +79,7 @@
 }
 
 .fill {
+  background: var(--task-label);
   height: 100%;
   border-radius: var(--radius-pill);
   transition: width 0.3s ease;
@@ -111,17 +115,48 @@
 .running {
   box-shadow:
     0 0 0 3px var(--running-dot),
-    var(--shadow-task);
+    var(--card-shadow);
 }
 
 .selected {
   box-shadow:
     0 0 0 3px var(--selected-ring),
-    var(--shadow-task);
+    var(--card-shadow);
+}
+
+/* Settings → Appearance → "Sticky-note look" (html gets data-sticky-notes="on"):
+   cards tilt very slightly, like paper notes, with a soft lifted shadow. They straighten
+   while hovered or dragged. `rotate` is separate from `transform`, so drag-and-drop still works. */
+:global([data-sticky-notes='on']) .card {
+  --card-shadow: var(--shadow-paper);
+  rotate: -0.8deg;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    rotate 0.25s ease;
+}
+
+:global([data-sticky-notes='on']) .card:nth-child(even) {
+  rotate: 0.7deg;
+}
+
+:global([data-sticky-notes='on']) .card:nth-child(3n) {
+  rotate: -0.3deg;
+}
+
+:global([data-sticky-notes='on']) .card:hover,
+:global([data-sticky-notes='on']) .card.dragging {
+  rotate: 0deg;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card:hover {
     transform: none;
+  }
+
+  /* Less motion: keep the paper shadow but no tilting. */
+  :global([data-sticky-notes='on']) .card,
+  :global([data-sticky-notes='on']) .card:nth-child(n) {
+    rotate: none;
   }
 }

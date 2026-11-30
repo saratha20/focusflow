@@ -28,7 +28,7 @@ const gym = {
   originalPlannedDate: '2026-11-29',
   deadline: null,
   notes: '',
-  color: { bg: '#CCFBF1', label: '#0D9488' },
+  color: 'teal',
   order: 0,
   subTasks: [],
   status: 'active',

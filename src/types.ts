@@ -11,11 +11,11 @@ export type Category = 'personal' | 'official';
 /** How important a task is. New tasks are 'medium' unless the name says "urgent" etc. */
 export type Priority = 'high' | 'medium' | 'low';
 
-/** One colour pair from the card palette (see section 7). */
-export interface CardColor {
-  bg: string; // card background, e.g. "#DBEAFE"
-  label: string; // small top bar + progress bar, e.g. "#2563EB"
-}
+/**
+ * A task's sticky-note colour, saved as a NAME (DESIGN.md decision 77). The theme (Pastel or
+ * Vibrant) decides the actual shade, e.g. Lemon is soft butter in Pastel, bright yellow in Vibrant.
+ */
+export type TaskColor = 'lemon' | 'peach' | 'pink' | 'rose' | 'lavender' | 'mint' | 'teal' | 'sky';
 
 export interface SubTask {
   id: Id;
@@ -37,7 +37,7 @@ export interface Task {
   originalPlannedDate: LocalDate | null; // the FIRST day it was ever planned for; set once, never
   // changed by rollover (shown as "First planned: 26 Nov")
   deadline: LocalDate | null; // must be >= plannedDate
-  color: CardColor;
+  color: TaskColor; // sticky-note colour name (older data had hex values; see storage.ts v4)
   order: number; // position inside its column
   subTasks: SubTask[]; // stored inside the task (simple for localStorage)
   status: 'active' | 'completed';
@@ -55,8 +55,8 @@ export interface DeletedTask {
   deletedAt: Timestamp;
 }
 
-/** A habit's own colour: one of the pastel colours (DESIGN.md section 7). */
-export type HabitColor = 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink';
+/** A habit's own colour (DESIGN.md section 7). Sky blue came back in decision 77. */
+export type HabitColor = 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink' | 'sky';
 
 export interface Habit {
   id: Id;
@@ -99,6 +99,9 @@ export interface ActiveTimer {
 
 export type SoundTheme = 'arcade' | 'soft-chimes' | 'classic';
 
+/** The colour theme: soft "pastel" (default) or bright "vibrant" (Settings → Appearance). */
+export type ThemeName = 'pastel' | 'vibrant';
+
 /** How the Today board draws tasks: coloured cards in a grid, or slim one-line rows. */
 export type BoardView = 'cards' | 'list';
 
@@ -114,6 +117,8 @@ export interface Settings {
   soundTheme: SoundTheme;
   focusMode: Category; // which column is large on the Today screen
   boardView: BoardView; // "Cards | List" toggle on the Today board (default 'cards')
+  theme: ThemeName; // Settings → Appearance (default 'pastel')
+  stickyNoteLook: boolean; // cards slightly tilted like paper notes (default off)
   timelineStartHour: number; // default 6  (6 AM)
   timelineEndHour: number; // default 24 (midnight)
 }

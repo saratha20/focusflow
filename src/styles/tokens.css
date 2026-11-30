@@ -1,5 +1,13 @@
 /* Design tokens: every colour, font, radius and shadow comes from today-screen-mockup.html.
-   Components use these variables instead of hard-coded values (see CLAUDE.md). */
+   Components use these variables instead of hard-coded values (see CLAUDE.md).
+
+   Three blocks (DESIGN.md decision 77):
+   1. :root                 — things that are the same in both themes (fonts, sizes, badges…)
+   2. Pastel  (the default) — every colour that changes with the theme
+   3. Vibrant               — the same names with stronger values; html gets data-theme="vibrant"
+   Every text/background pair is checked in BOTH themes by src/styles/contrast.test.ts.
+   Colour rule: no blue for big areas (page backgrounds, board, header, Official accent).
+   Small things (task cards, habit colours) may be blue. */
 :root {
   /* Surfaces & text */
   --bg: #f3f5f9;
@@ -9,9 +17,84 @@
   --border-strong: #cbd5e1;
   --text: #0f172a;
   --text-body: #334155;
-  --text-muted: #475569;
   --text-subtle: #94a3b8;
   --text-quiet: #64748b; /* quiet but still readable (4.7:1 on white) */
+
+  /* Status (the timer's colours are in the theme blocks below) */
+  --selected-ring: #0f172a; /* ring + "Selected" tag on the picked task (white text: 17:1) */
+  --rolled-bg: #fde68a;
+  --rolled-text: #78350f;
+  --overdue: #dc2626;
+  --overdue-hover: #b91c1c;
+  /* Overdue badge: red OUTLINE pill (not filled), so it never looks like the solid HIGH badge */
+  --overdue-badge-bg: #ffffff;
+  --overdue-badge-text: #b91c1c; /* 6.5:1 on white */
+  --overdue-badge-border: #dc2626;
+
+  /* Priority badges: different shape, fill and icon, not colour alone.
+     All text/background pairs pass WCAG AA (checked in src/styles/contrast.test.ts). */
+  --priority-high-bg: #dc2626; /* solid red pill (a little lighter) */
+  --priority-high-text: #ffffff; /* 4.8:1 */
+  --priority-medium-bg: #fef3c7; /* light yellow pill */
+  --priority-medium-text: #78350f; /* dark brown, 8.1:1 */
+  --priority-medium-border: #d97706; /* thin border */
+  --priority-low-border: #94a3b8;
+  --toggle-track: #e2e8f0;
+  --pretend-bg: #fef3c7;
+  --pretend-text: #78350f;
+  --overlay: rgba(15, 23, 42, 0.45);
+  --card-border: rgba(15, 23, 42, 0.06);
+  --card-button: rgba(15, 23, 42, 0.08);
+  --card-button-hover: rgba(15, 23, 42, 0.14);
+  --progress-track: rgba(15, 23, 42, 0.1);
+  --error-bg: #fef2f2;
+  --badge-on-dark: rgba(255, 255, 255, 0.25); /* count badge on a filled (pressed) button */
+  --quote-text: #5b4b7a; /* soft purple-grey for the handwritten quote (7.9:1 on white) */
+  --toolbar-bg: rgba(255, 255, 255, 0.96); /* frosted sticky row on the Today tab */
+
+  /* Habit grids: a missed past day is a red ✗ (week grid / calendar) or a red square (month). */
+  --missed-text: #b91c1c; /* 6.5:1 on white */
+  --missed-border: #dc2626;
+  --missed-bg: #fef2f2;
+
+  /* Fonts */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-hand: Caveat, 'Segoe Print', 'Comic Sans MS', cursive; /* the daily quote in the header */
+
+  /* Shape */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-button: 10px;
+  --radius-tab: 9px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-task: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-drag: 0 16px 32px rgba(15, 23, 42, 0.22);
+  --shadow-tab: 0 1px 3px rgba(15, 23, 42, 0.1);
+  --shadow-hover: 0 8px 18px rgba(15, 23, 42, 0.12);
+  --shadow-bar: 0 -2px 10px rgba(15, 23, 42, 0.08);
+  --shadow-popup: 0 20px 50px rgba(15, 23, 42, 0.25);
+  /* "Sticky-note look": a note lifted a little off the page */
+  --shadow-paper: 0 1px 1px rgba(15, 23, 42, 0.06), 0 8px 14px -6px rgba(15, 23, 42, 0.25);
+
+  /* Layout */
+  --content-max: 1360px;
+  --gutter: 32px;
+  --tap-min: 44px;
+  --bottom-nav-height: 64px;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   PASTEL theme (default, today's look). Also used inside any element with data-theme="pastel"
+   (e.g. the little colour preview in Settings → Appearance).
+   --------------------------------------------------------------------------------------------- */
+:root,
+[data-theme='pastel'] {
+  --text-muted: #475569;
+  --priority-low-text: #475569; /* grey outline pill; 6.2–7.6:1 on white and card colours */
 
   /* Categories */
   /* Official is deep purple (owner's review of the Board layout update: no navy or light blue,
@@ -58,79 +141,111 @@
     var(--pastel-peach) 100%
   );
 
-  /* Timer & status */
-  --timer-bg: #0f172a;
-  --timer-button: #1e293b;
-  --timer-button-border: #334155;
+  /* Habit colour Sky blue (6th habit colour, decision 77) */
+  --pastel-sky: #bae6fd;
+  --pastel-sky-strong: #7dd3fc;
+
+  /* Sticky-note task colours (decision 77): a soft paper shade + a darker stripe ("label").
+     Text on every one stays dark and passes AA. */
+  --task-lemon: #fef9c3;
+  --task-lemon-label: #ca8a04;
+  --task-peach: #ffedd5;
+  --task-peach-label: #ea580c;
+  --task-pink: #fce7f3;
+  --task-pink-label: #db2777;
+  --task-rose: #ffe4e6;
+  --task-rose-label: #e11d48;
+  --task-lavender: #ede9fe;
+  --task-lavender-label: #7c3aed;
+  --task-mint: #dcfce7;
+  --task-mint-label: #16a34a;
+  --task-teal: #ccfbf1;
+  --task-teal-label: #0d9488;
+  --task-sky: #e0f2fe;
+  --task-sky-label: #0284c7;
+
+  /* Timer: a very dark plum (was slate #0f172a, which counts as navy; decision 77) */
+  --timer-bg: #241632;
+  --timer-button: #35244a;
+  --timer-button-border: #4b3a63;
   --running-dot: #34d399;
   --running-bg: #a7f3d0;
   --running-text: #065f46;
-  --selected-ring: #0f172a; /* ring + "Selected" tag on the picked task (white text: 17:1) */
   --stop: #f43f5e;
-  --rolled-bg: #fde68a;
-  --rolled-text: #78350f;
-  --overdue: #dc2626;
-  --overdue-hover: #b91c1c;
-  /* Overdue badge: red OUTLINE pill (not filled), so it never looks like the solid HIGH badge */
-  --overdue-badge-bg: #ffffff;
-  --overdue-badge-text: #b91c1c; /* 6.5:1 on white */
-  --overdue-badge-border: #dc2626;
 
-  /* Priority badges: different shape, fill and icon, not colour alone.
-     All text/background pairs pass WCAG AA (checked in src/styles/contrast.test.ts). */
-  --priority-high-bg: #dc2626; /* solid red pill (a little lighter) */
-  --priority-high-text: #ffffff; /* 4.8:1 */
-  --priority-medium-bg: #fef3c7; /* light yellow pill */
-  --priority-medium-text: #78350f; /* dark brown, 8.1:1 */
-  --priority-medium-border: #d97706; /* thin border */
-  --priority-low-text: #475569; /* grey outline pill; 6.2–7.6:1 on white and card colours */
-  --priority-low-border: #94a3b8;
-  --toggle-track: #e2e8f0;
-  --pretend-bg: #fef3c7;
-  --pretend-text: #78350f;
-  --overlay: rgba(15, 23, 42, 0.45);
-  --card-border: rgba(15, 23, 42, 0.06);
-  --card-button: rgba(15, 23, 42, 0.08);
-  --card-button-hover: rgba(15, 23, 42, 0.14);
-  --progress-track: rgba(15, 23, 42, 0.1);
   --drop-zone: rgba(76, 29, 149, 0.06);
-  --error-bg: #fef2f2;
-  --badge-on-dark: rgba(255, 255, 255, 0.25); /* count badge on a filled (pressed) button */
-  --quote-text: #5b4b7a; /* soft purple-grey for the handwritten quote (7.9:1 on white) */
-  --toolbar-bg: rgba(255, 255, 255, 0.96); /* frosted sticky row on the Today tab */
-
-  /* Habit grids: a missed past day is a red ✗ (week grid / calendar) or a red square (month). */
-  --missed-text: #b91c1c; /* 6.5:1 on white */
-  --missed-border: #dc2626;
-  --missed-bg: #fef2f2;
-
-  /* Fonts */
-  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-hand: Caveat, 'Segoe Print', 'Comic Sans MS', cursive; /* the daily quote in the header */
-
-  /* Shape */
-  --radius-panel: 16px;
-  --radius-card: 12px;
-  --radius-button: 10px;
-  --radius-tab: 9px;
-  --radius-pill: 999px;
-
-  /* Shadows */
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
-  --shadow-task: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --shadow-drag: 0 16px 32px rgba(15, 23, 42, 0.22);
-  --shadow-tab: 0 1px 3px rgba(15, 23, 42, 0.1);
-  --shadow-hover: 0 8px 18px rgba(15, 23, 42, 0.12);
-  --shadow-bar: 0 -2px 10px rgba(15, 23, 42, 0.08);
-  --shadow-popup: 0 20px 50px rgba(15, 23, 42, 0.25);
   --shadow-fab: 0 6px 16px rgba(76, 29, 149, 0.4);
+}
 
-  /* Layout */
-  --content-max: 1360px;
-  --gutter: 32px;
-  --tap-min: 44px;
-  --bottom-nav-height: 64px;
+/* ---------------------------------------------------------------------------------------------
+   VIBRANT theme: the same colour names, brighter. Text stays dark on every colour, so grey
+   text is a little darker here (#3f4757) to stay readable on the stronger shades.
+   --------------------------------------------------------------------------------------------- */
+[data-theme='vibrant'] {
+  --text-muted: #3f4757;
+  --priority-low-text: #3f4757;
+
+  /* Categories: a brighter purple and emerald (white text: 9.0:1 and 5.5:1) */
+  --official: #5b21b6;
+  --official-hover: #4c1d95;
+  --official-soft: #ddd6fe;
+  --personal: #047857;
+  --personal-soft: #ccfbf1;
+
+  /* Soft shades are the old strong ones; strong shades are bolder still */
+  --pastel-lilac: #c4b5fd;
+  --pastel-lilac-strong: #a78bfa;
+  --pastel-mint: #6ee7b7;
+  --pastel-mint-strong: #34d399;
+  --pastel-peach: #fdba74;
+  --pastel-peach-strong: #fb923c;
+  --pastel-pink: #f9a8d4;
+  --pastel-pink-strong: #f472b6;
+  --pastel-lemon: #fde047;
+  --pastel-lemon-strong: #facc15;
+  --pastel-sky: #7dd3fc;
+  --pastel-sky-strong: #38bdf8;
+
+  --bg-official:
+    radial-gradient(circle at 0% 0%, #c4b5fd 0%, transparent 55%),
+    radial-gradient(circle at 100% 100%, #fde047 0%, transparent 45%),
+    radial-gradient(circle at 85% 15%, #e9d5ff 0%, transparent 55%),
+    linear-gradient(135deg, #ede9fe 0%, #fef9c3 100%);
+  --bg-personal:
+    radial-gradient(circle at 0% 0%, #6ee7b7 0%, transparent 45%),
+    radial-gradient(circle at 100% 100%, #f9a8d4 0%, transparent 40%),
+    radial-gradient(circle at 85% 20%, #fdba74 0%, transparent 45%),
+    linear-gradient(135deg, #d1fae5 0%, #fff7ed 50%, #ffedd5 100%);
+  --bg-welcome: linear-gradient(135deg, #c4b5fd 0%, #fde047 50%, #fdba74 100%);
+
+  --task-lemon: #fde047;
+  --task-lemon-label: #a16207;
+  --task-peach: #fdba74;
+  --task-peach-label: #c2410c;
+  --task-pink: #f9a8d4;
+  --task-pink-label: #be185d;
+  --task-rose: #fda4af;
+  --task-rose-label: #be123c;
+  --task-lavender: #c4b5fd;
+  --task-lavender-label: #6d28d9;
+  --task-mint: #86efac;
+  --task-mint-label: #15803d;
+  --task-teal: #5eead4;
+  --task-teal-label: #0f766e;
+  --task-sky: #7dd3fc;
+  --task-sky-label: #0369a1;
+
+  /* Timer: deep plum instead of slate (no navy) */
+  --timer-bg: #2e1065;
+  --timer-button: #3b1a7a;
+  --timer-button-border: #5b3a99;
+  --running-dot: #10b981;
+  --running-bg: #6ee7b7;
+  --running-text: #064e3b;
+  --stop: #e11d48;
+
+  --drop-zone: rgba(91, 33, 182, 0.08);
+  --shadow-fab: 0 6px 16px rgba(91, 33, 182, 0.45);
 }
 
 @media (max-width: 767px) {

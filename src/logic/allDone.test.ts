@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Session, SubTask, Task } from '../types';
 import { dayStats, finishedTheDay } from './allDone';
-import { CARD_PALETTE } from './colors';
 import { completeTask } from './tasks';
 
 const DAY = '2026-11-29';
@@ -17,7 +16,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   plannedDate: DAY,
   originalPlannedDate: DAY,
   deadline: null,
-  color: CARD_PALETTE[0]!,
+  color: 'teal',
   order: 0,
   subTasks: [],
   status: 'active',

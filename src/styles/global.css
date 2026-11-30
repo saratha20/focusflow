@@ -98,3 +98,51 @@ p {
   --habit-soft: var(--pastel-pink);
   --habit-strong: var(--pastel-pink-strong);
 }
+
+[data-habit-color='sky'] {
+  --habit-soft: var(--pastel-sky);
+  --habit-strong: var(--pastel-sky-strong);
+}
+
+/* Each task's sticky-note colour (DESIGN.md decision 77). Put data-task-color="lemon" on a card,
+   row or swatch and use var(--task-bg) for the paper and var(--task-label) for the stripe.
+   The theme (Pastel / Vibrant) decides the actual shades in tokens.css. Text stays dark. */
+[data-task-color='lemon'] {
+  --task-bg: var(--task-lemon);
+  --task-label: var(--task-lemon-label);
+}
+
+[data-task-color='peach'] {
+  --task-bg: var(--task-peach);
+  --task-label: var(--task-peach-label);
+}
+
+[data-task-color='pink'] {
+  --task-bg: var(--task-pink);
+  --task-label: var(--task-pink-label);
+}
+
+[data-task-color='rose'] {
+  --task-bg: var(--task-rose);
+  --task-label: var(--task-rose-label);
+}
+
+[data-task-color='lavender'] {
+  --task-bg: var(--task-lavender);
+  --task-label: var(--task-lavender-label);
+}
+
+[data-task-color='mint'] {
+  --task-bg: var(--task-mint);
+  --task-label: var(--task-mint-label);
+}
+
+[data-task-color='teal'] {
+  --task-bg: var(--task-teal);
+  --task-label: var(--task-teal-label);
+}
+
+[data-task-color='sky'] {
+  --task-bg: var(--task-sky);
+  --task-label: var(--task-sky-label);
+}

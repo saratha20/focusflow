@@ -1,5 +1,6 @@
-// Settings → Backup: "Last backup: …", Export backup, Import backup and (Chrome/Edge only)
-// auto-backup. Import checks the file and asks before replacing anything.
+// Settings → 💾 Backup (shown inside its SettingsCard): "Last backup: …", Export backup,
+// Import backup and (Chrome/Edge only) auto-backup. Import checks the file and asks before
+// replacing anything.
 import { backupAgeText } from '../../logic/backup';
 import { useAppData } from '../../state/useAppData';
 import { useBackup } from '../../state/useBackup';
@@ -13,10 +14,7 @@ export function BackupSection() {
   const { lastBackupAt, exportNow } = useBackup();
 
   return (
-    <section className={styles.group} aria-labelledby="backup-heading">
-      <h3 id="backup-heading" className={styles.heading}>
-        Backup
-      </h3>
+    <div className={styles.group}>
       <p className={styles.status}>
         Last backup: <strong>{backupAgeText(lastBackupAt, today)}</strong>
       </p>
@@ -31,6 +29,6 @@ export function BackupSection() {
         <ImportBackupButton />
       </div>
       <AutoBackupSettings />
-    </section>
+    </div>
   );
 }

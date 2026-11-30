@@ -203,8 +203,10 @@ describe('habit colours', () => {
     expect(pickHabitColor([])).toBe('lemon');
     expect(pickHabitColor([coloured('lemon'), coloured('lilac')])).toBe('mint');
     const allFive = (['lemon', 'lilac', 'mint', 'peach', 'pink'] as const).map(coloured);
-    expect(pickHabitColor(allFive)).toBe('lemon'); // all used once → start again
-    expect(pickHabitColor([...allFive, coloured('lemon')])).toBe('lilac');
+    expect(pickHabitColor(allFive)).toBe('sky'); // the 6th colour, so 6 habits all differ
+    const allSix = [...allFive, coloured('sky')];
+    expect(pickHabitColor(allSix)).toBe('lemon'); // all used once → start again
+    expect(pickHabitColor([...allSix, coloured('lemon')])).toBe('lilac');
   });
 
   it('gives older habits without a colour one each, in the order they were added', () => {
@@ -223,12 +225,12 @@ describe('habit colours', () => {
     ]);
   });
 
-  it('turns the old "Sky blue" colour into Lemon (no sky blue anywhere any more)', () => {
-    const old = { ...habit('a'), color: 'sky' } as unknown as Habit;
-    expect(withHabitColors([old, { ...habit('b'), color: 'pink' }]).map((h) => h.color)).toEqual([
-      'lemon',
+  it('has six colours: Sky blue is back as the 6th, and existing colours are kept', () => {
+    expect(HABIT_COLORS).toEqual(['lemon', 'lilac', 'mint', 'peach', 'pink', 'sky']);
+    const sky = { ...habit('a'), color: 'sky' as const };
+    expect(withHabitColors([sky, { ...habit('b'), color: 'pink' }]).map((h) => h.color)).toEqual([
+      'sky',
       'pink',
     ]);
-    expect(HABIT_COLORS).toEqual(['lemon', 'lilac', 'mint', 'peach', 'pink']);
   });
 });

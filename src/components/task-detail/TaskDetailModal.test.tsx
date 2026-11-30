@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { createTask } from '../../logic/tasks';
+import { TASK_COLOR_NAMES } from '../../logic/colors';
 import { getClassifierMemory, getDeletedTasks, getTasks, saveTasks } from '../../storage';
 import type { Task } from '../../types';
 
@@ -129,6 +130,30 @@ describe('Task details popup', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('The task needs a name.');
 
     expect((await getTasks())[0]).toEqual(report); // nothing was saved
+  });
+
+  it('shows the 8 sticky-note colours as named dots, with the current one chosen', async () => {
+    const { user, dialog } = await openEditPopup();
+    const group = within(dialog).getByRole('group', { name: 'Card colour' });
+    const dots = within(group).getAllByRole('radio');
+    expect(dots.map((d) => d.getAttribute('aria-label'))).toEqual([
+      'Lemon',
+      'Peach',
+      'Pink',
+      'Rose',
+      'Lavender',
+      'Mint',
+      'Teal',
+      'Sky',
+    ]);
+    expect(dots.filter((d) => (d as HTMLInputElement).checked)).toHaveLength(1);
+    expect(
+      within(group).getByRole('radio', { name: TASK_COLOR_NAMES[report.color] }),
+    ).toBeChecked();
+
+    await user.click(within(group).getByRole('radio', { name: 'Peach' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect((await getTasks())[0]!.color).toBe('peach'); // saved as a name, not hex values
   });
 
   it('Cancel closes without saving and goes back to the Task Pool', async () => {

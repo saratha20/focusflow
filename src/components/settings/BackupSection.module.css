@@ -5,11 +5,6 @@
   min-width: 0;
 }
 
-.heading {
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .status {
   font-size: 14px;
   color: var(--text-body);

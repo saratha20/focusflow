@@ -2,7 +2,7 @@
 // Kept apart from TaskDetailModal so that file only has to draw the screen.
 import { useState } from 'react';
 import { sameTaskEdits, toTaskEdits, validateTaskEdits, type TaskEdits } from '../../logic/tasks';
-import type { CardColor, Category, Priority, Task } from '../../types';
+import type { TaskColor, Category, Priority, Task } from '../../types';
 import type { EditableSubTask } from './SubTaskEditor';
 
 export function useTaskForm(task: Task) {
@@ -13,7 +13,7 @@ export function useTaskForm(task: Task) {
   const [priority, setPriority] = useState<Priority>(start.priority);
   const [plannedDate, setPlannedDate] = useState(start.plannedDate ?? '');
   const [deadline, setDeadline] = useState(start.deadline ?? '');
-  const [color, setColor] = useState<CardColor>(start.color);
+  const [color, setColor] = useState<TaskColor>(start.color);
   const [notes, setNotes] = useState(start.notes);
   const [subTasks, setSubTasks] = useState<EditableSubTask[]>(() =>
     start.subTasks.map((s) => ({

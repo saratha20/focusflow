@@ -32,7 +32,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-27',
   deadline: '2026-12-01',
-  color: { bg: '#DBEAFE', label: '#2563EB' },
+  color: 'sky',
   order: 2,
   subTasks: [
     {
@@ -107,6 +107,12 @@ describe('exportBackup', () => {
     await saveSettings({ ...DEFAULT_SETTINGS, boardView: 'list' });
     const backup = await exportBackup(1);
     expect(backup.data.settings).toMatchObject({ boardView: 'list' });
+  });
+
+  it('includes the Appearance choices (theme and sticky-note look are part of settings)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, theme: 'vibrant', stickyNoteLook: true });
+    const backup = await exportBackup(1);
+    expect(backup.data.settings).toMatchObject({ theme: 'vibrant', stickyNoteLook: true });
   });
 
   it('includes data added in future versions automatically (any focusflow: item)', async () => {
@@ -187,6 +193,28 @@ describe('importBackup', () => {
     });
     expect(JSON.parse(localStorage.getItem('focusflow:tasks')!)[0].priority).toBe('medium');
     expect(localStorage.getItem('focusflow:schemaVersion')).toBe(String(SCHEMA_VERSION));
+  });
+
+  it('converts an old backup’s hex task colours to names, the same way as saved data', async () => {
+    const withHex = (id: string, bg: string, label: string) => ({
+      ...task(id),
+      color: { bg, label },
+    });
+    await importBackup({
+      app: 'focusflow',
+      formatVersion: 1,
+      schemaVersion: 3,
+      exportedAt: 1,
+      exportedAtText: '',
+      data: {
+        tasks: [withHex('a', '#DBEAFE', '#2563EB'), withHex('b', '#DCFCE7', '#16A34A')],
+        deletedTasks: [{ task: withHex('c', '#EDE9FE', '#7C3AED'), deletedAt: 1 }],
+      },
+    });
+    const tasks = JSON.parse(localStorage.getItem('focusflow:tasks')!) as Task[];
+    expect(tasks.map((t) => t.color)).toEqual(['sky', 'mint']);
+    const bin = JSON.parse(localStorage.getItem('focusflow:deletedTasks')!);
+    expect(bin[0].task.color).toBe('lavender');
   });
 });
 

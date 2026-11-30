@@ -1,13 +1,13 @@
 // Rules for creating and scheduling tasks. Plain functions (no React, no storage),
 // so they are easy to test. Components call these, then save the result via storage.ts.
 import type {
-  CardColor,
   Category,
   Id,
   LocalDate,
   Priority,
   SubTask,
   Task,
+  TaskColor,
   Timestamp,
 } from '../types';
 import { pickColor } from './colors';
@@ -171,7 +171,7 @@ export interface TaskEdits {
   deadline: LocalDate | null;
   category: Category;
   priority: Priority;
-  color: CardColor;
+  color: TaskColor;
   notes: string;
   subTasks: SubTaskEdit[];
 }
@@ -325,9 +325,16 @@ export function restoreTask(task: Task, today: LocalDate): Task {
 
 /** True when two sets of popup values are the same (used to spot unsaved changes). */
 export function sameTaskEdits(a: TaskEdits, b: TaskEdits): boolean {
-  const simple = ['title', 'plannedDate', 'deadline', 'category', 'priority', 'notes'] as const;
+  const simple = [
+    'title',
+    'plannedDate',
+    'deadline',
+    'category',
+    'priority',
+    'color',
+    'notes',
+  ] as const;
   if (simple.some((field) => a[field] !== b[field])) return false;
-  if (a.color.bg !== b.color.bg || a.color.label !== b.color.label) return false;
   if (a.subTasks.length !== b.subTasks.length) return false;
   return a.subTasks.every((sub, i) => {
     const other = b.subTasks[i]!;

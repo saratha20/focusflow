@@ -5,6 +5,7 @@ import type { TabId } from './types';
 import { isAddTaskShortcut } from './logic/shortcuts';
 import { poolCount } from './logic/tasks';
 import { useAppData } from './state/useAppData';
+import { useThemeAttributes } from './state/useThemeAttributes';
 import { WelcomeScreen } from './components/onboarding/WelcomeScreen';
 import { Header } from './components/layout/Header';
 import { PretendDateBanner } from './components/layout/PretendDateBanner';
@@ -30,6 +31,8 @@ export function App() {
   const { user, tasks, settings } = useAppData();
   const [tab, setTab] = useState<TabId>('today');
   const [popup, setPopup] = useState<Popup>('none');
+  // Pastel / Vibrant and the sticky-note look (Settings → Appearance), also on the welcome screen.
+  useThemeAttributes(settings.theme, settings.stickyNoteLook);
 
   // Keyboard shortcut: press N anywhere to add a task.
   useEffect(() => {
