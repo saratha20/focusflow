@@ -83,6 +83,7 @@ export interface Habit {
   id: Id;
   name: string;
   emoji: string | null;          // e.g. "💧"
+  color: HabitColor;             // 'sky' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3)
   createdAt: Timestamp;          // stats only count days from this date
   order: number;
 }
@@ -304,12 +305,13 @@ focusflow/
 | `HabitsPage` | Today's habit list on top, overview below. |
 | `TodayHabitList` / `HabitItem` | Click to tick/untick today; shows 🔥 streak. |
 | `HabitForm` | Add / edit habit (name + emoji); delete. |
-| `HabitOverview` | Week/Month switch with ‹ › arrows and the overall score line. |
+| `HabitOverview` | Week/Month switch with ‹ › arrows, the grid and the habit cards (no score line). |
 | `WeekGrid` | Habits × Mon–Sun grid, today highlighted, past days clickable. |
 | `MonthGrid` | Compact coloured squares for every day of the month. |
 | `HabitCalendar` | Calendar for one habit (opened from the month view). |
-| `HabitStats` | Done / total, %, current streak, best streak. |
-| `DayCheck` | One tickable day square (✓ done, empty missed, ring = today, dashed = future). Used by `WeekGrid` and `HabitCalendar`. |
+| `HabitStats` | Habit cards in the habit's colour: Done (all time), Streak now, Best streak. |
+| `HabitColorPicker` | Colour swatches in Add / Edit habit (same look as task colours). |
+| `DayCheck` | One tickable day square (✓ in the habit's colour = done, red ✗ = missed, empty with ring = today, dashed = future). Used by `WeekGrid` and `HabitCalendar`. |
 | `PeriodNav` | "‹ 30 Nov – 6 Dec ›" arrows (+ "This week" link) for the overview and the calendar. |
 | `EmojiChoice` | Optional emoji in `HabitForm`: suggestions, "None", or type your own. |
 | `StartingHabits` (onboarding/) | Welcome screen: tap habit ideas or type your own (optional). |
@@ -824,6 +826,21 @@ is now the rule we build.
     20 min, 📚 Read 10 pages, 🧘 Meditate, 😴 Sleep before 11 PM) plus "type your own".
     Optional. Habits and ticks are new saved items (`habits`, `habitLogs`), so the data version
     stays 2 and they're included in backups automatically.
+
+**Owner's change request for Sprint 5 (same PR)**
+52. **Missed days are red:** a past day that wasn't ticked shows a red ✗ (week grid and habit
+    calendar) or a light-red square with a red border (month view), tokens `--missed-*`. Today stays an
+    empty box until ticked; future and "before it was added" days are unchanged. The overall
+    "You completed X%…" line and the "Completion %" on habit cards were removed.
+53. **Habit cards count all time:** "Done" = days ticked / days since the habit was added up to
+    today (today only once ticked), e.g. "10 / 12 days". Same numbers in Week and Month views.
+54. **Habit colours:** each habit has its own pastel colour (sky, lilac, mint, peach, pink; lemon
+    stays for small highlights only). New habits get the least-used colour, so habits differ while
+    colours are left. Used on the Today card (left stripe, soft fill when done), the habit card
+    (soft fill) and done squares / ticks (strong shade with a dark ✓). Changeable in Edit habit.
+    Text stays dark on every colour (checked in `contrast.test.ts`). **Data version 3:**
+    `migrateToV3()` gives existing habits colours in the order they were added; older backups get
+    colours on import. Colours are part of backups like everything else.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
