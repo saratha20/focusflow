@@ -65,19 +65,27 @@ async function openApp(tasks: Task[]) {
 const column = (name: 'Personal' | 'Official') =>
   screen.getByRole('region', { name: `${name} tasks` });
 
-const strip = (name: 'Personal' | 'Official') =>
-  screen.getByRole('button', { name: new RegExp(`^Switch to ${name} mode`) });
+/** A button of the "Official | Personal" switch (its name also says how many tasks). */
+const modeButton = (name: 'Personal' | 'Official') =>
+  within(screen.getByRole('group', { name: 'Focus mode' })).getByRole('button', {
+    name: new RegExp(`^${name} \\(`),
+  });
 
 describe('Today board', () => {
-  it('puts Official first: on the board and in the toggle', async () => {
+  it('shows only the chosen list (full width, no side strip); Official first in the switch', async () => {
     await openApp([task('Report'), task('Gym', { category: 'personal' })]);
     const regions = screen
       .getAllByRole('region')
       .map((r) => r.getAttribute('aria-label'))
       .filter((name) => name?.endsWith(' tasks'));
-    expect(regions).toEqual(['Official tasks', 'Personal tasks']);
+    expect(regions).toEqual(['Official tasks']);
     const toggle = within(screen.getByRole('group', { name: 'Focus mode' })).getAllByRole('button');
-    expect(toggle.map((b) => b.textContent)).toEqual(['Official', 'Personal']);
+    // Each button has a small count badge: "Official 1" / "Personal 1".
+    expect(toggle.map((b) => b.textContent)).toEqual(['Official1', 'Personal1']);
+    expect(toggle.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Official (1 task)',
+      'Personal (1 task)',
+    ]);
   });
 
   it("shows today's tasks in the focused list, and hides other days", async () => {
@@ -89,20 +97,19 @@ describe('Today board', () => {
       task('Done already', { status: 'completed' }),
     ]);
     expect(within(column('Official')).getByText('2 tasks')).toBeInTheDocument();
-    expect(within(column('Official')).getByText('IN FOCUS')).toBeInTheDocument();
     expect(within(column('Official')).getByText('Due 30 Nov')).toBeInTheDocument();
     expect(screen.queryByText('Next week thing')).not.toBeInTheDocument();
     expect(screen.queryByText('Done already')).not.toBeInTheDocument();
   });
 
-  it('folds the other list into a quiet strip: only its name and count, no task names', async () => {
+  it('the other list is not shown at all; only its count on the switch', async () => {
     await openApp([
       task('Report'),
       task('Gym: leg day', { category: 'personal', plannedDate: '2026-11-28' }), // rolled over
       task('Call mom', { category: 'personal', deadline: '2026-11-28' }), // overdue
     ]);
-    expect(within(column('Personal')).getByText('Personal · 2')).toBeInTheDocument();
-    expect(strip('Personal')).toHaveAccessibleName('Switch to Personal mode (2 tasks)');
+    expect(screen.queryByRole('region', { name: 'Personal tasks' })).not.toBeInTheDocument();
+    expect(modeButton('Personal')).toHaveAccessibleName('Personal (2 tasks)');
     // Nothing from the Personal cards is shown: no names, no badges.
     expect(screen.queryByText('Gym: leg day')).not.toBeInTheDocument();
     expect(screen.queryByText('Call mom')).not.toBeInTheDocument();
@@ -110,25 +117,19 @@ describe('Today board', () => {
     expect(screen.queryByText('Overdue')).not.toBeInTheDocument();
   });
 
-  it('switches mode by clicking the strip (or the toggle), and remembers it', async () => {
+  it('switches mode with the Official | Personal switch, and remembers it', async () => {
     const user = await openApp([task('Report'), task('Gym', { category: 'personal' })]);
-    expect(screen.getByRole('button', { name: 'Official' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(modeButton('Official')).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(strip('Personal'));
-    expect(within(column('Personal')).getByText('IN FOCUS')).toBeInTheDocument();
+    await user.click(modeButton('Personal'));
+    expect(column('Personal')).toBeInTheDocument();
     expect(screen.getByText('Gym')).toBeInTheDocument();
     expect(screen.queryByText('Report')).not.toBeInTheDocument();
-    expect(within(column('Official')).getByText('Official · 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Personal' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.queryByRole('region', { name: 'Official tasks' })).not.toBeInTheDocument();
+    expect(modeButton('Personal')).toHaveAttribute('aria-pressed', 'true');
     expect((await getSettings()).focusMode).toBe('personal');
 
-    await user.click(screen.getByRole('button', { name: 'Official' }));
+    await user.click(modeButton('Official'));
     expect(screen.getByText('Report')).toBeInTheDocument();
     expect((await getSettings()).focusMode).toBe('official');
   });
@@ -166,7 +167,7 @@ describe('rollover', () => {
     expect(invoice.className).toMatch(/overdue/);
 
     // The Personal task rolled over too: switch to Personal mode to see it.
-    await userEvent.click(strip('Personal'));
+    await userEvent.click(modeButton('Personal'));
     expect(within(column('Personal')).getByText('From yesterday')).toBeInTheDocument();
 
     const saved = await getTasks();
@@ -318,10 +319,11 @@ describe('priority on the board', () => {
 });
 
 describe('daily motivation', () => {
-  it('is no longer on the Today screen (it moved to the "All done for today!" screen)', async () => {
+  it('is not in the Today content (only in the header and on the "All done" screen)', async () => {
     await openAppWithView([]);
     expect(screen.queryByRole('figure', { name: "Today's motivation" })).not.toBeInTheDocument();
-    expect(screen.queryByText(quoteForDate('2026-11-29').text, { exact: false })).toBeNull();
+    const main = screen.getByRole('main');
+    expect(within(main).queryByText(quoteForDate('2026-11-29').text, { exact: false })).toBeNull();
   });
 });
 
@@ -398,3 +400,27 @@ async function openAppWithView(tasks: Task[]) {
   await screen.findByRole('button', { name: 'Today, 29 Nov' });
   return { view };
 }
+
+describe('daily quote in the header', () => {
+  it("shows today's quote in the header (full quote on hover), and a different one tomorrow", async () => {
+    const { view } = await openAppWithView([]);
+    const header = screen.getByRole('banner');
+    const today = quoteForDate('2026-11-29');
+    const line = within(header).getByText(today.text, { exact: false });
+    expect(line).toHaveAttribute('title', expect.stringContaining(today.text));
+
+    view.unmount();
+    vi.setSystemTime(new Date(2026, 10, 30, 9, 0));
+    render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await screen.findByRole('button', { name: 'Today, 30 Nov' });
+    expect(
+      within(screen.getByRole('banner')).getByText(quoteForDate('2026-11-30').text, {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
+});

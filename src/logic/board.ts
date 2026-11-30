@@ -118,3 +118,42 @@ export function moveInArrangement(
   next[to] = [...next[to].slice(0, index), id, ...next[to].slice(index)];
   return next;
 }
+
+// ---------------------------------------------------------------------------
+// Drag-and-drop drops (owner's round 3: no side strip any more). A card can be dropped:
+// - on another card or on the open list → reordered there;
+// - on the OTHER category's button in the "Official | Personal" switch → moved to the end of
+//   that category (its drop id is "move-to-personal" / "move-to-official").
+// ---------------------------------------------------------------------------
+
+/** The drop id of the switch button that moves a card to `category`. */
+export function moveToDropId(category: Category): string {
+  return `move-to-${category}`;
+}
+
+/** Which category a drop id belongs to: a list ("personal"), a card id, or null if unknown. */
+export function columnOfDropId(id: unknown, arrangement: BoardArrangement): Category | null {
+  if (id === 'personal' || id === 'official') return id;
+  if (arrangement.personal.includes(id as Id)) return 'personal';
+  if (arrangement.official.includes(id as Id)) return 'official';
+  return null;
+}
+
+/**
+ * The board after a card is dropped. `overId` is what it was dropped on (null = nowhere:
+ * the arrangement stays as it is).
+ */
+export function finishDrop(
+  arrangement: BoardArrangement,
+  cardId: Id,
+  overId: unknown,
+): BoardArrangement {
+  for (const category of ['personal', 'official'] as const) {
+    if (overId === moveToDropId(category)) {
+      return moveInArrangement(arrangement, cardId, category, Infinity);
+    }
+  }
+  const to = columnOfDropId(overId, arrangement);
+  if (!to || overId === to) return arrangement; // dropped on an empty part of the list
+  return moveInArrangement(arrangement, cardId, to, arrangement[to].indexOf(overId as Id));
+}

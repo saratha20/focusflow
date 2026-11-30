@@ -7,6 +7,11 @@
 }
 
 .option {
+  position: relative; /* for the "Drop to move" hint */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: var(--tap-min);
   padding: 0 16px;
   border: none;
@@ -29,6 +34,64 @@
 .official[aria-pressed='true'] {
   background: var(--official);
   color: var(--surface);
+}
+
+/* Small count badge: "Official 1". */
+.badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--card-button);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+[aria-pressed='true'] > .badge {
+  background: var(--badge-on-dark);
+}
+
+/* While a card is dragged: the other button is a drop target (dashed outline, soft fill). */
+.target {
+  outline: 2px dashed var(--column-color);
+  outline-offset: -2px;
+  background: var(--column-soft);
+  color: var(--column-color);
+}
+
+/* The card is right over it: stronger highlight. */
+.target.over {
+  outline-style: solid;
+  box-shadow: var(--shadow-hover);
+  transform: scale(1.04);
+}
+
+.official {
+  --column-color: var(--official);
+  --column-soft: var(--official-soft);
+}
+
+.personal {
+  --column-color: var(--personal);
+  --column-soft: var(--personal-soft);
+}
+
+/* "Drop to move" in a little bubble under the button. */
+.hint {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--column-color);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-task);
 }
 
 @media (max-width: 767px) {

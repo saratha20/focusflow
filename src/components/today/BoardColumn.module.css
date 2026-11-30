@@ -1,12 +1,15 @@
+/* The one list on the board: full width, white, coloured top border. */
 .column {
+  position: relative; /* the plant drawing is placed in its corner */
+  isolation: isolate; /* keeps the drawing behind the cards, inside this list */
   min-width: 0;
+  min-height: 220px;
+  background: var(--surface);
+  padding: 14px 18px 18px;
   border-radius: var(--radius-panel);
-  /* Smoothly grow / shrink when the mode changes. */
-  transition:
-    flex-grow 0.35s ease,
-    flex-basis 0.35s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  box-shadow: var(--shadow-card);
+  border-top: 5px solid var(--column-color);
+  transition: background-color 0.15s ease;
 }
 
 .personal {
@@ -19,16 +22,7 @@
   --column-soft: var(--official-soft);
 }
 
-/* ---- In focus: fills the board ---- */
-.focused {
-  flex: 1 1 0;
-  background: var(--surface);
-  padding: 14px 18px 18px;
-  box-shadow: var(--shadow-card);
-  border-top: 5px solid var(--column-color);
-}
-
-.focused.over {
+.over {
   background: var(--drop-zone);
 }
 
@@ -52,16 +46,6 @@
   color: var(--column-color);
   background: var(--column-soft);
   padding: 2px 9px;
-  border-radius: var(--radius-pill);
-}
-
-.inFocus {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--surface);
-  background: var(--column-color);
-  padding: 3px 10px;
   border-radius: var(--radius-pill);
 }
 
@@ -100,57 +84,7 @@
   padding: 18px 8px;
   border: 2px dashed var(--border);
   border-radius: var(--radius-card);
-}
-
-/* ---- Not in focus: a slim, quiet strip ---- */
-.strip {
-  flex: 0 0 60px;
-  align-self: stretch;
-  min-height: 220px;
-  display: flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.strip:hover {
-  background: var(--surface-muted);
-}
-
-/* While a card is dragged over the strip, show it will land in that category. */
-.strip.over {
-  background: var(--column-soft);
-  border: 2px dashed var(--column-color);
-}
-
-.stripButton {
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 18px 0;
-  border: none;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--text-quiet);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  animation: fade-in 0.35s ease;
-}
-
-.stripButton:hover,
-.over .stripButton {
-  color: var(--text-muted);
-}
-
-.stripText {
-  writing-mode: vertical-rl; /* written top-to-bottom */
-  white-space: nowrap;
-}
-
-.arrow {
-  display: none; /* only on phones */
+  background: var(--surface); /* stays readable over the plant drawing */
 }
 
 @keyframes fade-in {
@@ -159,45 +93,20 @@
   }
 }
 
-/* ---- Phones: the strip becomes a thin bar under the focused list ---- */
 @media (max-width: 767px) {
-  .focused {
-    flex-basis: 100%;
+  .column {
     padding: 14px;
   }
 
   .cards {
     grid-template-columns: 1fr;
   }
-
-  .strip {
-    flex: 0 0 auto;
-    width: 100%;
-    min-height: 0;
-    order: 1; /* always below the focused list */
-  }
-
-  .stripButton {
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    min-height: 48px;
-  }
-
-  .stripText {
-    writing-mode: horizontal-tb;
-  }
-
-  .arrow {
-    display: inline;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .column,
   .cards,
-  .rows,
-  .stripButton {
+  .rows {
     transition: none;
     animation: none;
   }

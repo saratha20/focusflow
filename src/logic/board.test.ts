@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { SubTask, Task } from '../types';
-import { applyBoardOrder, buildBoard, cardStatus, moveInArrangement } from './board';
+import {
+  applyBoardOrder,
+  buildBoard,
+  cardStatus,
+  columnOfDropId,
+  finishDrop,
+  moveInArrangement,
+  moveToDropId,
+} from './board';
 
 const sub = (overrides: Partial<SubTask> = {}): SubTask => ({
   id: 's',
@@ -213,5 +221,41 @@ describe('priority order', () => {
       ['o-med', 'personal', 1],
       ['p-low', 'personal', 2],
     ]);
+  });
+});
+
+describe('finishDrop (dropping a dragged card)', () => {
+  const board = { official: ['a', 'b', 'c'], personal: ['x', 'y'] };
+
+  it('dropped on the Personal button of the switch: moves to the end of Personal', () => {
+    expect(finishDrop(board, 'b', moveToDropId('personal'))).toEqual({
+      official: ['a', 'c'],
+      personal: ['x', 'y', 'b'],
+    });
+  });
+
+  it('dropped on the Official button: moves a Personal card to the end of Official', () => {
+    expect(finishDrop(board, 'x', 'move-to-official')).toEqual({
+      official: ['a', 'b', 'c', 'x'],
+      personal: ['y'],
+    });
+  });
+
+  it('dropped on another card: takes that card’s place in the same list', () => {
+    expect(finishDrop(board, 'c', 'a')).toEqual({
+      official: ['c', 'a', 'b'],
+      personal: ['x', 'y'],
+    });
+  });
+
+  it('dropped on the empty part of the list, or nowhere: nothing changes', () => {
+    expect(finishDrop(board, 'a', 'official')).toBe(board);
+    expect(finishDrop(board, 'a', null)).toBe(board);
+  });
+
+  it('knows which list a drop id belongs to', () => {
+    expect(columnOfDropId('y', board)).toBe('personal');
+    expect(columnOfDropId('official', board)).toBe('official');
+    expect(columnOfDropId('move-to-personal', board)).toBeNull();
   });
 });
