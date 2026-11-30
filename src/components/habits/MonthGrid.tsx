@@ -10,7 +10,10 @@ interface Props {
   onOpenCalendar: (habit: Habit) => void;
 }
 
-/** Compact month view: one small square per day (filled = done, outline = missed). */
+/**
+ * Compact month view: one small square per day. Filled in the habit's colour = done,
+ * red with a ✗ = missed. Today stays an empty box until it's ticked (never "missed").
+ */
 export function MonthGrid({ days, onOpenCalendar }: Props) {
   const { habits, habitLogs, today } = useHabits();
   const rows = habitGrid(habits, habitLogs, days, today);
@@ -57,7 +60,9 @@ export function MonthGrid({ days, onOpenCalendar }: Props) {
                       className={styles.square}
                       data-state={state}
                       data-today={day === today || undefined}
-                    />
+                    >
+                      {state === 'missed' ? '✗' : null}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -71,7 +76,10 @@ export function MonthGrid({ days, onOpenCalendar }: Props) {
           habit's colour)
         </li>
         <li>
-          <span className={styles.square} data-state="missed" /> Missed
+          <span className={styles.square} data-state="missed">
+            ✗
+          </span>{' '}
+          Missed
         </li>
         <li>
           <span className={styles.square} data-state="future" /> Not yet

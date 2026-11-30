@@ -64,7 +64,10 @@
 /* Filled in the habit's colour = done, red = missed, outline = today (not ticked yet),
    dashed = future, dotted = before the habit existed. */
 .square {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   aspect-ratio: 1;
   min-width: 10px;
   border-radius: 3px;
@@ -80,6 +83,10 @@
 .square[data-state='missed'] {
   background: var(--missed-bg);
   border-color: var(--missed-border);
+  color: var(--missed-text);
+  font-weight: 800;
+  line-height: 1;
+  font-size: 16px; /* squares are about 20px on laptops (smaller on phones, see below) */
 }
 
 .square[data-state='future'] {
@@ -118,7 +125,8 @@
 }
 
 .legend .square {
-  width: 14px;
+  width: 16px;
+  font-size: 13px;
 }
 
 /* Phones: each habit's name sits above its squares, which wrap onto two rows. */
@@ -131,6 +139,10 @@
   .corner,
   .header {
     display: none;
+  }
+
+  .square[data-state='missed'] {
+    font-size: 13px; /* squares are about 16px on a 375px phone */
   }
 
   .squares {

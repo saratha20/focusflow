@@ -150,6 +150,18 @@ describe('Habits tab', () => {
     await user.click(screen.getByRole('button', { name: 'Month' }));
     expect(screen.getByText('November 2026')).toBeInTheDocument();
 
+    // Missed days (20–29 Nov) show a red ✗, like the week grid; today is an empty box.
+    const squares = [...document.querySelectorAll<HTMLElement>('[data-habit-color] > span')];
+    const missed = squares.filter((sq) => sq.dataset.state === 'missed');
+    expect(missed).toHaveLength(10);
+    expect(missed.every((sq) => sq.textContent === '✗')).toBe(true);
+    const todaySquare = squares.find((sq) => sq.hasAttribute('data-today'))!;
+    expect(todaySquare.dataset.state).toBe('open');
+    expect(todaySquare.textContent).toBe('');
+    // The key below the grid shows the same ✗ for "Missed".
+    const key = screen.getByRole('list', { name: 'What the squares mean' });
+    expect(within(key).getByText('Missed').closest('li')).toHaveTextContent('✗ Missed');
+
     await user.click(screen.getByRole('button', { name: /^Water: 0 of 10 days done/ }));
     const calendar = screen.getByRole('dialog', { name: 'Water' });
     await user.click(within(calendar).getByRole('button', { name: /Water, Sunday 29 November/ }));

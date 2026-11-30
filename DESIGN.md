@@ -829,7 +829,8 @@ is now the rule we build.
 
 **Owner's change request for Sprint 5 (same PR)**
 52. **Missed days are red:** a past day that wasn't ticked shows a red ✗ (week grid and habit
-    calendar) or a light-red square with a red border (month view), tokens `--missed-*`. Today stays an
+    calendar) or a light-red square with a red border and a red ✗ (month view, also in its colour
+    key; the ✗ is 16px on laptops, 13px on phones), tokens `--missed-*`. Today stays an
     empty box until ticked; future and "before it was added" days are unchanged. The overall
     "You completed X%…" line and the "Completion %" on habit cards were removed.
 53. **Habit cards count all time:** "Done" = days ticked / days since the habit was added up to
