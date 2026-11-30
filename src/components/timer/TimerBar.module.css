@@ -62,11 +62,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+.help {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+/* No timer yet: the clock waits at 00:00:00 in a quieter colour. */
+.idleClock {
+  color: var(--text-subtle);
+}
+
 .buttons {
   display: flex;
   gap: 10px;
 }
 
+.start,
 .pause,
 .stop {
   display: flex;
@@ -96,6 +108,23 @@
 
 .stop:hover {
   filter: brightness(0.92);
+}
+
+/* The one Start button: bright green so it's easy to find. */
+.start {
+  border: none;
+  background: var(--running-bg);
+  color: var(--running-text);
+}
+
+.start:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.start:disabled {
+  background: var(--timer-button);
+  color: var(--text-subtle);
+  cursor: not-allowed;
 }
 
 .srOnly {

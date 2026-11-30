@@ -58,6 +58,7 @@
   --running-dot: #34d399;
   --running-bg: #a7f3d0;
   --running-text: #065f46;
+  --selected-ring: #0f172a; /* ring + "Selected" tag on the picked task (white text: 17:1) */
   --stop: #f43f5e;
   --rolled-bg: #fde68a;
   --rolled-text: #78350f;

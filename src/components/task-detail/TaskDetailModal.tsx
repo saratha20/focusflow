@@ -1,6 +1,6 @@
-// "Task details" popup, opened by clicking a card on the Today board or a task in the Task Pool.
-// Change name, category, dates, colour, notes and sub-tasks; tick sub-tasks; delete the task;
-// start the timer on a sub-task (this closes the popup so the timer bar can be seen).
+// "Task details" popup, opened by ✏️ on a card / row on the Today board or a task in the Task Pool.
+// Change name, category, dates, colour, notes and sub-tasks; tick sub-tasks; delete the task.
+// (Timing a sub-task: pick it on the timer bar, then Start.)
 import { useRef, useState, type FormEvent } from 'react';
 import { deleteConfirmMessage } from '../../logic/tasks';
 import { useAppData } from '../../state/useAppData';
@@ -18,11 +18,9 @@ import { ColorPicker } from './ColorPicker';
 import { ConfirmDelete } from './ConfirmDelete';
 import { NameField } from './NameField';
 import { NotesField } from './NotesField';
-import { SaveBeforeStartDialog } from './SaveBeforeStartDialog';
 import { SubTasksField } from './SubTasksField';
 import { TaskDateFields } from './TaskDateFields';
 import styles from './TaskDetailModal.module.css';
-import { useSubTaskStart } from './useSubTaskStart';
 import { useSubTaskTicks } from './useSubTaskTicks';
 import { useTaskForm } from './useTaskForm';
 
@@ -37,7 +35,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
   const showNotice = useNotice();
   const { completeWithCelebration } = useTimerFlow();
   const { tick, askComplete, closeAskComplete } = useSubTaskTicks(task);
-  const { values, set, edits, isDirty, problem, trySave } = useTaskForm(task);
+  const { values, set, edits, problem, trySave } = useTaskForm(task);
   const { title, category, priority, plannedDate, deadline, color, notes, subTasks } = values;
   const [saveError, setSaveError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,8 +59,6 @@ export function TaskDetailModal({ task, onClose }: Props) {
     if (await saveEdits()) onClose();
   }
 
-  const subTaskStart = useSubTaskStart({ taskId: task.id, isDirty, saveEdits, onClose });
-
   async function confirmDelete() {
     setBusy(true);
     await deleteTask(task.id);
@@ -78,17 +74,6 @@ export function TaskDetailModal({ task, onClose }: Props) {
     setConfirmingDelete(false);
     // Put the cursor back on "Delete task" once the form is showing again.
     requestAnimationFrame(() => deleteButtonRef.current?.focus());
-  }
-
-  if (subTaskStart.asking) {
-    return (
-      <SaveBeforeStartDialog
-        busy={busy}
-        onSave={() => void subTaskStart.save()}
-        onDiscard={subTaskStart.discard}
-        onCancel={subTaskStart.cancel}
-      />
-    );
   }
 
   if (askComplete) {
@@ -138,7 +123,6 @@ export function TaskDetailModal({ task, onClose }: Props) {
           parentDeadline={deadline || null}
           onChange={set.setSubTasks}
           onTick={(id, done) => void tick(id, done)}
-          onStart={subTaskStart.start}
         />
         <ColorPicker value={color} onChange={set.setColor} />
         <NotesField value={notes} onChange={set.setNotes} />

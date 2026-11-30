@@ -1,0 +1,40 @@
+/* Small pill buttons on the dark timer bar: "Whole task", "Collect data", … */
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.choice {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--timer-button-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.choice:hover {
+  background: var(--timer-button);
+}
+
+/* The chosen one: filled white with dark text, plus a ✓ (not colour alone). */
+.choice[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--surface);
+}
+
+.choice[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+@media (max-width: 767px) {
+  .choice {
+    min-height: var(--tap-min);
+  }
+}

@@ -1,0 +1,31 @@
+/* A smaller cousin of the mode toggle, sitting at the top right of the board. */
+.toggle {
+  display: inline-flex;
+  background: var(--toggle-track);
+  padding: 3px;
+  border-radius: var(--radius-button);
+  gap: 3px;
+}
+
+.option {
+  min-height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.option[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-task);
+}
+
+@media (max-width: 767px) {
+  .option {
+    min-height: var(--tap-min);
+  }
+}

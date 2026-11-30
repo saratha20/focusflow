@@ -1,10 +1,11 @@
 // The Today tab: date and greeting, the mode toggle, the backup reminder (when due),
-// the timer bar and the Personal/Official board.
+// the timer bar (always shown here), the "Cards | List" switch and the Personal/Official board.
 import { useAppData } from '../../state/useAppData';
 import type { Category, Id } from '../../types';
 import { TimerBar } from '../timer/TimerBar';
 import { BackupReminder } from './BackupReminder';
 import { Board } from './Board';
+import { BoardViewToggle } from './BoardViewToggle';
 import { DayHeading } from './DayHeading';
 import { ModeToggle } from './ModeToggle';
 import styles from './TodayPage.module.css';
@@ -27,19 +28,28 @@ export function TodayPage({ userName, onOpenTask }: Props) {
         />
       </section>
       <BackupReminder />
-      <TimerBar />
+      <TimerBar alwaysShow />
+      <div className={styles.boardTools}>
+        <BoardViewToggle
+          value={settings.boardView}
+          onChange={(boardView) => updateSettings({ boardView })}
+        />
+      </div>
       <Board
         today={today}
         focusMode={settings.focusMode}
+        view={settings.boardView}
         onOpenTask={onOpenTask}
         onSwitchMode={switchMode}
       />
       <p className={styles.hint}>
         <span className={styles.laptopHint}>
-          Drag cards to reorder, or drop a card on the slim strip to move it to the other list.
+          Click a task to pick it, then press Start. ✏️ opens its details. Drag to reorder, or drop
+          it on the slim strip to move it to the other list.
         </span>
         <span className={styles.phoneHint}>
-          Press and hold a card to drag it; drop it on the bar below to move it to the other list.
+          Tap a task to pick it, then press Start. Press and hold to drag; drop it on the bar below
+          to move it to the other list.
         </span>
       </p>
     </>

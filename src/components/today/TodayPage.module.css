@@ -6,6 +6,12 @@
   gap: 16px;
 }
 
+.boardTools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -8px; /* sit close to the board */
+}
+
 .hint {
   font-size: 13px;
   color: var(--text-muted);

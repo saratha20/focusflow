@@ -71,7 +71,10 @@ const strip = (name: 'Personal' | 'Official') =>
 describe('Today board', () => {
   it('puts Official first: on the board and in the toggle', async () => {
     await openApp([task('Report'), task('Gym', { category: 'personal' })]);
-    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'));
+    const regions = screen
+      .getAllByRole('region')
+      .map((r) => r.getAttribute('aria-label'))
+      .filter((name) => name?.endsWith(' tasks'));
     expect(regions).toEqual(['Official tasks', 'Personal tasks']);
     const toggle = within(screen.getByRole('group', { name: 'Focus mode' })).getAllByRole('button');
     expect(toggle.map((b) => b.textContent)).toEqual(['Official mode', 'Personal mode']);
@@ -192,7 +195,7 @@ describe('rollover', () => {
 describe('task details from the board', () => {
   it('opens on click; ticking a sub-task saves straight away', async () => {
     const user = await openApp([task('Report', { subTasks: [sub('a'), sub('b')] })]);
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Report' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
 
     await user.click(within(dialog).getByRole('checkbox', { name: 'Sub-task 1 done' }));
@@ -205,7 +208,7 @@ describe('task details from the board', () => {
 
   it('changes the card colour and notes', async () => {
     const user = await openApp([task('Report')]);
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Report' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
     await user.click(within(dialog).getByRole('radio', { name: 'Violet' }));
     await user.type(within(dialog).getByLabelText(/Notes/), 'Ask Sam for the figures');
@@ -229,7 +232,7 @@ describe('overdue task that rolled over (bug fix)', () => {
         <App />
       </AppDataProvider>,
     );
-    await user.click(await screen.findByRole('button', { name: 'Reply to invoice emails' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Reply to invoice emails' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
 
     // Gentle note, not a red error
@@ -261,7 +264,7 @@ describe('overdue task that rolled over (bug fix)', () => {
         <App />
       </AppDataProvider>,
     );
-    await user.click(await screen.findByRole('button', { name: 'Reply to invoice emails' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Reply to invoice emails' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
     const lastDay = within(dialog).getByLabelText(/^Last day/);
 
@@ -301,7 +304,7 @@ describe('priority on the board', () => {
       task('First', { priority: 'medium', order: 0 }),
       task('Second', { priority: 'medium', order: 1 }),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Second' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Second' }));
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
     await user.click(within(dialog).getByRole('button', { name: 'High' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }));

@@ -1,16 +1,19 @@
-// Runs the timer "journey": Start (asking "Switch tasks?" if another task is being timed),
-// Stop → "Did you complete this task?" → celebration (or "All sub-tasks done?" for sub-tasks).
-// It keeps track of which question is showing; TimerFlowDialogs draws it.
+// Runs the timer "journey": pick a task (asking "Switch to …?" if another task is being timed),
+// Start, Stop → "Did you complete this task?" → celebration (or "All sub-tasks done?" for
+// sub-tasks). It keeps track of the picked task and which question is showing;
+// TimerFlowDialogs draws the question.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { dayStats, finishedTheDay } from '../../logic/allDone';
 import { nowMs } from '../../logic/dates';
 import { allSubTasksDone, completeTask, restoreTask, setSubTaskDone } from '../../logic/tasks';
+import { clickTaskAction } from '../../logic/selection';
 import { formatDuration, timeSpentMs } from '../../logic/timer';
 import { TimerFlowContext, type TimerFlow } from '../../state/timerFlow';
 import { useAppData } from '../../state/useAppData';
 import { useSound } from '../../state/useSound';
+import { useTaskSelection } from '../../state/useTaskSelection';
 import { useTimer } from '../../state/useTimer';
-import type { Id } from '../../types';
+import type { Id, TimerSelection } from '../../types';
 import { TimerFlowDialogs, type FlowStep } from './TimerFlowDialogs';
 
 export function TimerFlowProvider({ children }: { children: ReactNode }) {
@@ -22,20 +25,35 @@ export function TimerFlowProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
 
-  const requestStart = useCallback(
+  const { selected, setPicked } = useTaskSelection(tasks, today, activeTimer);
+
+  const select = useCallback(
     (taskId: Id, subTaskId: Id | null) => {
-      const same = activeTimer?.taskId === taskId && activeTimer.subTaskId === subTaskId;
-      if (same && activeTimer.status === 'paused') void timer.resume();
-      else if (activeTimer && !same) setStep({ kind: 'switch', taskId, subTaskId });
-      else if (!activeTimer) void timer.start(taskId, subTaskId);
+      const action = clickTaskAction(activeTimer, taskId);
+      if (action === 'select') setPicked({ taskId, subTaskId });
+      else if (action === 'askSwitch') setStep({ kind: 'switch', taskId });
     },
-    [activeTimer, timer],
+    [activeTimer, setPicked],
   );
 
-  const requestStop = useCallback(async () => {
-    const stopped = await timer.stop();
-    if (stopped) setStep({ kind: 'stop', ...stopped });
-  }, [timer]);
+  const startSelected = useCallback(() => {
+    if (selected && !activeTimer) void timer.start(selected.taskId, selected.subTaskId);
+  }, [selected, activeTimer, timer]);
+
+  /**
+   * Stop saves the time, then asks "Did you complete this task?".
+   * `next` = what stays selected afterwards: the stopped task itself (so "Not yet" keeps it
+   * picked), or the new task when switching.
+   */
+  const stopAndAsk = useCallback(
+    async (next?: TimerSelection) => {
+      const stopped = await timer.stop();
+      if (!stopped) return;
+      setPicked(next ?? { taskId: stopped.timer.taskId, subTaskId: stopped.timer.subTaskId });
+      setStep({ kind: 'stop', ...stopped });
+    },
+    [timer, setPicked],
+  );
 
   const completeWithCelebration = useCallback(
     async (taskId: Id) => {
@@ -102,8 +120,14 @@ export function TimerFlowProvider({ children }: { children: ReactNode }) {
   );
 
   const flow = useMemo<TimerFlow>(
-    () => ({ requestStart, requestStop: () => void requestStop(), completeWithCelebration }),
-    [requestStart, requestStop, completeWithCelebration],
+    () => ({
+      selected,
+      select,
+      startSelected,
+      requestStop: () => void stopAndAsk(),
+      completeWithCelebration,
+    }),
+    [selected, select, startSelected, stopAndAsk, completeWithCelebration],
   );
 
   return (
@@ -114,9 +138,10 @@ export function TimerFlowProvider({ children }: { children: ReactNode }) {
         toast={toast}
         onToastDone={clearToast}
         onClose={() => setStep(null)}
-        onSwitch={(taskId, subTaskId) => {
+        onSwitch={(taskId) => {
+          // Switch = Stop exactly as the Stop button does (same question), then pick the new task.
           setStep(null);
-          void timer.start(taskId, subTaskId);
+          void stopAndAsk({ taskId, subTaskId: null });
         }}
         onTaskDone={(taskId) => void completeWithCelebration(taskId)}
         onSubTaskDone={(taskId, subTaskId) => void finishSubTask(taskId, subTaskId)}

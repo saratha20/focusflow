@@ -1,0 +1,116 @@
+/* Small pieces shared by TaskCard (grid) and TaskRow (list). */
+
+/* ⠿ and ✏️: they sit ABOVE the invisible "select" layer so they stay clickable. */
+.iconButton {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconButton:hover {
+  background: var(--card-button);
+}
+
+.handle {
+  opacity: 0.45;
+  cursor: grab;
+}
+
+.handle:hover,
+.handle:focus-visible {
+  opacity: 1;
+}
+
+/* The task name; its ::after layer stretches over the whole card / row (which must be
+   position: relative), so clicking anywhere on the card selects it. */
+.select {
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.select::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+/* Keyboard focus: outline the whole card, not just the name. */
+.select:focus-visible {
+  outline: none;
+}
+
+.select:focus-visible::after {
+  outline: 3px solid var(--official);
+  outline-offset: 2px;
+}
+
+/* "Running" / "Paused" / "Selected" */
+.tag {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.running {
+  color: var(--running-text);
+  background: var(--running-bg);
+}
+
+.paused,
+.selected {
+  color: var(--surface);
+  background: var(--selected-ring);
+}
+
+.overdueBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  color: var(--overdue-badge-text);
+  background: var(--overdue-badge-bg);
+  border: 1.5px solid var(--overdue-badge-border);
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+
+.rolled {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--rolled-text);
+  background: var(--rolled-bg);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .iconButton {
+    width: var(--tap-min);
+    height: var(--tap-min);
+  }
+}

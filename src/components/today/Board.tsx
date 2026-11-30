@@ -19,13 +19,14 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { buildBoard, moveInArrangement, type BoardArrangement } from '../../logic/board';
 import { useTasks } from '../../state/useTasks';
-import type { Category, Id, LocalDate } from '../../types';
+import type { BoardView, Category, Id, LocalDate } from '../../types';
 import { BoardColumn } from './BoardColumn';
 import styles from './Board.module.css';
 
 interface Props {
   today: LocalDate;
   focusMode: Category;
+  view: BoardView;
   onOpenTask: (id: Id) => void;
   onSwitchMode: (mode: Category) => void;
 }
@@ -35,7 +36,7 @@ const ORDER: Category[] = ['official', 'personal'];
 
 const isColumn = (id: unknown): id is Category => id === 'personal' || id === 'official';
 
-export function Board({ today, focusMode, onOpenTask, onSwitchMode }: Props) {
+export function Board({ today, focusMode, view, onOpenTask, onSwitchMode }: Props) {
   const { tasks, arrangeBoard } = useTasks();
   const columns = buildBoard(tasks, today);
   const saved: BoardArrangement = {
@@ -48,7 +49,7 @@ export function Board({ today, focusMode, onOpenTask, onSwitchMode }: Props) {
   const arrangement = dragging ?? saved;
 
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), // a click still opens the card
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), // a click still selects the card
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }), // press and hold
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
@@ -129,6 +130,7 @@ export function Board({ today, focusMode, onOpenTask, onSwitchMode }: Props) {
             category={category}
             cards={cardsFor(category)}
             focused={focusMode === category}
+            view={view}
             today={today}
             onOpenTask={onOpenTask}
             onSwitchMode={onSwitchMode}

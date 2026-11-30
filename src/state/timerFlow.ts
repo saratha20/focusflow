@@ -1,14 +1,24 @@
 import { createContext } from 'react';
-import type { Id } from '../types';
+import type { Id, TimerSelection } from '../types';
 
 /**
  * The timer "journey" that involves questions and celebrations:
- * Start (maybe "Switch tasks?") → Stop → "Did you complete this task?" → celebration.
+ * pick a task → Start → Stop → "Did you complete this task?" → celebration.
  * Any component can use it with useTimerFlow().
  */
 export interface TimerFlow {
-  /** Start (or resume) the timer on a task or sub-task. Asks first if another task is being timed. */
-  requestStart: (taskId: Id, subTaskId: Id | null) => void;
+  /**
+   * The task (or sub-task) shown on the timer bar: the one being timed, otherwise the one the
+   * user picked. null = nothing picked ("Pick a task").
+   */
+  selected: TimerSelection | null;
+  /**
+   * Pick a task (or one of its sub-tasks) for the timer bar. If a timer is on ANOTHER task,
+   * asks "Switch to …? The current timer will stop." first.
+   */
+  select: (taskId: Id, subTaskId: Id | null) => void;
+  /** Start the timer on the selected task / sub-task (the timer bar's Start button). */
+  startSelected: () => void;
   /** Stop the timer and ask "Did you complete this task?". */
   requestStop: () => void;
   /** Mark a task complete (stopping its timer if needed) and celebrate. */

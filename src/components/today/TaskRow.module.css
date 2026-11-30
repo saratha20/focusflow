@@ -1,0 +1,93 @@
+/* A slim one-line row for the "List" view. Full width; wraps onto two lines on narrow screens. */
+.row {
+  position: relative; /* the "select" layer covers the whole row */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
+  border-left: 6px solid; /* the task's own colour (set in TaskRow.tsx) */
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-task);
+  cursor: grab;
+  touch-action: manipulation;
+  transition: box-shadow 0.25s ease;
+}
+
+.row:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+/* Red border like overdue cards (the left colour stripe stays). */
+.overdue {
+  border-top: 2px solid var(--overdue);
+  border-right: 2px solid var(--overdue);
+  border-bottom: 2px solid var(--overdue);
+}
+
+.dragging {
+  opacity: 0.85;
+  box-shadow: var(--shadow-drag);
+  cursor: grabbing;
+  z-index: 5;
+}
+
+.running {
+  box-shadow:
+    0 0 0 3px var(--running-dot),
+    var(--shadow-task);
+}
+
+.selected {
+  box-shadow:
+    0 0 0 3px var(--selected-ring),
+    var(--shadow-task);
+}
+
+.title {
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.due {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-body);
+  white-space: nowrap;
+}
+
+.subs {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-body);
+  background: var(--card-button);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-variant-numeric: tabular-nums;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* Phones: the title gets its own line; badges and buttons go on the line below. */
+@media (max-width: 767px) {
+  .title {
+    flex-basis: calc(100% - 90px);
+  }
+}

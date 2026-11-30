@@ -1,40 +1,52 @@
-// The dark timer bar (from the mockup): what you're working on, the running time,
-// Pause/Resume and Stop. Shown on every tab while a timer exists.
+// The dark timer bar (from the mockup): what you're working on, the time, and the buttons.
+// - Today tab: always shown. Nothing picked → "Pick a task" + a disabled Start. A picked task →
+//   its name, a row of its sub-tasks to choose from, and Start.
+// - Other tabs: only shown while a timer exists (running or paused).
 import { elapsedMs, formatClock } from '../../logic/timer';
 import { useAppData } from '../../state/useAppData';
 import { useNow } from '../../state/useNow';
 import { useTimer } from '../../state/useTimer';
 import { useTimerFlow } from '../../state/useTimerFlow';
+import { SubTaskPicker } from './SubTaskPicker';
+import { TimerButtons } from './TimerButtons';
 import styles from './TimerBar.module.css';
 
-export function TimerBar() {
+interface Props {
+  /** true on the Today tab: show the bar even when no timer exists. */
+  alwaysShow?: boolean;
+}
+
+export function TimerBar({ alwaysShow = false }: Props) {
   const { tasks, sessions } = useAppData();
   const { activeTimer, pause, resume } = useTimer();
-  const { requestStop } = useTimerFlow();
+  const { selected, select, startSelected, requestStop } = useTimerFlow();
   const running = activeTimer?.status === 'running';
   const now = useNow(running); // ticks every second while running
 
-  if (!activeTimer) return null;
-  const task = tasks.find((t) => t.id === activeTimer.taskId);
-  if (!task) return null;
-  const sub = activeTimer.subTaskId
-    ? task.subTasks.find((s) => s.id === activeTimer.subTaskId)
-    : undefined;
-  const clock = formatClock(elapsedMs(activeTimer, sessions, now));
-  const category = task.category === 'official' ? 'Official' : 'Personal';
+  const task = selected ? tasks.find((t) => t.id === selected.taskId) : undefined;
+  const timed = activeTimer && task ? activeTimer : null; // a timer on a task we can show
+  if (!timed && !alwaysShow) return null;
+
+  const sub =
+    task && selected?.subTaskId
+      ? task.subTasks.find((s) => s.id === selected.subTaskId)
+      : undefined;
+  const clock = formatClock(timed ? elapsedMs(timed, sessions, now) : 0);
+  const category = task?.category === 'personal' ? 'Personal' : 'Official';
+  const label = timed
+    ? `${running ? 'Working on' : 'Paused'} · ${category}`
+    : task
+      ? `Selected · ${category}`
+      : 'Focus timer';
+  const dotClass = running ? styles.dot : `${styles.dot} ${styles.pausedDot}`;
 
   return (
     <section className={styles.bar} aria-label="Current task timer">
-      <div
-        className={running ? styles.dot : `${styles.dot} ${styles.pausedDot}`}
-        aria-hidden="true"
-      />
+      <div className={dotClass} aria-hidden="true" />
       <div className={styles.what}>
-        <p className={styles.label}>
-          {running ? 'Working on' : 'Paused'} · {category}
-        </p>
-        <p className={styles.name}>
-          {task.title}
+        <p className={styles.label}>{label}</p>
+        <p className={styles.name} aria-live="polite">
+          {task ? task.title : 'Pick a task'}
           {sub && (
             <>
               {' '}
@@ -45,34 +57,29 @@ export function TimerBar() {
             </>
           )}
         </p>
+        {!task && <p className={styles.help}>Click a task below, then press Start.</p>}
+        {task && !timed && (
+          <SubTaskPicker
+            task={task}
+            chosenId={selected?.subTaskId ?? null}
+            onChoose={(subTaskId) => select(task.id, subTaskId)}
+          />
+        )}
       </div>
-      <span className={styles.clock} role="timer" aria-label={`Time worked: ${clock}`}>
+      <span
+        className={timed ? styles.clock : `${styles.clock} ${styles.idleClock}`}
+        role="timer"
+        aria-label={`Time worked: ${clock}`}
+      >
         {clock}
       </span>
-      <div className={styles.buttons}>
-        {running ? (
-          <button type="button" className={styles.pause} onClick={() => void pause()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="6" y="4" width="4" height="16" rx="1" />
-              <rect x="14" y="4" width="4" height="16" rx="1" />
-            </svg>
-            Pause
-          </button>
-        ) : (
-          <button type="button" className={styles.pause} onClick={() => void resume()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M7 4v16l13-8z" />
-            </svg>
-            Resume
-          </button>
-        )}
-        <button type="button" className={styles.stop} onClick={requestStop}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <rect x="5" y="5" width="14" height="14" rx="2" />
-          </svg>
-          Stop
-        </button>
-      </div>
+      <TimerButtons
+        state={timed ? timed.status : task ? 'ready' : 'empty'}
+        onStart={startSelected}
+        onPause={() => void pause()}
+        onResume={() => void resume()}
+        onStop={requestStop}
+      />
     </section>
   );
 }
