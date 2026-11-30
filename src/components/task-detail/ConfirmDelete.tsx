@@ -4,16 +4,25 @@ import styles from './ConfirmDelete.module.css';
 
 interface Props {
   message: string;
+  /** The red button's text (default "Delete"). */
+  confirmLabel?: string;
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 /**
- * "Are you sure?" box shown inside the edit popup (instead of the browser's own pop-up).
+ * "Are you sure?" box (instead of the browser's own pop-up), used when deleting a task and
+ * in "Recently deleted".
  * The cursor starts on Cancel, so pressing Enter by accident doesn't delete anything.
  */
-export function ConfirmDelete({ message, busy, onCancel, onConfirm }: Props) {
+export function ConfirmDelete({
+  message,
+  confirmLabel = 'Delete',
+  busy,
+  onCancel,
+  onConfirm,
+}: Props) {
   const messageId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +43,7 @@ export function ConfirmDelete({ message, busy, onCancel, onConfirm }: Props) {
           Cancel
         </Button>
         <Button variant="dangerFilled" onClick={onConfirm} disabled={busy}>
-          Delete
+          {confirmLabel}
         </Button>
       </div>
     </div>

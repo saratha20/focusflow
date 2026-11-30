@@ -5,6 +5,7 @@ import type { Task } from '../../types';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { PoolTaskRow } from './PoolTaskRow';
+import { RecentlyDeleted } from './RecentlyDeleted';
 import styles from './TaskPoolPanel.module.css';
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
   onEditTask: (id: string) => void;
 }
 
-/** Side panel listing every unfinished task, in three groups. */
+/** Side panel listing every unfinished task, in three groups, plus "Recently deleted". */
 export function TaskPoolPanel({ onClose, onAddTask, onEditTask }: Props) {
   const { tasks, schedule } = useTasks();
   const groups = groupPoolTasks(tasks, todayLocal());
@@ -55,6 +56,7 @@ export function TaskPoolPanel({ onClose, onAddTask, onEditTask }: Props) {
             {section('Upcoming', groups.upcoming)}
           </>
         )}
+        <RecentlyDeleted />
       </div>
     </Modal>
   );

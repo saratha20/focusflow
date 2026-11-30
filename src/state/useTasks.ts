@@ -66,7 +66,7 @@ export function useTasks() {
     [tasks, putTasks, rememberCategory],
   );
 
-  /** Deletes a task and its sub-tasks for good. */
+  /** Moves a task (with its sub-tasks) to "Recently deleted". */
   const deleteTask = useCallback((id: Id) => removeTask(id), [removeTask]);
 
   /** Ticks or unticks a sub-task (saved straight away, no "Save" needed). */
