@@ -860,6 +860,21 @@ is now the rule we build.
     (navy) + Personal (teal) with its hours written above it and a colour key below. Clicking a
     bar opens that day; future days are greyed out. The scale rounds up to whole hours.
 
+**Owner's test of Sprint 6 (same PR)**
+59. **Timeline sizing:** an hour is 120px (2px per minute), and the timeline **zooms to the hours
+    that were worked, plus one hour either side** (an empty day shows only the friendly message;
+    the 6 AM – 12 AM setting is used when there's nothing to zoom to). Every block is at least
+    24px tall (the running one 44px) and two sessions always keep a 4px space, so 1-minute
+    sessions never merge; blocks too short for their times line show the length next to the name
+    ("Prepare client report · 1 min"). This replaces the "6 AM – 12 AM" part of decision 55.
+60. **Running tag always shows:** it sits on the name line of the live block, which also has a
+    dashed green outline.
+61. **One rounding rule everywhere:** lengths of a minute or more are rounded to the **nearest**
+    minute (1:14 → 1 min, 2:34 → 3 min, total 3:48 → 4 min), in the Productivity tab, timer
+    messages and celebrations alike, so the parts add up to the total.
+62. **Empty times read "0 min"** in both the Summary tiles and the weekly chart line
+    ("0 min focused"). "Habits done" still shows "–" when there are no habits (it isn't a time).
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*
