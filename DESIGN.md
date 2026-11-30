@@ -282,7 +282,7 @@ focusflow/
 |---|---|
 | `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (always on Today; on other tabs only when a timer exists) and any open popups. Runs rollover on start. |
 | `Header` | Logo, `NavTabs`, `TaskPoolButton`, "+ Add task" button (tooltip "Add task (shortcut: N)"), settings (⚙) button. Visible on every tab. |
-| `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
+| `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). The Today tab reads "Today · 30 Nov" (just "Today" under 480px). Active tab: deep purple fill, white text; inactive: darker semi-bold text (decision 74). |
 | `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs, a `WelcomeIllustration` in the card and `SideDoodles` on both sides. |
 
 ### Task pool and adding tasks
@@ -297,10 +297,10 @@ focusflow/
 ### Today screen
 | Component | What it does |
 |---|---|
-| `TodayPage` | Puts together, top to bottom: the heading, the backup reminder (when due), the slim timer bar (always shown here), **one toolbar row** (mode toggle left, "Cards \| List" right), the board and the hint line (only until the timer has been used 3 times). Tighter spacing (12px) than other tabs. |
-| `BoardViewToggle` | "Cards \| List" switch on the right of the toolbar row (same height as the mode toggle; icons only on phones); saves `settings.boardView`. |
-| `DayHeading` | Only the greeting "Hi <name> 👋" (21px, 18px on phones, at most 2 lines) and today's quote on **one small line** under it. No date here (it's in the Today tab, decision 73) (long quotes end in "…" on laptops; hover shows all; may wrap on phones). |
-| `ModeToggle` | "Official mode / Personal mode" segmented button (Official first), on the left of the toolbar row; saves choice in settings. On phones the word "mode" is hidden (still read by screen readers) so it shares the line with Cards \| List. |
+| `TodayPage` | **One sticky row** (about 64px, frosted white): `Greeting` on the left; on the right, as one group that wraps together: the compact timer box, `ModeToggle`, `BoardViewToggle`. Then the backup reminder (when due), the board and the hint line (only until the timer has been used 3 times). Phones: greeting, timer box, switches stacked. |
+| `BoardViewToggle` | "Cards \| List" switch, last in the Today row (icons only on phones); saves `settings.boardView`. |
+| `Greeting` | "Hi Bannishika Banerjee 👋": each word of the name capitalised (display only, `displayName` in `src/logic/names.ts`), at most 2 lines then "…", full text on hover. No date (it's in the Today tab) and no quote (it's on the All-done screen). |
+| `ModeToggle` | "Official \| Personal" segmented button (Official first), in the Today row; saves choice in settings. |
 | `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
 | `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid (or rows in a `<ul>` in List view). **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
 | `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
@@ -314,11 +314,11 @@ focusflow/
 ### Timer and celebrations
 | Component | What it does |
 |---|---|
-| `TimerBar` | **Slim** sticky dark bar, one line about 56px tall: status dot · "WORKING ON" / "PAUSED" / "SELECTED" · "Task › Sub-task" (cut with "…" if long) · Official/Personal pill · HH:MM:SS (22px, only while a timer exists) · `TimerButtons` (Start, or Pause/Resume + Stop). Always on Today ("Pick a task" + disabled Start when nothing is picked, same slim size); on other tabs only while a timer exists. Two lines on phones. |
-| `SubTaskPicker` | On the timer bar before Start: a small "What to time" drop-down with "Whole task" + the selected task's unfinished sub-tasks (a drop-down, so the bar stays one line). |
+| `TimerBar` | **Compact** dark box, 260–340px wide (full width on phones), not a full-width bar. Line 1: status dot · "Task › Sub-task" (cut with "…", full name on hover) · Official/Personal pill. Line 2: HH:MM:SS (18px mono) + "WORKING ON" / "PAUSED" / "SELECTED" (+ the "What to time" menu before Start). Right: `TimerButtons` — small Start (icon + word), or icon-only Pause/Resume and Stop (tooltip + aria-label, 44px). Idle: "Pick a task", 00:00:00, disabled Start. On Today it sits in the sticky row; on other tabs it shows only while a timer exists, sticky at the top right. |
+| `SubTaskPicker` | Small "What to time" drop-down on line 2 of the timer box before Start: "Whole task" + the picked task's unfinished sub-tasks (its own line on phones). |
 | `StopTimerDialog` | "Did you complete this task?" → Yes / Not yet. |
 | `CelebrationPopup` | Confetti + "🎉 You completed '…' in 42 min!" + sound + mute icon. Re-used for sub-task / habit celebrations at smaller sizes. |
-| `AllDoneScreen` | Full-screen "All done for today!" with fanfare. |
+| `AllDoneScreen` | Full-screen "All done for today!" with fanfare, day stats and **today's motivational quote** (moved here from the Today screen). |
 
 ### Habits tab
 | Component | What it does |
@@ -998,6 +998,30 @@ is now the rule we build.
     Screens narrower than 480px (the phone bottom bar) show just "Today". The greeting is only
     **"Hi <name> 👋"**, at most 2 lines; the one-line quote stays under it. The Habits tab keeps
     its own date line.
+74. **Final Today layout: ONE row** (owner, 30 Nov 2026; replaces the layout parts of decisions
+    69 and 73 — the separate timer row and toggle row are gone):
+    - A sticky row under the header, about 64px: **"Hi <Full Name> 👋"** on the left, flexible
+      space, then on the right (10px gaps) **[compact timer box] [Official | Personal]
+      [Cards | List]**. Frosted white background (`--toolbar-bg`) so cards scrolling underneath
+      don't show through.
+    - **Greeting:** each word of the name capitalised for display ("bannishika banerjee" →
+      "Bannishika Banerjee"; the saved name is unchanged). At most 2 lines (wraps at spaces), then
+      "…" (line-clamp 2); full text on hover. **No quote on Today**: the daily quote now shows on
+      the "All done for today!" screen.
+    - **Compact timer box** (260–340px): line 1 = dot · name (› sub-task) · Official/Personal
+      pill; line 2 = time (18px mono) + status word. Pause / Stop are icon-only 44px buttons with
+      a tooltip and aria-label; Start is a small icon + "Start" button. Idle: "Pick a task",
+      00:00:00, disabled Start. Both lines have a fixed height, so the box stays the same size.
+    - **Toggle labels** are just "Official" and "Personal".
+    - **Header tabs:** active = deep purple fill + white text ("Today" and "· 2 Dec" both
+      white); inactive = `--text-body`, semi-bold. "Today · 2 Dec" kept.
+    - **Responsive:** the right group never splits; when the row is too narrow it moves to a second
+      line as one unit, right-aligned (e.g. at 900px). Phones (< 768px): greeting, timer box
+      (full width), switches stacked; no sideways scrolling (long names are cut with "…").
+    - **Result** measured at 1366×768: the board starts **171px** from the top of the page with
+      the real date (header 76px + row 66px + gaps), 206px with the test-mode banner, and about
+      60px lower when the backup reminder shows. That is a little higher up than the 230–260px
+      goal, so there is more room for tasks.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

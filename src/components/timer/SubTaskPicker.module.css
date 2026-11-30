@@ -1,15 +1,16 @@
-/* The "What to time" drop-down on the dark timer bar. */
+/* The small "What to time" drop-down on line 2 of the timer box. */
 .picker {
-  flex: 0 1 200px;
+  flex: 1 1 auto;
   min-width: 0;
-  min-height: var(--tap-min);
-  padding: 0 10px;
+  max-width: 150px;
+  height: 22px;
+  padding: 0 6px;
   border: 1px solid var(--timer-button-border);
-  border-radius: var(--radius-button);
+  border-radius: 6px;
   background: var(--timer-button);
   color: var(--surface);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   cursor: pointer;
@@ -23,4 +24,14 @@
 .picker option {
   color: var(--text);
   background: var(--surface);
+}
+
+/* Phones: bigger, easier to tap. */
+@media (max-width: 767px) {
+  .picker {
+    flex-basis: 100%; /* its own line under the time */
+    height: var(--tap-min);
+    max-width: none;
+    font-size: 14px;
+  }
 }

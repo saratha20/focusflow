@@ -2,7 +2,9 @@
 // It replaces the normal "Task complete!" popup for that task (so there's only one popup).
 // (The victory fanfare is played by whoever opens it, straight after the user's click.)
 import { useEffect } from 'react';
+import { quoteForDate } from '../../logic/quotes';
 import { formatDuration } from '../../logic/timer';
+import { useAppData } from '../../state/useAppData';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { fireConfetti } from './confetti';
@@ -25,6 +27,8 @@ interface Props {
 
 export function AllDoneScreen(props: Props) {
   const { title, totalMs, tasksDone, focusedMs, userName, onUndo, onClose } = props;
+  // Today's motivational quote lives here now (it used to be on the Today screen).
+  const quote = quoteForDate(useAppData().today);
 
   useEffect(() => {
     // Three bursts, a little apart, for an extra-big party.
@@ -62,6 +66,11 @@ export function AllDoneScreen(props: Props) {
             <span className={styles.label}>focused today</span>
           </li>
         </ul>
+
+        <figure className={styles.quote} aria-label="Today's motivation">
+          <blockquote className={styles.quoteText}>“{quote.text}”</blockquote>
+          {quote.author && <figcaption className={styles.author}>— {quote.author}</figcaption>}
+        </figure>
 
         <p className={styles.rest}>Time to relax — you've earned it. 🌙</p>
 

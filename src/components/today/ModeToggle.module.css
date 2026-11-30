@@ -8,13 +8,14 @@
 
 .option {
   min-height: var(--tap-min);
-  padding: 0 22px;
+  padding: 0 16px;
   border: none;
   border-radius: var(--radius-tab);
   background: transparent;
   color: var(--text-body);
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   transition:
     background-color 0.25s ease,
     color 0.25s ease;
@@ -39,15 +40,5 @@
     flex: 1;
     padding: 0 8px;
     font-size: 13px;
-  }
-
-  /* Still read out by screen readers ("Official mode"). */
-  .word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
   }
 }

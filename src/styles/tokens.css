@@ -95,6 +95,7 @@
   --progress-track: rgba(15, 23, 42, 0.1);
   --drop-zone: rgba(76, 29, 149, 0.06);
   --error-bg: #fef2f2;
+  --toolbar-bg: rgba(255, 255, 255, 0.96); /* frosted sticky row on the Today tab */
 
   /* Habit grids: a missed past day is a red ✗ (week grid / calendar) or a red square (month). */
   --missed-text: #b91c1c; /* 6.5:1 on white */

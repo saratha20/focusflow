@@ -6,7 +6,7 @@ interface Props {
   onChange: (mode: Category) => void;
 }
 
-/** "Official mode / Personal mode" switch (Official first). The chosen list fills the board. */
+/** "Official | Personal" switch (Official first). The chosen list fills the board. */
 export function ModeToggle({ value, onChange }: Props) {
   return (
     <div className={styles.toggle} role="group" aria-label="Focus mode">
@@ -18,9 +18,7 @@ export function ModeToggle({ value, onChange }: Props) {
           className={`${styles.option} ${styles[mode]}`}
           onClick={() => onChange(mode)}
         >
-          {mode === 'personal' ? 'Personal' : 'Official'}{' '}
-          {/* "mode" is hidden on phones so both buttons fit on one line. */}
-          <span className={styles.word}>mode</span>
+          {mode === 'personal' ? 'Personal' : 'Official'}
         </button>
       ))}
     </div>

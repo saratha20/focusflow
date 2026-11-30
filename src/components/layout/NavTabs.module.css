@@ -13,13 +13,13 @@
   border: none;
   border-radius: var(--radius-tab);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-body); /* inactive: darker, semi-bold */
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* The date in the Today tab: a little smaller and lighter than "Today", same colour as the
-   tab's text, so it stays readable on the active and the inactive tab. */
+   tab's text, so it stays readable on the active (white on purple) and the inactive tab. */
 .date {
   font-size: 13px;
   font-weight: 500;
@@ -33,10 +33,11 @@
   color: var(--text);
 }
 
-.active {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
+/* Active tab: deep purple fill with white text (11:1). */
+.active,
+.active:hover {
+  background: var(--official);
+  color: var(--surface);
   box-shadow: var(--shadow-tab);
 }
 
@@ -62,9 +63,7 @@
   }
 
   .active {
-    background: var(--surface-muted);
     box-shadow: none;
-    color: var(--official);
   }
 }
 

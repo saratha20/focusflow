@@ -2,6 +2,7 @@
 import { useAppData } from '../../state/useAppData';
 import type { StoppedTimer } from '../../state/useTimer';
 import { workName } from '../../logic/timer';
+import { displayName } from '../../logic/names';
 import type { Id } from '../../types';
 import { QuestionDialog } from '../common/QuestionDialog';
 import { AllDoneScreen } from '../celebrations/AllDoneScreen';
@@ -88,7 +89,7 @@ export function TimerFlowDialogs(props: Props) {
         <CelebrationPopup
           title={step.title}
           totalMs={step.totalMs}
-          userName={user?.name ?? ''}
+          userName={displayName(user?.name ?? '')}
           onUndo={() => props.onUndo(step.taskId)}
           onClose={onClose}
         />
@@ -100,7 +101,7 @@ export function TimerFlowDialogs(props: Props) {
           totalMs={step.totalMs}
           tasksDone={step.tasksDone}
           focusedMs={step.focusedMs}
-          userName={user?.name ?? ''}
+          userName={displayName(user?.name ?? '')}
           onUndo={() => props.onUndo(step.taskId)}
           onClose={onClose}
         />

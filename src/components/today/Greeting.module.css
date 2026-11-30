@@ -1,0 +1,22 @@
+.greeting {
+  flex: 1 1 220px; /* takes the free space on the left of the row */
+  min-width: 0;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: break-word; /* wrap at spaces; only very long words are broken */
+  /* At most 2 lines, then "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .greeting {
+    flex-basis: 100%;
+    font-size: 19px;
+  }
+}

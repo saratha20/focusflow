@@ -1,5 +1,6 @@
-// The buttons on the timer bar. One Start button for the whole board (owner's Board layout
-// update): it starts the timer on the picked task. Pause / Resume / Stop while a timer exists.
+// The small buttons in the timer box. One Start button for the whole board: it starts the
+// timer on the picked task. Pause / Resume / Stop are icon-only (with a tooltip and a name for
+// screen readers) so the box stays compact; each is still 44px for easy tapping.
 import styles from './TimerBar.module.css';
 
 interface Props {
@@ -14,6 +15,19 @@ interface Props {
 const PlayIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M7 4v16l13-8z" />
+  </svg>
+);
+
+const PauseIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  </svg>
+);
+
+const StopIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <rect x="5" y="5" width="14" height="14" rx="2" />
   </svg>
 );
 
@@ -34,27 +48,20 @@ export function TimerButtons({ state, onStart, onPause, onResume, onStop }: Prop
       </div>
     );
   }
+  const paused = state === 'paused';
   return (
     <div className={styles.buttons}>
-      {state === 'running' ? (
-        <button type="button" className={styles.pause} onClick={onPause}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16" rx="1" />
-            <rect x="14" y="4" width="4" height="16" rx="1" />
-          </svg>
-          Pause
-        </button>
-      ) : (
-        <button type="button" className={styles.pause} onClick={onResume}>
-          <PlayIcon />
-          Resume
-        </button>
-      )}
-      <button type="button" className={styles.stop} onClick={onStop}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <rect x="5" y="5" width="14" height="14" rx="2" />
-        </svg>
-        Stop
+      <button
+        type="button"
+        className={styles.pause}
+        onClick={paused ? onResume : onPause}
+        aria-label={paused ? 'Resume' : 'Pause'}
+        title={paused ? 'Resume' : 'Pause'}
+      >
+        {paused ? <PlayIcon /> : <PauseIcon />}
+      </button>
+      <button type="button" className={styles.stop} onClick={onStop} aria-label="Stop" title="Stop">
+        <StopIcon />
       </button>
     </div>
   );

@@ -77,7 +77,7 @@ describe('Today board', () => {
       .filter((name) => name?.endsWith(' tasks'));
     expect(regions).toEqual(['Official tasks', 'Personal tasks']);
     const toggle = within(screen.getByRole('group', { name: 'Focus mode' })).getAllByRole('button');
-    expect(toggle.map((b) => b.textContent)).toEqual(['Official mode', 'Personal mode']);
+    expect(toggle.map((b) => b.textContent)).toEqual(['Official', 'Personal']);
   });
 
   it("shows today's tasks in the focused list, and hides other days", async () => {
@@ -112,7 +112,7 @@ describe('Today board', () => {
 
   it('switches mode by clicking the strip (or the toggle), and remembers it', async () => {
     const user = await openApp([task('Report'), task('Gym', { category: 'personal' })]);
-    expect(screen.getByRole('button', { name: 'Official mode' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Official' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -122,13 +122,13 @@ describe('Today board', () => {
     expect(screen.getByText('Gym')).toBeInTheDocument();
     expect(screen.queryByText('Report')).not.toBeInTheDocument();
     expect(within(column('Official')).getByText('Official · 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Personal mode' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Personal' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expect((await getSettings()).focusMode).toBe('personal');
 
-    await user.click(screen.getByRole('button', { name: 'Official mode' }));
+    await user.click(screen.getByRole('button', { name: 'Official' }));
     expect(screen.getByText('Report')).toBeInTheDocument();
     expect((await getSettings()).focusMode).toBe('official');
   });
@@ -318,33 +318,42 @@ describe('priority on the board', () => {
 });
 
 describe('daily motivation', () => {
-  it("shows today's quote under the greeting, and a different one tomorrow", async () => {
-    const { view } = await openAppWithView([]);
-    const quote = screen.getByRole('figure', { name: "Today's motivation" });
-    expect(quote).toHaveTextContent(quoteForDate('2026-11-29').text);
-
-    view.unmount();
-    vi.setSystemTime(new Date(2026, 10, 30, 9, 0));
-    render(
-      <AppDataProvider>
-        <App />
-      </AppDataProvider>,
-    );
-    await screen.findByRole('button', { name: 'Today, 30 Nov' });
-    const tomorrow = screen.getByRole('figure', { name: "Today's motivation" });
-    expect(tomorrow).toHaveTextContent(quoteForDate('2026-11-30').text);
-    expect(quoteForDate('2026-11-30').text).not.toBe(quoteForDate('2026-11-29').text);
+  it('is no longer on the Today screen (it moved to the "All done for today!" screen)', async () => {
+    await openAppWithView([]);
+    expect(screen.queryByRole('figure', { name: "Today's motivation" })).not.toBeInTheDocument();
+    expect(screen.queryByText(quoteForDate('2026-11-29').text, { exact: false })).toBeNull();
   });
 });
 
 describe('compact Today layout', () => {
-  it('puts the mode switch and Cards | List in one toolbar row, right above the board', async () => {
+  it('puts greeting, timer box, Official | Personal and Cards | List in ONE row, in that order', async () => {
     await openAppWithView([task('Report')]);
+    const greeting = screen.getByRole('heading', { level: 1 });
+    const timer = screen.getByRole('region', { name: 'Current task timer' });
     const mode = screen.getByRole('group', { name: 'Focus mode' });
     const view = screen.getByRole('group', { name: 'Board view' });
-    expect(mode.parentElement).toBe(view.parentElement);
-    // Same row order: mode first (left), then the view switch (right).
-    expect(mode.nextElementSibling).toBe(view);
+    const row = greeting.parentElement!;
+    for (const part of [timer, mode, view]) expect(row).toContainElement(part);
+    const order = [greeting, timer, mode, view];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }
+    // The board is not part of the row.
+    expect(row).not.toContainElement(screen.getByRole('region', { name: 'Official tasks' }));
+  });
+
+  it('shows the name with each word capitalised, without changing the saved name', async () => {
+    localStorage.setItem(
+      'focusflow:user',
+      JSON.stringify({ name: 'bannishika banerjee', onboardedAt: 1 }),
+    );
+    await openAppWithView([]);
+    const greeting = screen.getByRole('heading', { level: 1 });
+    expect(greeting).toHaveTextContent('Hi Bannishika Banerjee 👋');
+    expect(greeting).toHaveAttribute('title', 'Hi Bannishika Banerjee 👋'); // full name on hover
+    expect(JSON.parse(localStorage.getItem('focusflow:user')!).name).toBe('bannishika banerjee');
   });
 
   it('shows the date in the Today tab ("Today · 29 Nov") and only "Hi <name> 👋" as the greeting', async () => {

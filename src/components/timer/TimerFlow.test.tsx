@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { CARD_PALETTE } from '../../logic/colors';
+import { quoteForDate } from '../../logic/quotes';
 import { getActiveTimer, getSessions, getTasks, saveTasks } from '../../storage';
 import type { SubTask, Task } from '../../types';
 
@@ -89,8 +90,8 @@ describe('one Start button on the timer bar', () => {
     await openApp([task('Report')]);
     expect(timerBar()).toHaveTextContent('Pick a task');
     expect(within(timerBar()).getByRole('button', { name: 'Start' })).toBeDisabled();
-    // Slim bar: no clock until a timer has started.
-    expect(within(timerBar()).queryByRole('timer')).not.toBeInTheDocument();
+    // Compact box: line 2 waits at 00:00:00.
+    expect(within(timerBar()).getByRole('timer')).toHaveTextContent('00:00:00');
     // No Start / Resume buttons on the cards any more.
     expect(screen.queryByRole('button', { name: /Start timer/ })).not.toBeInTheDocument();
   });
@@ -411,6 +412,10 @@ describe('all done for today', () => {
     const stats = within(screenDialog).getByRole('list', { name: 'Today in numbers' });
     expect(stats).toHaveTextContent('2tasks done'); // Gym earlier + this one
     expect(stats).toHaveTextContent('40 minfocused today');
+    // Today's quote is shown here now (not on the Today screen).
+    expect(
+      within(screenDialog).getByRole('figure', { name: "Today's motivation" }),
+    ).toHaveTextContent(quoteForDate('2026-11-29').text);
 
     await user.click(within(screenDialog).getByRole('button', { name: 'See you tomorrow' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
