@@ -4,7 +4,7 @@ import styles from './HeaderQuote.module.css';
 
 /**
  * Today's motivational quote in a handwritten font, centred in the header's free space.
- * One line: a long quote ends in "…" and the full quote shows on hover. Hidden when the
+ * Up to 2 lines; a longer quote ends in "…" and the full quote shows on hover. Hidden when the
  * header is narrower than 1200px (and on phones). It changes every day (quoteForDate).
  */
 export function HeaderQuote() {

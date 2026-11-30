@@ -217,6 +217,7 @@ focusflow/
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
 │  │  ├─ board.ts             which tasks show today, ordering (priority first), overdue flag
 │  │  ├─ selection.ts         which task is picked for Start, when a pick is cleared, "Switch to …?"
+│  │  ├─ dailyPlant.ts        plantForDate(): which of the 7 board drawings to show today
 │  │  ├─ hints.ts             showBoardHint(): the board hint only until the timer is used 3 times
 │  │  ├─ colors.ts            card palette + "not same as neighbour" picker
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
@@ -299,10 +300,10 @@ focusflow/
 |---|---|
 | `TodayPage` | **One sticky row** (about 64px, frosted white): `Greeting` on the left; on the right, as one group that wraps together: the compact timer box, `ModeToggle`, `BoardViewToggle`. Then the backup reminder (when due), the board and the hint line (only until the timer has been used 3 times). Phones: greeting, timer box, switches stacked. |
 | `BoardViewToggle` | "Cards \| List" switch, last in the Today row (icons only on phones); saves `settings.boardView`. |
-| `Greeting` | "Hi Bannishika Banerjee 👋": each word of the name capitalised (display only, `displayName` in `src/logic/names.ts`), at most 2 lines then "…", full text on hover. No date (it's in the Today tab) and no quote (it's on the All-done screen). |
+| `Greeting` | "Hi Bannishika Banerjee 👋" ("Hi" regular, the name in purple handwriting, decision 76): each word of the name capitalised (display only, `displayName` in `src/logic/names.ts`), at most 2 lines then "…", full text on hover. No date (it's in the Today tab) and no quote (it's on the All-done screen). |
 | `ModeToggle` | "Official \| Personal" segmented button (Official first) with a count badge on each ("Official 3"), in the Today row; saves choice in settings. While a card is dragged, the other button is a drop target ("Drop to move"). |
 | `Board` | Shows only the chosen list at full width, inside the `@dnd-kit` drag area (`useBoardDrag`), which also wraps the sticky row so the switch can take drops. Dropping a card on the other switch button changes its category (`finishDrop` in `logic/board.ts`). |
-| `BoardColumn` | The one list: full width, coloured top border, title, task count, cards in a grid (or rows in a `<ul>` in List view), and the decorative `BoardPlant` in the bottom-right corner behind the cards. No side strip and no "IN FOCUS" pill any more. |
+| `BoardColumn` | The one list: full width, coloured top border, title, task count, cards in a grid (or rows in a `<ul>` in List view), and the small daily drawing `BoardPlant` (7 pictures, one per day) in a reserved strip at the bottom-right. No side strip and no "IN FOCUS" pill any more. |
 | `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
 | `TaskCard` | Coloured card: label bar, priority, ✏️, ⠿, title, sub-task progress, "Due …", rolled-over / overdue badges, and a "Selected" / "Running" / "Paused" tag. **Click selects it** for the timer; ✏️ opens details. |
 | `TaskRow` | List view: one slim full-width row (task colour as a left stripe): priority · title · due/overdue · "2/4" · rolled over · tag · ✏️ · ⠿. No category label. |
@@ -1048,6 +1049,21 @@ is now the rule we build.
       sticks to the bottom of the screen while scrolling. The page uses `overflow: clip` so that
       works. The disabled Start button is solid lavender (not see-through). The side doodles
       show from 1200px wide.
+76. **Round 4 polish (owner, 30 Nov 2026):**
+    - **Header quote: the full quote on up to 2 lines** (line-clamp 2, then "…"; full quote on
+      hover). Same Caveat 18px; line-height 1.1, so 2 lines are about 40px and the header keeps
+      its height (77px measured).
+    - **Daily board drawing:** 7 original pastel doodles in the welcome style — tulip,
+      succulent, sunflower, fern, small cactus, daisy, lavender — 64px, picked by the app's date
+      (`plantForDate` in `src/logic/dailyPlant.ts`: day number since 1970, mod 7, like the
+      quote). Same day = same picture, the next day = the next one, so any 7 days in a row show
+      all 7; `?today=` shows that day's picture. The list keeps a 76px empty strip at its bottom
+      for it, so it never overlaps the empty message, cards or rows (and it is still behind them,
+      not clickable, hidden from screen readers). Gentle ±2° sway, off with reduced motion.
+    - **Greeting like a card:** "Hi" in the normal font (regular weight), the name in Caveat
+      31px (28px on phones), semi-bold, deep purple `--official` (11:1 on the white row, tested).
+      Still at most 2 lines, then "…", full greeting on hover. Line-height 0.95 so even a
+      2-line name keeps the row at 66px (measured).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

@@ -5,7 +5,9 @@
   min-width: 0;
   min-height: 220px;
   background: var(--surface);
-  padding: 14px 18px 18px;
+  /* The bottom 76px are kept free for the small daily drawing (BoardPlant), so it never
+     overlaps a card, row or the empty message. */
+  padding: 14px 18px 76px;
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-card);
   border-top: 5px solid var(--column-color);
@@ -95,7 +97,7 @@
 
 @media (max-width: 767px) {
   .column {
-    padding: 14px;
+    padding: 14px 14px 76px;
   }
 
   .cards {

@@ -23,7 +23,7 @@ async function openApp() {
       <App />
     </AppDataProvider>,
   );
-  await screen.findByText('Hi Priya 👋');
+  await screen.findByRole('heading', { name: 'Hi Priya 👋' });
   return user;
 }
 

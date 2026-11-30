@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { CARD_PALETTE } from '../../logic/colors';
+import { plantForDate } from '../../logic/dailyPlant';
 import { quoteForDate } from '../../logic/quotes';
 import { addSession, getSettings, getTasks, saveTasks } from '../../storage';
 import type { SubTask, Task } from '../../types';
@@ -422,5 +423,41 @@ describe('daily quote in the header', () => {
         exact: false,
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('daily drawing in the corner of the board', () => {
+  const picture = () =>
+    within(screen.getByRole('region', { name: 'Official tasks' }))
+      .getByText((_, el) => el?.tagName.toLowerCase() === 'svg' && el.hasAttribute('data-plant'))
+      .getAttribute('data-plant');
+
+  it('is the same picture all day, and a different one the next day', async () => {
+    const { view } = await openAppWithView([]);
+    const sunday = picture();
+    expect(sunday).toBe(plantForDate('2026-11-29'));
+
+    // Same day again (e.g. after a refresh): same picture.
+    view.unmount();
+    vi.setSystemTime(new Date(2026, 10, 29, 18, 0));
+    const again = render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await screen.findByRole('button', { name: 'Today, 29 Nov' });
+    expect(picture()).toBe(sunday);
+
+    // Next day: a different picture.
+    again.unmount();
+    vi.setSystemTime(new Date(2026, 10, 30, 9, 0));
+    render(
+      <AppDataProvider>
+        <App />
+      </AppDataProvider>,
+    );
+    await screen.findByRole('button', { name: 'Today, 30 Nov' });
+    expect(picture()).toBe(plantForDate('2026-11-30'));
+    expect(picture()).not.toBe(sunday);
   });
 });

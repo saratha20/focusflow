@@ -109,9 +109,13 @@ describe('Official colours: deep purple and lavender, no blue (WCAG AA ≥ 4.5:1
   });
 });
 
-describe('handwritten quote in the header (WCAG AA ≥ 4.5:1)', () => {
+describe('handwriting: header quote and greeting name (WCAG AA ≥ 4.5:1)', () => {
   it('soft purple-grey text on the white header', () => {
     expect(contrast(token('quote-text'), token('surface'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the handwritten name in the greeting: deep purple on the white row', () => {
+    expect(contrast(token('official'), token('surface'))).toBeGreaterThanOrEqual(4.5);
   });
 });
 

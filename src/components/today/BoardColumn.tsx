@@ -1,7 +1,7 @@
 // The one list on the Today board (Official or Personal), using the full width:
 // cards in a grid ("Cards" view) or slim rows ("List" view: two columns of rows on wide
-// screens, one on narrower screens and phones). A soft plant drawing sits in the bottom-right
-// corner, behind the cards.
+// screens, one on narrower screens and phones). A small drawing that changes every day sits
+// in the bottom-right corner, in an empty strip kept for it.
 import { useDroppable } from '@dnd-kit/core';
 import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import { cardStatus, type BoardCard } from '../../logic/board';
@@ -35,7 +35,7 @@ export function BoardColumn({ category, cards, view, today, onOpenTask }: Props)
 
   return (
     <section ref={setNodeRef} className={classes} aria-label={`${name} tasks`}>
-      <BoardPlant />
+      <BoardPlant today={today} />
       <div className={styles.header}>
         <h2 className={styles.name}>{name}</h2>
         <span className={styles.count}>{count}</span>

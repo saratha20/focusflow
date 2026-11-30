@@ -24,7 +24,7 @@ describe('first visit', () => {
     await user.type(input, '  Priya ');
     await user.click(start);
 
-    expect(await screen.findByText('Hi Priya 👋')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hi Priya 👋' })).toBeInTheDocument();
   });
 });
 
@@ -32,7 +32,7 @@ describe('returning visit', () => {
   it('skips the welcome screen once a name is saved', async () => {
     localStorage.setItem('focusflow:user', JSON.stringify({ name: 'Priya', onboardedAt: 1 }));
     renderApp();
-    expect(await screen.findByText('Hi Priya 👋')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hi Priya 👋' })).toBeInTheDocument();
     expect(screen.queryByLabelText('What should we call you?')).not.toBeInTheDocument();
   });
 
@@ -49,6 +49,6 @@ describe('returning visit', () => {
     expect(screen.getByRole('heading', { name: 'Productivity' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Today/ }));
-    expect(screen.getByText('Hi Priya 👋')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Hi Priya 👋' })).toBeInTheDocument();
   });
 });
