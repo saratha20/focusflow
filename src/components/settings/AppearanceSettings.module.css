@@ -1,0 +1,96 @@
+/* Pastel | Vibrant as a two-part switch. Each part is a real radio button (keyboard: arrows). */
+.segments {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.segment {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap-min);
+  padding: 8px 6px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-button);
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The chosen part: white, with a purple outline and bold name (not colour alone: ✓ too). */
+.segment:has(.radio:checked) {
+  background: var(--surface);
+  border-color: var(--official);
+  box-shadow: var(--shadow-tab);
+}
+
+.segment:has(.radio:checked) .name::before {
+  content: '✓ ';
+  color: var(--official);
+}
+
+.segment:has(.radio:focus-visible) {
+  outline: 3px solid var(--official);
+  outline-offset: 2px;
+}
+
+/* The real radio button is invisible but still there for keyboards and screen readers. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.preview {
+  display: flex;
+  gap: 4px;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--task-bg);
+  border: 2px solid var(--task-label);
+}
+
+.about {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-min);
+  cursor: pointer;
+}
+
+.switch {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--official);
+  cursor: pointer;
+}
+
+.switchName {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}

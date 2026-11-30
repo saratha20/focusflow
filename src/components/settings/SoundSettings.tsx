@@ -1,5 +1,5 @@
-// Sound on/off, volume, and which sound theme to use (with a "Preview" button for each).
-// Changes are saved straight away.
+// Settings → 🎉 Sounds: on/off, volume, and which sound theme to use. Each theme is one thin
+// row (radio · name · small ▶ Preview button). Changes are saved straight away.
 import { playSound } from '../../sound/sounds';
 import { useAppData } from '../../state/useAppData';
 import type { SoundTheme } from '../../types';
@@ -18,9 +18,7 @@ export function SoundSettings() {
   const percent = Math.round(volume * 100);
 
   return (
-    <fieldset className={styles.group}>
-      <legend className={styles.heading}>Sounds</legend>
-
+    <>
       <label className={styles.switchRow}>
         <input
           type="checkbox"
@@ -31,7 +29,7 @@ export function SoundSettings() {
         <span className={form.label}>Play celebration sounds</span>
       </label>
 
-      <div className={form.field}>
+      <div className={styles.volume}>
         <label htmlFor="volume" className={form.label}>
           Volume <span className={form.optional}>{percent}%</span>
         </label>
@@ -48,7 +46,7 @@ export function SoundSettings() {
         />
       </div>
 
-      <div className={form.field} role="radiogroup" aria-label="Sound theme">
+      <div className={styles.themes} role="radiogroup" aria-label="Sound theme">
         <span className={form.label} aria-hidden="true">
           Sound theme
         </span>
@@ -62,10 +60,8 @@ export function SoundSettings() {
                 checked={soundTheme === theme.id}
                 onChange={() => updateSettings({ soundTheme: theme.id })}
               />
-              <span>
-                <span className={styles.themeName}>{theme.name}</span>
-                <span className={styles.about}>{theme.about}</span>
-              </span>
+              <span className={styles.themeName}>{theme.name}</span>
+              <span className={styles.about}>{theme.about}</span>
             </label>
             <button
               type="button"
@@ -79,6 +75,6 @@ export function SoundSettings() {
           </div>
         ))}
       </div>
-    </fieldset>
+    </>
   );
 }

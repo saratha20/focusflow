@@ -24,7 +24,7 @@ const task = (id: string): Task => ({
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-27',
   deadline: '2026-12-01',
-  color: { bg: '#CCFBF1', label: '#0D9488' },
+  color: 'teal',
   order: 3,
   subTasks: [
     {

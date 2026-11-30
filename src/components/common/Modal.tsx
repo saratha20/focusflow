@@ -12,9 +12,10 @@ interface Props {
   children: ReactNode;
   /**
    * "center" = normal popup; "side" = panel that slides in from the right;
-   * "full" = covers the whole screen (the "All done for today!" celebration).
+   * "full" = covers the whole screen (the "All done for today!" celebration);
+   * "sheet" = like "center" but wider, on light grey (Settings, with white section cards).
    */
-  variant?: 'center' | 'side' | 'full';
+  variant?: 'center' | 'side' | 'full' | 'sheet';
 }
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';

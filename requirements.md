@@ -91,8 +91,12 @@ a focus timer with game-style celebrations, and automatic rollover.
   - Personal and Official are two **columns** (like Trello lists), with a coloured header
     (Official = deep purple, Personal = teal) and a task count
   - Each task is a **card** with rounded corners, soft shadow and hover lift
-  - **Each task card has its own colour**: auto-assigned from a pleasant palette when created
-    (no two neighbouring cards the same colour); user can change it with a colour picker on the card
+  - **Each task card has its own sticky-note colour** (8 colours: Lemon, Peach, Pink, Rose,
+    Lavender, Mint, Teal, Sky): auto-assigned when created (no two neighbouring cards the same
+    colour); user can change it with 8 round colour dots in Task details. In List view each row
+    is tinted with its colour like a slim sticky note (text stays dark).
+  - Optional **"Sticky-note look"** (Settings → Appearance, off by default): cards tilt very
+    slightly with a soft paper shadow (no tilt when the device asks for less motion)
   - **Drag and drop** cards to reorder them, or drag a card onto the other list's strip to change
     its category (use the `@dnd-kit` library)
   - Clicking a card **selects** it for the timer (see section 4); a small **✏️ (edit)** button on
@@ -142,7 +146,7 @@ a focus timer with game-style celebrations, and automatic rollover.
   - Habit ticked → soft chime; all habits done → bigger chime
   - All of today's tasks done → longer victory fanfare (~3 s)
 - Settings: sound **on/off**, **volume** slider, and choice of 2–3 sound themes
-  (e.g. "Arcade", "Soft chimes", "Classic")
+  (e.g. "Arcade", "Soft chimes", "Classic"), shown as thin one-line rows with a small ▶ Preview
 - A mute icon on the celebration popup itself
 - Sounds only play after a user click (browsers block autoplay otherwise)
 
@@ -161,10 +165,19 @@ a focus timer with game-style celebrations, and automatic rollover.
 
 ## 7. Look & feel
 - Professional, attractive palette:
-  - Official: deep purple with lilac / lemon pastels (no sky blue; DESIGN.md decision 70)
+  - Official: deep purple with lilac / lemon pastels (DESIGN.md decision 70)
   - Personal: teal / soft coral tones
   - Rolled-over: amber; Overdue: red
   - Clean neutral background, rounded cards, subtle shadows, modern font (e.g. Inter)
+- **Colour rule (owner):** blue is **not** allowed for big areas (page backgrounds, the board,
+  header, the Official accent). Small things like task cards and habit colours **may** be blue.
+- **Two colour themes** (Settings → Appearance): **Pastel** (default, soft) and **Vibrant**
+  (bright). Same colour names, different strength (e.g. Lemon = soft butter in Pastel, bright
+  yellow in Vibrant). The theme changes the whole app: backgrounds, task and habit colours,
+  buttons, timer and Productivity colours. Switching is instant, the choice is saved and is in
+  backups. Text stays readable (WCAG AA) in both themes. No blue backgrounds or navy accents.
+- **Settings page**: three separate cards, in order 🎨 Appearance, 🎉 Sounds, 💾 Backup
+  (DESIGN.md decision 77).
 - Light theme first; dark theme optional later
 
 ## App navigation (tabs)
@@ -173,6 +186,8 @@ a focus timer with game-style celebrations, and automatic rollover.
 
 ## 7a. Habits tab (habit tracker)
 - User can add, edit, delete habits (name + optional emoji, e.g. "💧 Drink 2L water")
+- Each habit has its own colour, from 6: Lemon, Lilac, Mint, Peach, Soft pink, Sky blue
+  (so 6 habits can all look different)
 - Every day shows the list of habits; clicking a habit puts a **tick ✓** on it for today
   (click again to untick)
 - Habits reset each day — they do NOT roll over like tasks
@@ -193,7 +208,7 @@ a focus timer with game-style celebrations, and automatic rollover.
   - Pausing ends a session; resuming starts a new one (so breaks are visible)
 - **Day timeline view**: a vertical timeline of the day (e.g. 6 AM – 12 AM) with coloured blocks
   showing "from what time to what time I did which task"
-  - Official = blue blocks, Personal = teal blocks, gaps = untracked time
+  - Official = purple blocks, Personal = teal blocks, gaps = untracked time
   - User can pick any past date to see that day
 - **Day summary**: total focused time, Official vs Personal time, time per task,
   number of tasks completed, habits completed

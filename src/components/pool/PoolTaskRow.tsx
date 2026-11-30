@@ -32,13 +32,13 @@ export function PoolTaskRow({ task, onSchedule, onEdit }: Props) {
   return (
     <li
       className={styles.row}
-      style={{ background: task.color.bg }}
+      data-task-color={task.color} // sticky-note colour (global.css)
       onClick={(e) => {
         // Clicks on the Schedule button or date picker shouldn't open the edit popup.
         if (!(e.target as HTMLElement).closest('button, input, form')) onEdit();
       }}
     >
-      <div className={styles.label} style={{ background: task.color.label }} aria-hidden="true" />
+      <div className={styles.label} aria-hidden="true" />
       {/* A real button, so keyboard and screen-reader users can open the edit popup too. */}
       <button
         type="button"

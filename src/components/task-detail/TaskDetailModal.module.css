@@ -11,6 +11,7 @@
 }
 
 .colorBar {
+  background: var(--task-label);
   height: 6px;
   width: 48px;
   border-radius: var(--radius-pill);

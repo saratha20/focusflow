@@ -44,11 +44,8 @@ export type Category = 'personal' | 'official';
 /** How important a task is. New tasks are 'medium' unless the name says "urgent" etc. */
 export type Priority = 'high' | 'medium' | 'low';
 
-/** One colour pair from the card palette (see section 7). */
-export interface CardColor {
-  bg: string;    // card background, e.g. "#DBEAFE"
-  label: string; // small top bar + progress bar, e.g. "#2563EB"
-}
+/** A task's sticky-note colour, saved as a NAME (decision 77). The theme picks the shade. */
+export type TaskColor = 'lemon' | 'peach' | 'pink' | 'rose' | 'lavender' | 'mint' | 'teal' | 'sky';
 
 export interface SubTask {
   id: Id;
@@ -70,7 +67,7 @@ export interface Task {
   originalPlannedDate: LocalDate | null; // the FIRST day it was ever planned for; set once, never
                                          // changed by rollover (shown as "First planned: 26 Nov")
   deadline: LocalDate | null;    // must be >= plannedDate
-  color: CardColor;
+  color: TaskColor;              // a name, e.g. 'lemon' (data version 4; before: { bg, label } hex pair)
   order: number;                 // position inside its column
   subTasks: SubTask[];           // stored inside the task (simple for localStorage)
   status: 'active' | 'completed';
@@ -83,7 +80,7 @@ export interface Habit {
   id: Id;
   name: string;
   emoji: string | null;          // e.g. "💧"
-  color: HabitColor;             // 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3; old 'sky' → 'lemon', decision 71)
+  color: HabitColor;             // 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink' | 'sky' (Sky blue is back, decision 77)
   createdAt: Timestamp;          // stats only count days from this date
   order: number;
 }
@@ -135,6 +132,8 @@ export interface Settings {
   soundTheme: SoundTheme;
   focusMode: Category;            // which column is large on the Today screen
   boardView: BoardView;           // "Cards | List" toggle (default 'cards'; in backups via settings)
+  theme: ThemeName;               // 'pastel' (default) | 'vibrant' — Settings → Appearance
+  stickyNoteLook: boolean;        // cards slightly tilted like paper notes (default false)
   timelineStartHour: number;      // default 6  (6 AM)
   timelineEndHour: number;        // default 24 (midnight)
 }
@@ -260,10 +259,10 @@ focusflow/
 │  │  │                       HabitOverview, WeekGrid, MonthGrid, HabitCalendar, HabitStats
 │  │  ├─ productivity/        ProductivityPage, DayPicker, DayTimeline, DaySummary,
 │  │  │                       WeeklyBarChart, CompletedHistory
-│  │  └─ settings/            SettingsPanel, SoundSettings, BackupSection,
-│  │                          ImportBackupButton, AutoBackupSettings
+│  │  └─ settings/            SettingsPanel, SettingsCard, AppearanceSettings, SoundSettings,
+│  │                          BackupSection, ImportBackupButton, AutoBackupSettings
 │  └─ styles/
-│     ├─ tokens.css           colours, radii, shadows, fonts (from the mockup)
+│     ├─ tokens.css           colours (Pastel + Vibrant blocks), radii, shadows, fonts
 │     └─ global.css           page background, font, reset
 ├─ index.html
 ├─ vite.config.ts             also holds the Vitest config
@@ -310,7 +309,7 @@ focusflow/
 | `SelectTaskButton` | The task name as a real `<button aria-pressed>` ("Select …") whose invisible layer covers the whole card / row, so a click anywhere selects it and Tab + Enter/Space works. ✏️ and ⠿ sit above that layer. |
 | `TaskDetailModal` | Opened by ✏️. Edit name, dates, category, colour, notes; sub-task checklist (shows "Running" on the timed sub-task, no ▶ buttons); delete task. |
 | `SubTaskChecklist` | Tick, add, edit, reorder, delete sub-tasks. Asks "mark the task complete?" when the last one is ticked. |
-| `ColorPicker` | Swatches from the card palette. |
+| `ColorPicker` | 8 round sticky-note dots (Lemon … Sky), real radio buttons with the colour name for screen readers; the chosen one has a dark ring + ✓. Shades follow the theme. |
 
 ### Timer and celebrations
 | Component | What it does |
@@ -351,8 +350,10 @@ focusflow/
 ### Settings
 | Component | What it does |
 |---|---|
-| `SettingsPanel` | Popup opened from ⚙: name, sound settings, backup, "data is saved only in this browser" note. |
-| `SoundSettings` | On/off, volume slider, theme picker with "preview" button. |
+| `SettingsPanel` | Popup opened from ⚙ (light grey, 560px): three separate white `SettingsCard`s in order 🎨 Appearance, 🎉 Sounds, 💾 Backup, then the "data is saved only in this browser" note. |
+| `SettingsCard` | One white card with rounded corners, soft border + shadow, 16–18px padding, icon + heading (`<section>` named by its heading). |
+| `AppearanceSettings` | Pastel \| Vibrant segmented switch (radio buttons; each option shows 5 sticky-note dots in its own shades) and the "Sticky-note look" on/off switch. |
+| `SoundSettings` | On/off, volume slider, then one thin 44px row per sound theme: radio · name · short description · small ▶ Preview. |
 | `BackupSection` | "Last backup: …", Export backup (JSON download) and Import backup. |
 | `ImportBackupButton` | File picker → checks the file → "Replace your current data…? (N tasks)" → "Backup restored". A button in Settings, a "Restore it" link on the welcome screen. |
 | `AutoBackupSettings` | Chrome/Edge only: Turn on auto-backup / On · saving to … / Paused · Reconnect / Turn off. |
@@ -446,8 +447,11 @@ getAutoBackupNudge() / saveAutoBackupNudge(nudge)  // "Protect your tasks": Late
   storage full → show a friendly message).
 - **Schema version + migrations**: on start, if `schemaVersion` is older than the code's,
   run small upgrade functions, oldest first. **Version 2** (task priority): `migrateToV2()` gives
-  every existing task `priority: 'medium'`; `readTasks()` also treats a missing priority as Medium. Backups carry the version too, so old backups
-  can still be imported.
+  every existing task `priority: 'medium'`; `readTasks()` also treats a missing priority as Medium.
+  **Version 3** gives habits a colour. **Version 4** (decision 77) turns every task colour from a
+  `{ bg, label }` hex pair into a name (`toTaskColor` in `logic/colors.ts`), in the task list and
+  in "Recently deleted"; reading tasks also converts any leftover hex colour. Backups carry the
+  version too, so old backups are upgraded the same way when imported.
 - Size check: a year of heavy use is roughly 1–2 MB of JSON, well under the ~5 MB browser limit.
 
 ### How the app uses it
@@ -532,9 +536,31 @@ Badge contrast (priority and Overdue) is checked automatically by `src/styles/co
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
 | Motion | column `flex-grow .35s ease`, card hover `.25s ease` | |
 
-**Card palette** (bg / label): teal `#CCFBF1/#0D9488`, sky `#E0F2FE/#0284C7`,
-pink `#FCE7F3/#DB2777`, blue `#DBEAFE/#2563EB`, violet `#EDE9FE/#7C3AED`,
-rose `#FFE4E6/#E11D48`, green `#DCFCE7/#16A34A`.
+**Sticky-note task colours** (decision 77). Tasks save the colour NAME; `tokens.css` has
+`--task-<name>` (paper) and `--task-<name>-label` (stripe, progress bar) for each theme, and
+`[data-task-color='<name>']` in `global.css` turns them into `--task-bg` / `--task-label`.
+
+| Name | Pastel paper / label | Vibrant paper / label |
+|---|---|---|
+| Lemon | `#FEF9C3` / `#CA8A04` | `#FDE047` / `#A16207` |
+| Peach | `#FFEDD5` / `#EA580C` | `#FDBA74` / `#C2410C` |
+| Pink | `#FCE7F3` / `#DB2777` | `#F9A8D4` / `#BE185D` |
+| Rose | `#FFE4E6` / `#E11D48` | `#FDA4AF` / `#BE123C` |
+| Lavender | `#EDE9FE` / `#7C3AED` | `#C4B5FD` / `#6D28D9` |
+| Mint | `#DCFCE7` / `#16A34A` | `#86EFAC` / `#15803D` |
+| Teal | `#CCFBF1` / `#0D9488` | `#5EEAD4` / `#0F766E` |
+| Sky | `#E0F2FE` / `#0284C7` | `#7DD3FC` / `#0369A1` |
+
+**Themes: Pastel (default) and Vibrant** (decision 77). `tokens.css` has three blocks: shared
+tokens on `:root`; the Pastel colours on `:root, [data-theme='pastel']`; and the Vibrant
+overrides on `[data-theme='vibrant']` (same names, stronger values). `useThemeAttributes` puts
+`data-theme` (and `data-sticky-notes="on"`) on `<html>`, so switching is instant. In Vibrant:
+soft pastels = the old strong shades (e.g. lilac `#C4B5FD`, lemon `#FDE047`), strong = one step
+bolder (`#A78BFA`, `#FACC15` …), Official `#5B21B6` (hover `#4C1D95`, soft `#DDD6FE`),
+Personal `#047857`, grey text `--text-muted` / `--priority-low-text` `#3F4757` (darker, to stay
+readable on stronger colours), timer `#2E1065`. Every text/background pair is checked in both
+themes by `contrast.test.ts`, which also fails if a big area (page backgrounds, Official /
+Personal accents, timer box) is blue or navy.
 
 **Pastel palette (visual refresh)**
 
@@ -548,6 +574,7 @@ Each colour has a soft shade (large areas) and a stronger accent (illustrations,
 | `--pastel-peach` / `--pastel-peach-strong` | `#FED7AA` | `#FDBA74` | Peach |
 | `--pastel-pink` / `--pastel-pink-strong` | `#FBCFE8` | `#F9A8D4` | Soft pink |
 | `--pastel-lemon` / `--pastel-lemon-strong` | `#FEF9C3` | `#FDE047` | Lemon (small highlights, pictures, and the Lemon habit colour) |
+| `--pastel-sky` / `--pastel-sky-strong` | `#BAE6FD` | `#7DD3FC` | Sky blue (habit colour only, decision 77; never a big area) |
 
 Where they go:
 - **Welcome screen:** background gradient lilac → lemon → peach, with large blurred blobs in
@@ -981,7 +1008,8 @@ is now the rule we build.
       habits converts them, and app start / backup import rewrites the saved data
       (`renameSkyHabits` in `storage.ts`). The data version stays 3, so the backup format is
       unchanged and old backups still import.
-    - `--pastel-sky` / `--pastel-sky-strong` were removed from `tokens.css`.
+    - `--pastel-sky` / `--pastel-sky-strong` were removed from `tokens.css`. *(Sky blue came back
+      as a 6th habit colour in decision 77, and `renameSkyHabits` was removed.)*
     - **Rule (owner, 30 Nov 2026): blue is fine on cards, never on full-screen areas.** The
       task card palette keeps its "Sky" `#E0F2FE` and "Blue" `#DBEAFE` colours
       (`src/logic/colors.ts`), and blue is acceptable on habit cards too. Page backgrounds, the
@@ -1071,3 +1099,40 @@ is now the rule we build.
 22. The `N` shortcut should be ignored while typing in a text box. *Assumed.*
 23. Minor: requirements mention `mockup.png`, the repo has `Today screen@1x.png`.
     *Assumed to be the same file.*
+77. **Sticky notes + Pastel / Vibrant theme + Settings tidy (owner, 30 Nov 2026):**
+    - **Colour rule:** blue is **not** allowed for big areas (page backgrounds, the board,
+      header, the Official accent, the timer box). Small things — task cards and habit
+      colours — **may** be blue. `contrast.test.ts` checks the big-area tokens in both themes.
+    - **8 sticky-note task colours** (`src/logic/colors.ts`): Lemon, Peach, Pink, Rose, Lavender,
+      Mint, Teal, Sky. The darker "Blue" was removed so blues don't dominate. New tasks keep the
+      old rule: a random colour that differs from the card above.
+    - **Saved as a name** ("lemon"), not hex, so the theme can choose the shade. **Data version
+      4** converts saved tasks, tasks in "Recently deleted" and imported old backups: Teal →
+      Teal, Sky → Sky, Pink → Pink, Rose → Rose, Violet → Lavender, Green → Mint, Blue → Sky
+      (anything unknown → Lemon).
+    - **Colour picker** in Task details: 8 round dots (real radio buttons, named for screen
+      readers, name on hover); the chosen one has a thick dark ring, a bigger dot and a ✓.
+    - **List view:** each row is tinted with the task's colour like a slim sticky note, with a
+      darker stripe on the left; text stays dark. Cards view: the whole card is tinted (as before).
+      The Task Pool rows use the same colours.
+    - **"Sticky-note look"** (Settings → Appearance, default off): cards tilt very slightly
+      (−0.8°, +0.7°, −0.3° in turn) with a soft "lifted paper" shadow (`--shadow-paper`); they
+      straighten when hovered or dragged. Uses the CSS `rotate` property so drag-and-drop still
+      works. No tilt with `prefers-reduced-motion`.
+    - **Habit colours:** "Sky blue" is back as the 6th colour (Lemon, Lilac, Mint, Peach, Pink,
+      Sky blue), so 6 habits can each have their own. Existing habits keep their colours.
+    - **Pastel / Vibrant theme** (Settings → Appearance, default Pastel = today's look; saved in
+      settings, so it is in backups). Same colour names, different strength — e.g. Lemon is
+      `#FEF9C3` in Pastel and `#FDE047` in Vibrant. It changes page backgrounds (Official lilac +
+      lemon, Personal mint + peach + pink, welcome screen), task colours, habit colours,
+      buttons / accents, the timer and the Productivity colours. Switching is instant.
+    - **Timer box colour:** the old slate `#0F172A` counts as navy, so it is now a very dark plum
+      `#241632` in Pastel (looks almost the same) and deep purple `#2E1065` in Vibrant.
+    - **Settings layout:** three separate white cards with icon + heading and space between
+      them, in this order: 🎨 Appearance (Pastel | Vibrant segmented switch with a small colour
+      preview each, "Sticky-note look"), 🎉 Sounds (on/off, volume, then the 3 sound themes as
+      thin 44px rows: radio · name · ▶ Preview — no big boxes), 💾 Backup (unchanged behaviour).
+      The popup is light grey and 560px wide so the cards stand out; on a 1366×768 laptop the
+      Appearance and Sounds cards are fully visible without scrolling. Phones: full-width cards,
+      same order.
+    - Unchanged: how tasks, the timer, habits, Productivity and backups work.

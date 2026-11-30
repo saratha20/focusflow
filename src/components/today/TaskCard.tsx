@@ -51,11 +51,12 @@ export function TaskCard(props: TaskViewProps) {
     <article
       ref={cardRef}
       className={classes}
-      style={{ ...dragStyle, background: task.color.bg }}
+      style={dragStyle}
+      data-task-color={task.color} // sticky-note colour (global.css), shade set by the theme
       {...cardListeners}
     >
       <div className={styles.top}>
-        <div className={styles.label} style={{ background: task.color.label }} aria-hidden="true" />
+        <div className={styles.label} aria-hidden="true" />
         <span className={styles.priority}>
           <PriorityBadge priority={task.priority} />
         </span>
@@ -83,10 +84,7 @@ export function TaskCard(props: TaskViewProps) {
             aria-valuenow={subDone}
             aria-label={`${subDone} of ${subTotal} sub-tasks done`}
           >
-            <div
-              className={styles.fill}
-              style={{ width: `${percent}%`, background: task.color.label }}
-            />
+            <div className={styles.fill} style={{ width: `${percent}%` }} />
           </div>
           <span className={styles.subText}>
             {subDone} / {subTotal} sub-tasks

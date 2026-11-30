@@ -28,7 +28,8 @@ export function TaskRow(props: TaskViewProps) {
     <li
       ref={cardRef}
       className={classes}
-      style={{ ...dragStyle, borderLeftColor: task.color.label }}
+      style={dragStyle}
+      data-task-color={task.color} // a slim sticky note in the task's colour (global.css)
       {...cardListeners}
     >
       <PriorityBadge priority={task.priority} />

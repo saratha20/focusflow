@@ -43,12 +43,12 @@ export function habitStartDay(habit: Habit): LocalDate {
 }
 
 // ---------------------------------------------------------------------------
-// Colours: every habit gets its own pastel colour (DESIGN.md section 7).
-// "Sky blue" was replaced by "Lemon" (owner's review, DESIGN.md decision 71): no sky blue
-// anywhere in the app. Habits saved (or backed up) as 'sky' become 'lemon' when loaded.
+// Colours: every habit gets its own colour (DESIGN.md section 7).
+// "Sky blue" is back as a 6th colour (DESIGN.md decision 77; small areas like habit cards may be
+// blue, big areas may not). Habits keep whatever colour they already have.
 // ---------------------------------------------------------------------------
 
-export const HABIT_COLORS: HabitColor[] = ['lemon', 'lilac', 'mint', 'peach', 'pink'];
+export const HABIT_COLORS: HabitColor[] = ['lemon', 'lilac', 'mint', 'peach', 'pink', 'sky'];
 
 export const HABIT_COLOR_NAMES: Record<HabitColor, string> = {
   lemon: 'Lemon',
@@ -56,15 +56,11 @@ export const HABIT_COLOR_NAMES: Record<HabitColor, string> = {
   mint: 'Mint',
   peach: 'Peach',
   pink: 'Soft pink',
+  sky: 'Sky blue',
 };
 
 export function isHabitColor(value: unknown): value is HabitColor {
   return HABIT_COLORS.includes(value as HabitColor);
-}
-
-/** True when a saved habit still has the old 'sky' colour (it needs to become 'lemon'). */
-export function hasOldSkyColor(habit: Partial<Habit>): boolean {
-  return (habit.color as string | undefined) === 'sky';
 }
 
 /**
@@ -78,11 +74,10 @@ export function pickHabitColor(existing: Pick<Habit, 'color'>[]): HabitColor {
 
 /**
  * Gives a colour to every habit that has none (habits saved before colours existed),
- * in the order they were added. Habits that already have a colour keep it, except the old
- * 'sky', which becomes 'lemon'.
+ * in the order they were added. Habits that already have a colour keep it.
  */
 export function withHabitColors(saved: Partial<Habit>[]): Habit[] {
-  const habits = saved.map((h) => (hasOldSkyColor(h) ? { ...h, color: 'lemon' as const } : h));
+  const habits = saved;
   const done: Habit[] = habits.filter((h) => isHabitColor(h.color)) as Habit[];
   const ordered = [...habits].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const given = new Map<Partial<Habit>, Habit>();

@@ -25,7 +25,8 @@ import type {
 
 import { addDays, fromLocalDate, isPretendDateActive } from './logic/dates';
 import { BACKUP_FORMAT_VERSION } from './logic/backup';
-import { hasOldSkyColor, withHabitColors } from './logic/habits';
+import { withHabitColors } from './logic/habits';
+import { isTaskColor, toTaskColor } from './logic/colors';
 
 type KeyName =
   | 'schemaVersion'
@@ -92,7 +93,9 @@ function notifyChange(fullKey: string): void {
 // so it needed no new version: data and backups without it simply have an empty bin.
 // Habits and their ticks were new items too, so they needed no new version.)
 // 3 = habits have a `color` (older habits get one from the pastel palette).
-export const SCHEMA_VERSION = 3;
+// 4 = task colours are saved as a NAME ("lemon") instead of hex values, so the Pastel / Vibrant
+//     theme can choose the shade (DESIGN.md decision 77). Tasks in the bin are converted too.
+export const SCHEMA_VERSION = 4;
 
 export const DEFAULT_SETTINGS: Settings = {
   soundOn: true,
@@ -100,6 +103,8 @@ export const DEFAULT_SETTINGS: Settings = {
   soundTheme: 'arcade',
   focusMode: 'official',
   boardView: 'cards', // older saved settings without it get this default when read
+  theme: 'pastel', // Settings → Appearance; older settings without it get Pastel (today's look)
+  stickyNoteLook: false,
   timelineStartHour: 6,
   timelineEndHour: 24,
 };
@@ -143,13 +148,12 @@ function writeKey(key: string, value: unknown): void {
  * upgrades older saved data to the new shape ("migrations").
  */
 export async function initStorage(): Promise<void> {
-  // Runs every time (no new data version, so the backup format is unchanged).
-  renameSkyHabits();
   const saved = readKey<number | null>(key('schemaVersion'), null);
   if (saved === SCHEMA_VERSION) return;
   // Run each upgrade step the saved data hasn't had yet, oldest first.
   if (saved === null || saved < 2) migrateToV2();
   if (saved === null || saved < 3) migrateToV3();
+  if (saved === null || saved < 4) migrateToV4();
   writeKey(key('schemaVersion'), SCHEMA_VERSION);
 }
 
@@ -163,21 +167,37 @@ function migrateToV2(): void {
   );
 }
 
-/**
- * The habit colour "Sky blue" was replaced by "Lemon" (DESIGN.md decision 71). Saved habits,
- * also ones just imported from an old backup, are rewritten from 'sky' to 'lemon'.
- */
-function renameSkyHabits(): void {
-  const habits = readKey<unknown>(key('habits'), []);
-  if (!Array.isArray(habits) || !habits.some((h) => h && hasOldSkyColor(h))) return;
-  writeKey(key('habits'), withHabitColors(habits as Partial<Habit>[]));
-}
-
 /** Version 3 added habit colours: every existing habit gets its own pastel colour. */
 function migrateToV3(): void {
   const habits = readKey<unknown>(key('habits'), []);
   if (!Array.isArray(habits) || habits.length === 0) return;
   writeKey(key('habits'), withHabitColors(habits as Partial<Habit>[]));
+}
+
+/**
+ * Version 4 saves task colours as names: an old { bg, label } pair becomes its matching name
+ * (Blue → Sky, Violet → Lavender, Green → Mint; see toTaskColor). Also runs for old backups,
+ * because importBackup calls initStorage afterwards.
+ */
+function migrateToV4(): void {
+  const tasks = readKey<unknown>(key('tasks'), []);
+  if (Array.isArray(tasks) && tasks.length > 0) {
+    writeKey(key('tasks'), tasks.map(withColorName));
+  }
+  const bin = readKey<unknown>(key('deletedTasks'), []);
+  if (Array.isArray(bin) && bin.length > 0) {
+    writeKey(
+      key('deletedTasks'),
+      bin.map((item: Partial<DeletedTask>) =>
+        item && item.task ? { ...item, task: withColorName(item.task) } : item,
+      ),
+    );
+  }
+}
+
+/** The same task with its colour as a name (unchanged if it already is one). */
+function withColorName<T extends { color?: unknown }>(task: T): T {
+  return task && !isTaskColor(task.color) ? { ...task, color: toTaskColor(task.color) } : task;
 }
 
 // ---------------------------------------------------------------------------
@@ -187,7 +207,11 @@ function migrateToV3(): void {
 /** Returns saved settings, filling in defaults for anything missing. */
 export async function getSettings(): Promise<Settings> {
   const saved = readKey<Partial<Settings>>(key('settings'), {});
-  return { ...DEFAULT_SETTINGS, ...saved };
+  const settings = { ...DEFAULT_SETTINGS, ...saved };
+  // A damaged or hand-edited value falls back to the default instead of breaking the colours.
+  if (settings.theme !== 'pastel' && settings.theme !== 'vibrant') settings.theme = 'pastel';
+  if (typeof settings.stickyNoteLook !== 'boolean') settings.stickyNoteLook = false;
+  return settings;
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
@@ -215,8 +239,11 @@ export async function saveUser(user: User): Promise<void> {
 function readTasks(): Task[] {
   const tasks = readKey<unknown>(key('tasks'), []);
   if (!Array.isArray(tasks)) return [];
-  // Safety net: a task without a priority (e.g. from an old backup) counts as Medium.
-  return (tasks as Task[]).map((t) => (t.priority ? t : { ...t, priority: 'medium' }));
+  // Safety nets: a task without a priority (e.g. from an old backup) counts as Medium,
+  // and a colour that isn't a name yet becomes one.
+  return (tasks as Task[]).map((t) =>
+    withColorName(t.priority ? t : { ...t, priority: 'medium' as const }),
+  );
 }
 
 /** All tasks, active and completed. */
@@ -257,9 +284,11 @@ export async function deleteTask(id: Id): Promise<void> {
 function readBin(): DeletedTask[] {
   const bin = readKey<unknown>(key('deletedTasks'), []);
   if (!Array.isArray(bin)) return [];
-  return (bin as DeletedTask[]).filter(
-    (item) => item && item.task && typeof item.task.id === 'string',
-  );
+  return (bin as DeletedTask[])
+    .filter((item) => item && item.task && typeof item.task.id === 'string')
+    .map((item) =>
+      isTaskColor(item.task.color) ? item : { ...item, task: withColorName(item.task) },
+    );
 }
 
 /** Every task in "Recently deleted". */

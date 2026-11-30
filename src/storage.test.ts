@@ -31,7 +31,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
-  color: { bg: '#DBEAFE', label: '#2563EB' },
+  color: 'sky',
   order: 0,
   subTasks: [],
   status: 'active',
@@ -72,6 +72,23 @@ describe('settings', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage.setItem('focusflow:settings', '{not json');
     expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('theme is Pastel and the sticky-note look is off by default (also for older settings)', async () => {
+    expect(DEFAULT_SETTINGS.theme).toBe('pastel');
+    expect(DEFAULT_SETTINGS.stickyNoteLook).toBe(false);
+    localStorage.setItem('focusflow:settings', JSON.stringify({ volume: 0.2 }));
+    expect(await getSettings()).toMatchObject({ theme: 'pastel', stickyNoteLook: false });
+    await saveSettings({ ...(await getSettings()), theme: 'vibrant', stickyNoteLook: true });
+    expect(await getSettings()).toMatchObject({ theme: 'vibrant', stickyNoteLook: true });
+  });
+
+  it('a damaged theme value falls back to Pastel', async () => {
+    localStorage.setItem(
+      'focusflow:settings',
+      JSON.stringify({ theme: 'neon', stickyNoteLook: 'yes' }),
+    );
+    expect(await getSettings()).toMatchObject({ theme: 'pastel', stickyNoteLook: false });
   });
 });
 
@@ -196,6 +213,56 @@ describe('upgrading saved data to version 2 (priority)', () => {
     void _drop;
     localStorage.setItem('focusflow:tasks', JSON.stringify([oldTask]));
     expect((await getTasks())[0]!.priority).toBe('medium');
+  });
+});
+
+describe('upgrading saved data to version 4 (task colours saved as names)', () => {
+  const old = (id: string, bg: string, label: string) =>
+    ({ ...task(id), color: { bg, label } }) as unknown as Task;
+
+  it('turns every old hex colour into its matching name, and keeps everything else', async () => {
+    const saved = [
+      old('teal', '#CCFBF1', '#0D9488'),
+      old('sky', '#E0F2FE', '#0284C7'),
+      old('pink', '#FCE7F3', '#DB2777'),
+      old('blue', '#DBEAFE', '#2563EB'),
+      old('violet', '#EDE9FE', '#7C3AED'),
+      old('rose', '#FFE4E6', '#E11D48'),
+      old('green', '#DCFCE7', '#16A34A'),
+    ];
+    localStorage.setItem('focusflow:schemaVersion', '3');
+    localStorage.setItem('focusflow:tasks', JSON.stringify(saved));
+
+    await initStorage();
+
+    const raw = JSON.parse(localStorage.getItem('focusflow:tasks')!) as Task[];
+    expect(raw.map((t) => [t.id, t.color])).toEqual([
+      ['teal', 'teal'],
+      ['sky', 'sky'],
+      ['pink', 'pink'],
+      ['blue', 'sky'],
+      ['violet', 'lavender'],
+      ['rose', 'rose'],
+      ['green', 'mint'],
+    ]);
+    expect(raw[3]).toEqual({ ...saved[3], color: 'sky' });
+    expect(localStorage.getItem('focusflow:schemaVersion')).toBe('4');
+  });
+
+  it('also converts tasks in "Recently deleted"', async () => {
+    localStorage.setItem('focusflow:schemaVersion', '3');
+    localStorage.setItem(
+      'focusflow:deletedTasks',
+      JSON.stringify([{ task: old('gone', '#EDE9FE', '#7C3AED'), deletedAt: 5 }]),
+    );
+    await initStorage();
+    const raw = JSON.parse(localStorage.getItem('focusflow:deletedTasks')!);
+    expect(raw).toEqual([{ task: { ...task('gone'), color: 'lavender' }, deletedAt: 5 }]);
+  });
+
+  it('reading never hands out a hex colour, even before the upgrade ran', async () => {
+    localStorage.setItem('focusflow:tasks', JSON.stringify([old('x', '#DCFCE7', '#16A34A')]));
+    expect((await getTasks())[0]!.color).toBe('mint');
   });
 });
 

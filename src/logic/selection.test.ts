@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { ActiveTimer, SubTask, Task } from '../types';
-import { CARD_PALETTE } from './colors';
 import { checkSelection, clickTaskAction, pickableSubTasks, sameSelection } from './selection';
 
 const TODAY = '2026-11-30';
@@ -25,7 +24,7 @@ const task = (id: string, overrides: Partial<Task> = {}): Task => ({
   plannedDate: TODAY,
   originalPlannedDate: TODAY,
   deadline: null,
-  color: CARD_PALETTE[0]!,
+  color: 'teal',
   order: 0,
   subTasks: [],
   status: 'active',

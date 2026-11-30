@@ -4,7 +4,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
-import { CARD_PALETTE } from '../../logic/colors';
 import { quoteForDate } from '../../logic/quotes';
 import { getActiveTimer, getSessions, getTasks, saveTasks } from '../../storage';
 import type { SubTask, Task } from '../../types';
@@ -30,7 +29,7 @@ const task = (title: string, overrides: Partial<Task> = {}): Task => ({
   plannedDate: '2026-11-29',
   originalPlannedDate: '2026-11-29',
   deadline: null,
-  color: CARD_PALETTE[3]!,
+  color: 'sky',
   order: 0,
   subTasks: [],
   status: 'active',

@@ -1,0 +1,31 @@
+/* A white card with rounded corners and a soft border + shadow, on the light grey popup. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: 14px 16px;
+  }
+}

@@ -1,13 +1,11 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px; /* clear space between the cards */
 }
 
 .note {
   font-size: 13px;
   color: var(--text-muted);
-  background: var(--surface-muted);
-  padding: 10px 12px;
-  border-radius: var(--radius-button);
+  padding: 0 4px;
 }
