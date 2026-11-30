@@ -4,6 +4,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { deleteConfirmMessage } from '../../logic/tasks';
 import { useAppData } from '../../state/useAppData';
+import { useNotice } from '../../state/useNotice';
 import { useTasks } from '../../state/useTasks';
 import { useTimerFlow } from '../../state/useTimerFlow';
 import type { Task } from '../../types';
@@ -32,7 +33,8 @@ interface Props {
 
 export function TaskDetailModal({ task, onClose }: Props) {
   const { updateTask, deleteTask } = useTasks();
-  const { today } = useAppData();
+  const { today, restoreDeletedTask } = useAppData();
+  const showNotice = useNotice();
   const { completeWithCelebration } = useTimerFlow();
   const { tick, askComplete, closeAskComplete } = useSubTaskTicks(task);
   const { values, set, edits, isDirty, problem, trySave } = useTaskForm(task);
@@ -65,6 +67,11 @@ export function TaskDetailModal({ task, onClose }: Props) {
     setBusy(true);
     await deleteTask(task.id);
     onClose();
+    showNotice({
+      message: 'Task deleted',
+      action: { label: 'Undo', onClick: () => void restoreDeletedTask(task.id) },
+      durationMs: 6000,
+    });
   }
 
   function cancelDelete() {
@@ -101,7 +108,7 @@ export function TaskDetailModal({ task, onClose }: Props) {
     return (
       <Modal title="Delete task?" onClose={onClose}>
         <ConfirmDelete
-          message={deleteConfirmMessage(task)}
+          message={deleteConfirmMessage()}
           busy={busy}
           onCancel={cancelDelete}
           onConfirm={confirmDelete}

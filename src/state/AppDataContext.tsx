@@ -4,11 +4,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as storage from '../storage';
 import { nowMs, todayLocal } from '../logic/dates';
-import { rollover } from '../logic/rollover';
 import type {
   ActiveTimer,
   ClassifierMemory,
-  Id,
   LocalDate,
   Session,
   Settings,
@@ -16,45 +14,8 @@ import type {
   User,
 } from '../types';
 import { AppDataContext, type AppData } from './appData';
-
-interface Loaded {
-  user: User | null;
-  settings: Settings;
-  tasks: Task[];
-  classifierMemory: ClassifierMemory;
-  sessions: Session[];
-  activeTimer: ActiveTimer | null;
-}
-
-/** Replaces tasks with the same id, and adds new ones at the end. */
-function mergeTasks(current: Task[], changed: Task[]): Task[] {
-  const byId = new Map(current.map((t) => [t.id, t]));
-  for (const task of changed) byId.set(task.id, task);
-  return [...byId.values()];
-}
-
-/** Runs rollover for `day`, saves the tasks it moved, and returns the full updated list. */
-async function rollTasksTo(tasks: Task[], day: LocalDate): Promise<Task[]> {
-  const moved = rollover(tasks, day);
-  if (moved.length === 0) return tasks;
-  await storage.saveTasks(moved);
-  return mergeTasks(tasks, moved);
-}
-
-/** Reads everything from storage, and runs rollover for `today`. */
-async function loadEverything(today: LocalDate): Promise<Loaded> {
-  const [user, settings, savedTasks, classifierMemory, sessions, activeTimer] = await Promise.all([
-    storage.getUser(),
-    storage.getSettings(),
-    storage.getTasks(),
-    storage.getClassifierMemory(),
-    storage.getSessions(),
-    storage.getActiveTimer(),
-  ]);
-  // Rollover on opening the app: unfinished tasks from earlier days move to today.
-  const tasks = await rollTasksTo(savedTasks, today);
-  return { user, settings, tasks, classifierMemory, sessions, activeTimer };
-}
+import { loadEverything, mergeTasks, rollTasksTo, type Loaded } from './loadAppData';
+import { useBinActions } from './useBinActions';
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -126,23 +87,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setLoaded((prev) => (prev ? { ...prev, tasks: mergeTasks(prev.tasks, changed) } : prev));
   }, []);
 
-  const removeTask = useCallback(
-    async (id: Id) => {
-      await storage.deleteTask(id);
-      // If the deleted task was being timed, the timer goes too. (Its past sessions are kept.)
-      const timerWasOnIt = loaded?.activeTimer?.taskId === id;
-      if (timerWasOnIt) await storage.saveActiveTimer(null);
-      setLoaded((prev) =>
-        prev
-          ? {
-              ...prev,
-              tasks: prev.tasks.filter((t) => t.id !== id),
-              activeTimer: timerWasOnIt ? null : prev.activeTimer,
-            }
-          : prev,
-      );
-    },
-    [loaded],
+  const { removeTask, restoreDeletedTask, deleteForever } = useBinActions(
+    setLoaded,
+    loaded?.activeTimer?.taskId ?? null,
   );
 
   const addSession = useCallback(async (session: Session) => {
@@ -170,6 +117,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             updateSettings,
             putTasks,
             removeTask,
+            restoreDeletedTask,
+            deleteForever,
             setClassifierMemory,
             addSession,
             setActiveTimer,
@@ -183,6 +132,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       updateSettings,
       putTasks,
       removeTask,
+      restoreDeletedTask,
+      deleteForever,
       setClassifierMemory,
       addSession,
       setActiveTimer,

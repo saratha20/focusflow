@@ -6,7 +6,9 @@ import {
   backupTaskCount,
   backupToText,
   daysSinceBackup,
+  NUDGE_LATER_MS,
   parseBackup,
+  shouldShowAutoBackupNudge,
   shouldShowBackupReminder,
 } from './backup';
 import type { BackupFile } from '../types';
@@ -126,5 +128,49 @@ describe('shouldShowBackupReminder', () => {
 
   it('does not nag while auto-backup is on', () => {
     expect(shouldShowBackupReminder({ ...base, autoBackupOn: true })).toBe(false);
+  });
+});
+
+describe('shouldShowAutoBackupNudge ("Protect your tasks")', () => {
+  const base = {
+    browserCanAutoBackup: true,
+    autoBackup: 'off' as const,
+    taskCount: 1,
+    nudge: { laterUntil: null, neverAsk: false },
+    testMode: false,
+    now: at(29),
+  };
+
+  it('shows for anyone with tasks while auto-backup is off (new and existing users)', () => {
+    expect(shouldShowAutoBackupNudge(base)).toBe(true);
+  });
+
+  it('never shows where auto-backup is impossible (phones, Safari, Firefox)', () => {
+    expect(shouldShowAutoBackupNudge({ ...base, browserCanAutoBackup: false })).toBe(false);
+    expect(shouldShowAutoBackupNudge({ ...base, autoBackup: 'unsupported' })).toBe(false);
+  });
+
+  it('does not show without tasks, or when auto-backup is on or paused', () => {
+    expect(shouldShowAutoBackupNudge({ ...base, taskCount: 0 })).toBe(false);
+    expect(shouldShowAutoBackupNudge({ ...base, autoBackup: 'on' })).toBe(false);
+    expect(shouldShowAutoBackupNudge({ ...base, autoBackup: 'paused' })).toBe(false);
+  });
+
+  it('"Later" waits 7 days; "Don\'t ask again" never asks again', () => {
+    const later = { laterUntil: at(29) + NUDGE_LATER_MS, neverAsk: false };
+    expect(shouldShowAutoBackupNudge({ ...base, nudge: later })).toBe(false);
+    expect(shouldShowAutoBackupNudge({ ...base, nudge: later, now: later.laterUntil })).toBe(true);
+    const never = { laterUntil: null, neverAsk: true };
+    expect(shouldShowAutoBackupNudge({ ...base, nudge: never, now: at(29) + 1e12 })).toBe(false);
+  });
+
+  it('in test mode, shows only to test an expired "Later"', () => {
+    const testMode = { ...base, testMode: true, autoBackup: 'unsupported' as const };
+    expect(shouldShowAutoBackupNudge(testMode)).toBe(false);
+    const later = { laterUntil: at(29) + NUDGE_LATER_MS, neverAsk: false };
+    expect(shouldShowAutoBackupNudge({ ...testMode, nudge: later })).toBe(false);
+    expect(
+      shouldShowAutoBackupNudge({ ...testMode, nudge: later, now: later.laterUntil + 1 }),
+    ).toBe(true);
   });
 });

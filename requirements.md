@@ -223,6 +223,37 @@ everything. Backups are the safety net. They live in a **Backup** section in Set
   "Turn off" button.
 - The auto-backup file can be imported with the same Import backup button.
 
+**"Protect your tasks 🛡️" popup (asks people to turn on auto-backup)**
+- A friendly popup on the board, shown when ALL are true: the browser can auto-backup
+  (Chrome/Edge on a computer; never phones, Safari, Firefox), auto-backup is Off, there is at
+  least 1 task, and no other popup is open (wizard, celebration, "All done", restore, Settings …).
+  Existing users see it too.
+- Text: "Your tasks live only in this browser. Turn on auto-backup and FocusFlow will keep a copy
+  in a file on your computer." Buttons: **Turn on auto-backup** (main), **Later**, and a small
+  **Don't ask again** link.
+- "Turn on auto-backup" starts the same flow as in Settings; pressing Cancel in the save window
+  counts as Later. **Later** (also ✕ / Esc) asks again after 7 days. **Don't ask again** never asks
+  again (auto-backup can still be turned on in Settings).
+- Test mode (`?today=`) doesn't show it, except to test the 7-day Later rule: after a real
+  "Later", a `?today=` link 7+ days later shows it (with turning on disabled in test mode).
+
+## 9b. Recently deleted (tasks only)
+- Deleting a task no longer erases it: it moves to **Recently deleted** with everything kept
+  (sub-tasks, notes, colour, priority, dates, and the link to its focus sessions). The question
+  is "Move this task to Recently deleted? You can restore it for 30 days."
+- After deleting, a message "Task deleted · **Undo**" shows for about 6 seconds.
+- Deleted tasks appear nowhere else: not on the board, in the Task Pool lists, in counts, in the
+  "All done for today" check, or in rollover.
+- The Task Pool has a **Recently deleted (N)** section (shown when the bin isn't empty), closed
+  until clicked. Each item shows title, category, "Deleted 2 days ago" and "Deletes in 28 days",
+  with **Restore** and **Delete forever**. An **Empty bin** button sits at the top.
+- **Restore** puts the task back exactly as it was. If its planned day is now in the past, the
+  normal rollover / overdue rules apply.
+- **Delete forever** and **Empty bin** ask first ("This can't be undone.") in the app's own popup.
+- Tasks that have been in the bin for 30 days are removed automatically when the app opens.
+- The bin is included in Export backup / auto-backup, so restoring a backup brings it back.
+  Older backup files (without a bin) still import fine, with an empty bin.
+
 ## Build order (do one phase at a time, test, then continue)
 1. Task pool + scheduling questions + classification
 2. Today screen with Personal/Official lists + toggle + rollover

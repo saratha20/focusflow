@@ -9,7 +9,9 @@
 // Habits come in a later sprint.
 import type {
   ActiveTimer,
+  AutoBackupNudge,
   BackupFile,
+  DeletedTask,
   ClassifierMemory,
   Id,
   LocalDate,
@@ -31,14 +33,21 @@ type KeyName =
   | 'classifier'
   | 'sessions'
   | 'activeTimer'
+  | 'deletedTasks'
   | 'lastBackupAt'
-  | 'backupReminderHiddenUntil';
+  | 'backupReminderHiddenUntil'
+  | 'autoBackupNudge';
 
 /**
  * Notes about backups on THIS browser. They are not put into a backup file,
  * an import leaves them alone, and changing them doesn't trigger an auto-backup.
  */
-const NOT_BACKED_UP = new Set(['schemaVersion', 'lastBackupAt', 'backupReminderHiddenUntil']);
+const NOT_BACKED_UP = new Set([
+  'schemaVersion',
+  'lastBackupAt',
+  'backupReminderHiddenUntil',
+  'autoBackupNudge',
+]);
 
 /**
  * "focusflow:" for real data. Test mode (a "?today=…" link) uses SEPARATE keys
@@ -75,6 +84,8 @@ function notifyChange(fullKey: string): void {
 
 /** Bump this when the shape of saved data changes, and add a migration below. */
 // History: 1 = first version · 2 = tasks have a `priority` (older tasks become 'medium').
+// ("Recently deleted" added a NEW item, `deletedTasks`, without changing any existing data,
+// so it needed no new version: data and backups without it simply have an empty bin.)
 export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -213,6 +224,55 @@ export async function deleteTask(id: Id): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Recently deleted (the bin). Deleting a task moves it here instead of erasing it.
+// ---------------------------------------------------------------------------
+
+function readBin(): DeletedTask[] {
+  const bin = readKey<unknown>(key('deletedTasks'), []);
+  if (!Array.isArray(bin)) return [];
+  return (bin as DeletedTask[]).filter(
+    (item) => item && item.task && typeof item.task.id === 'string',
+  );
+}
+
+/** Every task in "Recently deleted". */
+export async function getDeletedTasks(): Promise<DeletedTask[]> {
+  return readBin();
+}
+
+/** Moves a task from the task list into the bin. Returns the bin entry (null if not found). */
+export async function moveTaskToBin(id: Id, deletedAt: Timestamp): Promise<DeletedTask | null> {
+  const task = readTasks().find((t) => t.id === id);
+  if (!task) return null;
+  const item: DeletedTask = { task, deletedAt };
+  writeKey(key('deletedTasks'), [...readBin().filter((d) => d.task.id !== id), item]);
+  await deleteTask(id);
+  return item;
+}
+
+/** Moves a task from the bin back into the task list, exactly as it was. */
+export async function restoreTaskFromBin(id: Id): Promise<Task | null> {
+  const item = readBin().find((d) => d.task.id === id);
+  if (!item) return null;
+  await saveTask(item.task);
+  writeKey(
+    key('deletedTasks'),
+    readBin().filter((d) => d.task.id !== id),
+  );
+  return item.task;
+}
+
+/** Removes tasks from the bin for good ("Delete forever", "Empty bin", after 30 days). */
+export async function deleteFromBinForever(ids: Id[]): Promise<void> {
+  if (ids.length === 0) return;
+  const gone = new Set(ids);
+  writeKey(
+    key('deletedTasks'),
+    readBin().filter((d) => !gone.has(d.task.id)),
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Classifier memory (words learned from the user's Personal/Official answers)
 // ---------------------------------------------------------------------------
 
@@ -346,6 +406,24 @@ export async function getBackupReminderHiddenUntil(): Promise<Timestamp | null> 
 
 export async function saveBackupReminderHiddenUntil(time: Timestamp): Promise<void> {
   writeKey(key('backupReminderHiddenUntil'), time);
+}
+
+/**
+ * The "Protect your tasks" popup's memory (Later / Don't ask again).
+ * Test mode reads its own copy if it has one, otherwise the real one — so a pretend date can
+ * test the 7-day "Later" rule without ever changing the real choice.
+ */
+export async function getAutoBackupNudge(): Promise<AutoBackupNudge> {
+  const own = readKey<Partial<AutoBackupNudge> | null>(key('autoBackupNudge'), null);
+  const saved = own ?? readKey<Partial<AutoBackupNudge> | null>('focusflow:autoBackupNudge', null);
+  return {
+    laterUntil: typeof saved?.laterUntil === 'number' ? saved.laterUntil : null,
+    neverAsk: saved?.neverAsk === true,
+  };
+}
+
+export async function saveAutoBackupNudge(nudge: AutoBackupNudge): Promise<void> {
+  writeKey(key('autoBackupNudge'), nudge);
 }
 
 // ---------------------------------------------------------------------------

@@ -153,6 +153,18 @@ export interface BackupFile {
 
 /** Auto-backup state shown in Settings / on the board. */
 export type AutoBackupStatus = 'unsupported' | 'off' | 'on' | 'paused';
+
+/** A task in "Recently deleted": the task exactly as it was, plus when it was deleted. */
+export interface DeletedTask {
+  task: Task;
+  deletedAt: Timestamp;
+}
+
+/** The "Protect your tasks" popup's memory. */
+export interface AutoBackupNudge {
+  laterUntil: Timestamp | null;   // "Later" → ask again after this moment (7 days)
+  neverAsk: boolean;              // "Don't ask again"
+}
 ```
 
 **Key decisions**
@@ -168,6 +180,9 @@ export type AutoBackupStatus = 'unsupported' | 'off' | 'on' | 'paused';
   `status: 'active'`, clears `completedAt`, and puts it on today's list. Its sessions and
   ticked sub-tasks are kept.
 - The **Task Pool** shows every active task (scheduled or not); see Decision 1.
+- **Deleted tasks** live in their own list (`focusflow:deletedTasks`, type `DeletedTask`), not in
+  `tasks`. So the board, pool, counts, rollover and "All done" never see them, with no extra
+  checks anywhere. Sessions keep pointing to the task by id, so restoring reconnects them.
 
 ---
 
@@ -194,7 +209,9 @@ focusflow/
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
 │  │  ├─ quotes.ts            built-in quotes + quoteForDate()
-│  │  ├─ backup.ts            check a backup file, file name, "Last backup: …", reminder rule
+│  │  ├─ backup.ts            check a backup file, file name, "Last backup: …", reminder rule,
+│  │  │                       "Protect your tasks" popup rule
+│  │  ├─ bin.ts               Recently deleted: 30 days, "Deleted 2 days ago", "Deletes in 28 days"
 │  │  └─ *.test.ts            tests next to each file
 │  ├─ sound/
 │  │  └─ sounds.ts            Web Audio jingles per theme (levelUp, pop, chime, fanfare)
@@ -206,6 +223,9 @@ focusflow/
 │  │  ├─ useTimer.ts          timer actions + 1-second tick
 │  │  ├─ BackupProvider.tsx   last backup time, export/restore, reminder, auto-backup
 │  │  ├─ useAutoBackup.ts     auto-backup to a file (debounced writes, pause/reconnect)
+│  │  ├─ loadAppData.ts       loads everything on start (rollover, clears 30-day-old bin items)
+│  │  ├─ useBinActions.ts     move to bin / restore / delete forever
+│  │  ├─ NoticeProvider.tsx   the short message at the bottom ("Task deleted · Undo")
 │  │  ├─ useHabits.ts
 │  │  └─ useSettings.ts
 │  ├─ components/
@@ -252,6 +272,7 @@ focusflow/
 |---|---|
 | `TaskPoolButton` | "Task Pool" button with count badge; opens the pool panel. |
 | `TaskPoolPanel` | Side panel listing pool tasks (unscheduled first, then by planned date); schedule a task, open its details. |
+| `RecentlyDeleted` + `DeletedTaskRow` | "Recently deleted (N)" at the bottom of the pool (closed at first): Empty bin, and per task Restore / Delete forever (both "forever" actions ask first). |
 | `AddTaskWizard` | Step-by-step popup: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "Add to pool", the floating "+" button, or the `N` key. |
 | `SubTaskStep` | Inside the wizard: add sub-tasks one by one with "Add another" / "Done". |
 
@@ -306,6 +327,7 @@ focusflow/
 | `BackupSection` | "Last backup: …", Export backup (JSON download) and Import backup. |
 | `ImportBackupButton` | File picker → checks the file → "Replace your current data…? (N tasks)" → "Backup restored". A button in Settings, a "Restore it" link on the welcome screen. |
 | `AutoBackupSettings` | Chrome/Edge only: Turn on auto-backup / On · saving to … / Paused · Reconnect / Turn off. |
+| `AutoBackupNudge` (today/) | "Protect your tasks 🛡️" popup: Turn on auto-backup / Later / Don't ask again. Waits until no other popup has been open for 1.5 s (`useOpenModalCount` from `common/modalStack.ts`). |
 | `BackupReminder` (today/) | Pastel strip on the board: "Last backup: N days ago · Back up now" or "Auto-backup paused · Reconnect"; ✕ hides it for a day. |
 
 ### Shared
@@ -334,7 +356,13 @@ getTasks(): Promise<Task[]>                 // active + completed
 getCompletedTasks(): Promise<Task[]>
 saveTask(task: Task): Promise<void>         // insert or update by id
 saveTasks(tasks: Task[]): Promise<void>     // bulk (rollover, drag-reorder)
-deleteTask(id: Id): Promise<void>
+deleteTask(id: Id): Promise<void>            // internal; the app uses moveTaskToBin
+
+// Recently deleted
+getDeletedTasks(): Promise<DeletedTask[]>
+moveTaskToBin(id: Id, deletedAt: Timestamp): Promise<DeletedTask | null>
+restoreTaskFromBin(id: Id): Promise<Task | null>   // back into tasks, exactly as it was
+deleteFromBinForever(ids: Id[]): Promise<void>
 
 // Habits
 getHabits(): Promise<Habit[]>
@@ -364,13 +392,14 @@ getLastBackupAt() / saveLastBackupAt(time)
 getBackupReminderHiddenUntil() / saveBackupReminderHiddenUntil(time)
 onDataChange(listener): () => void                  // auto-backup listens; returns "stop"
 getAutoBackupHandle() / saveAutoBackupHandle(handle | null)   // IndexedDB
+getAutoBackupNudge() / saveAutoBackupNudge(nudge)  // "Protect your tasks": Later / never
 ```
 
 **Backups in detail**
 - `exportBackup` copies every `focusflow:` item as-is into `data`, so Export → clear → Import
   gives back exactly the same data (a test checks this). Test-mode `focusflow-test:` items are
   never included in a real backup. `lastBackupAt`, `backupReminderHiddenUntil` and
-  `schemaVersion` are notes about *this browser*: they are not in `data`, an import leaves them
+  `schemaVersion` (and `autoBackupNudge`) are notes about *this browser*: they are not in `data`, an import leaves them
   alone, and changing them doesn't trigger an auto-backup.
 - `importBackup` removes the current data, writes the backup's items, then calls `initStorage()`
   so older backups are upgraded. Check the file first with `parseBackup()` (`logic/backup.ts`).
@@ -590,6 +619,13 @@ happen in Claude's cloud session.
 - *Done when:* Export → clear site data → Import brings everything back; the reminder shows
   after 7 days without a backup; auto-backup keeps a chosen file up to date.
 
+**Mini-sprint — Auto-backup nudge + Recently deleted (done before Sprint 5)**
+- `logic/bin.ts` + tests, bin storage + tests, `RecentlyDeleted`, "Task deleted · Undo"
+  (`NoticeProvider`, `Toast` with an action), 30-day clean-up on open.
+- `shouldShowAutoBackupNudge` + tests, `AutoBackupNudge` popup, `modalStack.ts`.
+- *Done when:* a deleted task can be undone or restored exactly as it was; the bin empties itself
+  after 30 days; Chrome/Edge users with tasks are asked once to turn on auto-backup.
+
 **Sprint 5 — Habits tab**
 - `habits.ts` + tests (streaks, %, grids, creation date), habit storage.
 - `HabitsPage`, `TodayHabitList`, `HabitForm`, `HabitOverview`, `WeekGrid`, `MonthGrid`,
@@ -624,7 +660,8 @@ is now the rule we build.
    *Decision: planned date and deadline are both optional ("Skip"); pool shows all unfinished
    tasks, grouped "Unscheduled / Today / Upcoming"; badge = total unfinished.*
 2. Can tasks be **deleted** (not completed)? Can a completed task be **un-completed**?
-   *Decision: delete from the detail popup (with confirm). Un-complete with "Undo" on the
+   *Decision: delete from the detail popup (with confirm); since the Recently-deleted mini-sprint,
+   deleting moves the task to the bin for 30 days (decision 42). Un-complete with "Undo" on the
    celebration popup, or later with the **Restore** button in Completed history.*
 3. Should **dragging a card to the other column** also teach the classifier? *Decision: yes.*
 4. What counts as "important words" for learning? *Decision: all words of 3+ letters minus
@@ -745,6 +782,22 @@ is now the rule we build.
     restore, "Last backup" = the later of the backup's `exportedAt` and the last backup on record.
     The "Backup restored" message lives in `BackupProvider`, which wraps both the welcome screen
     and the board, so the message survives the switch.
+
+**Added for Auto-backup nudge + Recently deleted (mini-sprint before Sprint 5)**
+42. **Recently deleted** is a separate list (`deletedTasks`), not a flag on the task, so nothing
+    else in the app has to filter it out. Saved data **version stays 2**: no existing data changed
+    shape, and data/backups without the list simply have an empty bin (no migration needed).
+    The bin is backed up like everything else. Items go after **30 calendar days** (checked when
+    the app opens). The section only shows when the bin has something in it.
+43. **Restore** keeps everything as it was (category, priority, order, dates, sub-tasks); rollover
+    then runs on it, so a past planned day moves to today with the usual "rolled over" count.
+44. The delete question's red button still says **Delete**; Undo is in the message for 6 s.
+    Short messages at the bottom now go through one `NoticeProvider` (also "Backup restored").
+45. **"Protect your tasks" popup** appears only in browsers that can auto-backup, with auto-backup
+    Off, at least 1 task and no popup open for 1.5 s. Later (also ✕ / Esc, or Cancel in the save
+    window) = ask again after 7 days; Don't ask again = never. Its memory is a note about this
+    browser (not backed up). Test mode reads the real choice but saves its own copy, and only
+    shows the popup once a "Later" has run out (turning on is disabled there).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

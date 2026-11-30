@@ -280,11 +280,9 @@ export function toTaskEdits(task: Task): TaskEdits {
   };
 }
 
-/** The question shown before deleting, e.g. "Delete 'Gym' and its 2 sub-tasks? This can't be undone." */
-export function deleteConfirmMessage(task: Pick<Task, 'title' | 'subTasks'>): string {
-  const count = task.subTasks.length;
-  const subs = count === 0 ? '' : ` and its ${count} sub-task${count === 1 ? '' : 's'}`;
-  return `Delete '${task.title}'${subs}? This can't be undone.`;
+/** The question shown before deleting. Deleted tasks go to "Recently deleted" for 30 days. */
+export function deleteConfirmMessage(): string {
+  return 'Move this task to Recently deleted? You can restore it for 30 days.';
 }
 
 /** Ticks (or unticks) one sub-task. Saved straight away from the checklist. */

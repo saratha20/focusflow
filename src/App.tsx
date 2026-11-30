@@ -19,6 +19,8 @@ import { TimerBar } from './components/timer/TimerBar';
 import { TimerFlowProvider } from './components/timer/TimerFlowProvider';
 import { SettingsPanel } from './components/settings/SettingsPanel';
 import { BackupProvider } from './state/BackupProvider';
+import { NoticeProvider } from './state/NoticeProvider';
+import { AutoBackupNudge } from './components/today/AutoBackupNudge';
 import styles from './App.module.css';
 
 /** Which popup is open. Task details remember where they were opened from, to go back there. */
@@ -42,14 +44,16 @@ export function App() {
     return () => document.removeEventListener('keydown', handleKey);
   }, [user, popup]);
 
-  // Both screens start with <BackupProvider>, so React keeps the SAME one when a restored
-  // backup switches the welcome screen to the board (its "Backup restored" message stays).
+  // Both screens start with <NoticeProvider><BackupProvider>, so React keeps the SAME ones when
+  // a restored backup switches the welcome screen to the board ("Backup restored" stays).
   if (!user) {
     return (
-      <BackupProvider>
-        <PretendDateBanner />
-        <WelcomeScreen />
-      </BackupProvider>
+      <NoticeProvider>
+        <BackupProvider>
+          <PretendDateBanner />
+          <WelcomeScreen />
+        </BackupProvider>
+      </NoticeProvider>
     );
   }
 
@@ -57,51 +61,55 @@ export function App() {
   const detail = typeof popup === 'object' ? popup : null;
   const detailTask = detail ? tasks.find((t) => t.id === detail.taskId) : undefined;
   return (
-    <BackupProvider>
-      <TimerFlowProvider>
-        {/* The pastel background follows the Official / Personal mode (see App.module.css). */}
-        <div className={styles.app} data-mode={settings.focusMode}>
-          <PretendDateBanner />
-          <Header
-            activeTab={tab}
-            onTabChange={setTab}
-            poolCount={poolCount(tasks)}
-            onOpenPool={() => setPopup('pool')}
-            onAddTask={() => setPopup('addTask')}
-            onOpenSettings={() => setPopup('settings')}
-          />
-          <main className={styles.main}>
-            {/* The Today tab places the timer bar under its heading; other tabs show it at the top. */}
-            {tab !== 'today' && <TimerBar />}
-            {tab === 'today' && (
-              <TodayPage
-                userName={user.name}
-                onOpenTask={(id) => setPopup({ taskId: id, from: 'board' })}
+    <NoticeProvider>
+      <BackupProvider>
+        <TimerFlowProvider>
+          {/* The pastel background follows the Official / Personal mode (see App.module.css). */}
+          <div className={styles.app} data-mode={settings.focusMode}>
+            <PretendDateBanner />
+            <Header
+              activeTab={tab}
+              onTabChange={setTab}
+              poolCount={poolCount(tasks)}
+              onOpenPool={() => setPopup('pool')}
+              onAddTask={() => setPopup('addTask')}
+              onOpenSettings={() => setPopup('settings')}
+            />
+            <main className={styles.main}>
+              {/* The Today tab places the timer bar under its heading; other tabs show it at the top. */}
+              {tab !== 'today' && <TimerBar />}
+              {tab === 'today' && (
+                <TodayPage
+                  userName={user.name}
+                  onOpenTask={(id) => setPopup({ taskId: id, from: 'board' })}
+                />
+              )}
+              {tab === 'habits' && <HabitsPage />}
+              {tab === 'productivity' && <ProductivityPage />}
+            </main>
+            <FloatingAddButton onClick={() => setPopup('addTask')} />
+
+            {popup === 'pool' && (
+              <TaskPoolPanel
+                onClose={close}
+                onAddTask={() => setPopup('addTask')}
+                onEditTask={(id) => setPopup({ taskId: id, from: 'pool' })}
               />
             )}
-            {tab === 'habits' && <HabitsPage />}
-            {tab === 'productivity' && <ProductivityPage />}
-          </main>
-          <FloatingAddButton onClick={() => setPopup('addTask')} />
-
-          {popup === 'pool' && (
-            <TaskPoolPanel
-              onClose={close}
-              onAddTask={() => setPopup('addTask')}
-              onEditTask={(id) => setPopup({ taskId: id, from: 'pool' })}
-            />
-          )}
-          {detail && detailTask?.status === 'active' && (
-            <TaskDetailModal
-              key={detailTask.id}
-              task={detailTask}
-              onClose={() => setPopup(detail.from === 'pool' ? 'pool' : 'none')}
-            />
-          )}
-          {popup === 'addTask' && <AddTaskWizard onClose={close} />}
-          {popup === 'settings' && <SettingsPanel onClose={close} />}
-        </div>
-      </TimerFlowProvider>
-    </BackupProvider>
+            {detail && detailTask?.status === 'active' && (
+              <TaskDetailModal
+                key={detailTask.id}
+                task={detailTask}
+                onClose={() => setPopup(detail.from === 'pool' ? 'pool' : 'none')}
+              />
+            )}
+            {popup === 'addTask' && <AddTaskWizard onClose={close} />}
+            {popup === 'settings' && <SettingsPanel onClose={close} />}
+            {/* "Protect your tasks" — only when no other popup is open (it checks that itself). */}
+            {tab === 'today' && <AutoBackupNudge />}
+          </div>
+        </TimerFlowProvider>
+      </BackupProvider>
+    </NoticeProvider>
   );
 }

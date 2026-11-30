@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
 import { createTask } from '../../logic/tasks';
-import { getClassifierMemory, getTasks, saveTasks } from '../../storage';
+import { getClassifierMemory, getDeletedTasks, getTasks, saveTasks } from '../../storage';
 import type { Task } from '../../types';
 
 let report: Task;
@@ -167,7 +167,7 @@ describe('Delete task', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
     const question = screen.getByRole('group', {
-      name: "Delete 'Prepare client report' and its 2 sub-tasks? This can't be undone.",
+      name: 'Move this task to Recently deleted? You can restore it for 30 days.',
     });
     expect(confirmSpy).not.toHaveBeenCalled(); // no browser pop-up
     expect(within(question).getByRole('button', { name: 'Cancel' })).toHaveFocus(); // safe default
@@ -177,7 +177,7 @@ describe('Delete task', () => {
     expect(await getTasks()).toHaveLength(1);
   });
 
-  it('Delete removes the task and its sub-tasks, and the pool count updates', async () => {
+  it('Delete moves the task to Recently deleted, and the pool count updates', async () => {
     const { user, dialog } = await openEditPopup();
     await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
@@ -186,6 +186,23 @@ describe('Delete task', () => {
     expect(await screen.findByText(/Your pool is empty/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Task Pool, 0 tasks' })).toBeInTheDocument();
     expect(await getTasks()).toEqual([]);
+    // …but nothing is lost: it waits in the bin with its sub-tasks.
+    const [binItem] = await getDeletedTasks();
+    expect(binItem!.task).toEqual(report);
+    expect(screen.getByRole('button', { name: /Recently deleted \(1\)/ })).toBeInTheDocument();
+  });
+
+  it('shows "Task deleted · Undo", and Undo brings the task back exactly as it was', async () => {
+    const { user, dialog } = await openEditPopup();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete task' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    const toast = await screen.findByText(/Task deleted/);
+    await user.click(within(toast).getByRole('button', { name: 'Undo' }));
+
+    expect(await screen.findByRole('button', { name: 'Task Pool, 1 task' })).toBeInTheDocument();
+    expect(await getTasks()).toEqual([report]);
+    expect(await getDeletedTasks()).toEqual([]);
   });
 
   it('keeps unsaved edits when the delete is cancelled', async () => {
