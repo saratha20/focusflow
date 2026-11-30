@@ -42,6 +42,11 @@ export function formatShortDate(day: LocalDate): string {
   return format(fromLocalDate(day), 'd MMM');
 }
 
+/** e.g. "29 Nov 2026, 2:05 PM" — when a backup was made. */
+export function formatDateTime(time: Timestamp): string {
+  return format(new Date(time), 'd MMM yyyy, h:mm a');
+}
+
 // ---------------------------------------------------------------------------
 // Pretend date (for testing on Vercel preview links only)
 // Adding ?today=2026-12-02 to a preview link makes the app act as if it is that day.
