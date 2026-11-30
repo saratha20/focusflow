@@ -45,7 +45,7 @@ export const PERSONAL_DOODLES: Doodle[] = [
     art: (
       <>
         <rect className={s.white} x="12" y="12" width="42" height="44" rx="4" />
-        <rect className={s.sky} x="8" y="8" width="40" height="44" rx="4" />
+        <rect className={s.lilac} x="8" y="8" width="40" height="44" rx="4" />
         <rect className={s.lilac} x="8" y="8" width="7" height="44" rx="3" />
         <path className={s.ink} d="M22 20 h18 M22 27 h12" />
       </>

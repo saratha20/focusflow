@@ -1,6 +1,6 @@
 import styles from './Logo.module.css';
 
-/** The navy tick square + "FocusFlow" name, as in the mockup. */
+/** The purple tick square + "FocusFlow" name, as in the mockup. */
 export function Logo() {
   return (
     <div className={styles.logo}>

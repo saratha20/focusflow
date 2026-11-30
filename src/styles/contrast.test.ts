@@ -55,10 +55,10 @@ describe('priority badge contrast (WCAG AA ≥ 4.5:1)', () => {
 });
 
 describe('pastel backgrounds keep text readable (WCAG AA ≥ 4.5:1)', () => {
-  const soft = ['sky', 'lilac', 'mint', 'peach', 'pink'].map((n) => token(`pastel-${n}`));
+  const soft = ['lilac', 'mint', 'peach', 'pink'].map((n) => token(`pastel-${n}`));
   const all = [
     ...soft,
-    ...['sky', 'lilac', 'mint', 'peach', 'pink'].map((n) => token(`pastel-${n}-strong`)),
+    ...['lilac', 'mint', 'peach', 'pink', 'lemon'].map((n) => token(`pastel-${n}-strong`)),
     token('pastel-lemon'),
   ];
 
@@ -73,14 +73,44 @@ describe('pastel backgrounds keep text readable (WCAG AA ≥ 4.5:1)', () => {
       expect(contrast(token('text-muted'), background)).toBeGreaterThanOrEqual(4.5);
     }
   });
+});
 
-  it('white button text on the brand colour', () => {
+describe('Official colours: deep purple and lavender, no blue (WCAG AA ≥ 4.5:1)', () => {
+  // Every #hex inside the Official page background (its lilac / lemon / lavender glows and base).
+  const officialBlock = css.slice(css.indexOf('--bg-official:'), css.indexOf('--bg-personal:'));
+  const officialBackground = [
+    ...(officialBlock.match(/#[0-9a-fA-F]{6}/g) ?? []),
+    token('pastel-lilac'),
+  ];
+
+  it('is purple, not the old navy or sky blue', () => {
+    expect(token('official').toLowerCase()).toBe('#4c1d95');
+    expect(token('official-soft').toLowerCase()).toBe('#ede9fe');
+    expect(css).not.toMatch(/sky/);
+    expect(css).not.toMatch(/#1e3a8a|#dbeafe|#bae6fd|#7dd3fc/i);
+  });
+
+  it('white text on Official buttons, also when hovered', () => {
     expect(contrast(token('surface'), token('official'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('surface'), token('official-hover'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('purple text on the light lavender fills (Official pill, chosen wizard option, popups)', () => {
+    expect(contrast(token('official'), token('official-soft'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('dark, grey and purple text on every colour of the Official page background', () => {
+    expect(officialBackground.length).toBeGreaterThanOrEqual(4);
+    for (const background of officialBackground) {
+      expect(contrast(token('text'), background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('text-muted'), background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('official'), background)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
 describe('habit colours and missed days (WCAG AA ≥ 4.5:1)', () => {
-  const names = ['sky', 'lilac', 'mint', 'peach', 'pink'];
+  const names = ['lemon', 'lilac', 'mint', 'peach', 'pink'];
 
   it('habit cards: body and grey text on every soft habit colour', () => {
     for (const n of names) {
