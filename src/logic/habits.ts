@@ -1,7 +1,7 @@
 // Habit rules: colours, ticking, streaks, "days done" and the week / month grids.
 // Plain functions with "today" passed in, so tests can use fixed dates.
 //
-// Counting rules (DESIGN.md decisions 46–48 and 52):
+// Counting rules (DESIGN.md decisions 46–48, 52 and 53):
 // - Days before a habit was created never count (not as done, not as missed).
 // - Future days can't be ticked and don't count.
 // - Today counts towards "total days" only once it's ticked — the day isn't over yet,
