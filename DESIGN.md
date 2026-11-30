@@ -83,7 +83,7 @@ export interface Habit {
   id: Id;
   name: string;
   emoji: string | null;          // e.g. "💧"
-  color: HabitColor;             // 'sky' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3)
+  color: HabitColor;             // 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3; old 'sky' → 'lemon', decision 71)
   createdAt: Timestamp;          // stats only count days from this date
   order: number;
 }
@@ -217,6 +217,7 @@ focusflow/
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
 │  │  ├─ board.ts             which tasks show today, ordering (priority first), overdue flag
 │  │  ├─ selection.ts         which task is picked for Start, when a pick is cleared, "Switch to …?"
+│  │  ├─ hints.ts             showBoardHint(): the board hint only until the timer is used 3 times
 │  │  ├─ colors.ts            card palette + "not same as neighbour" picker
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
@@ -296,10 +297,10 @@ focusflow/
 ### Today screen
 | Component | What it does |
 |---|---|
-| `TodayPage` | Puts together the heading, mode toggle, timer bar (always shown here), "Cards \| List" toggle and board. |
-| `BoardViewToggle` | Small "Cards \| List" switch at the top right of the board; saves `settings.boardView`. |
-| `DayHeading` | Date line ("SUNDAY, 29 NOVEMBER") and today's motivational quote. |
-| `ModeToggle` | "Official mode / Personal mode" segmented button (Official first); saves choice in settings. |
+| `TodayPage` | Puts together, top to bottom: the heading, the backup reminder (when due), the slim timer bar (always shown here), **one toolbar row** (mode toggle left, "Cards \| List" right), the board and the hint line (only until the timer has been used 3 times). Tighter spacing (12px) than other tabs. |
+| `BoardViewToggle` | "Cards \| List" switch on the right of the toolbar row (same height as the mode toggle; icons only on phones); saves `settings.boardView`. |
+| `DayHeading` | Bold dark date line ("MONDAY, 30 NOVEMBER"), a smaller greeting (21px, 18px on phones) and today's quote on **one small line** under it (long quotes end in "…" on laptops; hover shows all; may wrap on phones). |
+| `ModeToggle` | "Official mode / Personal mode" segmented button (Official first), on the left of the toolbar row; saves choice in settings. On phones the word "mode" is hidden (still read by screen readers) so it shares the line with Cards \| List. |
 | `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
 | `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid (or rows in a `<ul>` in List view). **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
 | `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
@@ -313,8 +314,8 @@ focusflow/
 ### Timer and celebrations
 | Component | What it does |
 |---|---|
-| `TimerBar` | Dark bar: "WORKING ON · OFFICIAL" / "PAUSED" / "SELECTED", "Task › Sub-task", big HH:MM:SS, and `TimerButtons` (Start, or Pause/Resume + Stop). Always on Today ("Pick a task" + disabled Start when nothing is picked); on other tabs only while a timer exists. |
-| `SubTaskPicker` | On the timer bar before Start: "Whole task" + the selected task's unfinished sub-tasks, as small pressed/unpressed buttons. |
+| `TimerBar` | **Slim** sticky dark bar, one line about 56px tall: status dot · "WORKING ON" / "PAUSED" / "SELECTED" · "Task › Sub-task" (cut with "…" if long) · Official/Personal pill · HH:MM:SS (22px, only while a timer exists) · `TimerButtons` (Start, or Pause/Resume + Stop). Always on Today ("Pick a task" + disabled Start when nothing is picked, same slim size); on other tabs only while a timer exists. Two lines on phones. |
+| `SubTaskPicker` | On the timer bar before Start: a small "What to time" drop-down with "Whole task" + the selected task's unfinished sub-tasks (a drop-down, so the bar stays one line). |
 | `StopTimerDialog` | "Did you complete this task?" → Yes / Not yet. |
 | `CelebrationPopup` | Confetti + "🎉 You completed '…' in 42 min!" + sound + mute icon. Re-used for sub-task / habit celebrations at smaller sizes. |
 | `AllDoneScreen` | Full-screen "All done for today!" with fanfare. |
@@ -513,7 +514,7 @@ function. Screens never wait for storage to redraw.
 | `--border` | `#E2E8F0` | Header line |
 | `--text` | `#0F172A` | Main text, timer bar background |
 | `--text-muted` | `#475569` | Date line, hints |
-| `--official` / `--official-soft` | `#1E3A8A` / `#DBEAFE` | Official column, primary buttons |
+| `--official` / `--official-hover` / `--official-soft` | `#4C1D95` / `#3B0764` / `#EDE9FE` | Deep purple: Official column, primary buttons, logo, focus outline. Light lavender: Official pill, chosen wizard options, popups (decision 70) |
 | `--personal` / `--personal-soft` | `#0F766E` / `#CCFBF1` | Personal column |
 | `--running` | `#34D399` (dot), `#A7F3D0`/`#065F46` (tag) | Running indicator |
 | `--stop` | `#F43F5E` | Stop button |
@@ -541,23 +542,26 @@ Each colour has a soft shade (large areas) and a stronger accent (illustrations,
 
 | Token (soft / strong) | Soft | Strong accent | Name |
 |---|---|---|---|
-| `--pastel-sky` / `--pastel-sky-strong` | `#BAE6FD` | `#7DD3FC` | Sky blue |
 | `--pastel-lilac` / `--pastel-lilac-strong` | `#DDD6FE` | `#C4B5FD` | Lilac |
 | `--pastel-mint` / `--pastel-mint-strong` | `#A7F3D0` | `#6EE7B7` | Mint |
 | `--pastel-peach` / `--pastel-peach-strong` | `#FED7AA` | `#FDBA74` | Peach |
 | `--pastel-pink` / `--pastel-pink-strong` | `#FBCFE8` | `#F9A8D4` | Soft pink |
-| `--pastel-lemon` | `#FEF9C3` | — | Lemon (small highlights only) |
+| `--pastel-lemon` / `--pastel-lemon-strong` | `#FEF9C3` | `#FDE047` | Lemon (small highlights, pictures, and the Lemon habit colour) |
 
 Where they go:
-- **Welcome screen:** background gradient sky → lilac → peach, with large blurred blobs in mint
-  and pink behind the content. Illustrations are coloured with the **strong** accents so they pop.
+- **Welcome screen:** background gradient lilac → lemon → peach, with large blurred blobs in
+  mint and pink behind the content. The card is up to 560px wide (full width on phones) and starts
+  about 11% from the top instead of being centred. Illustrations are coloured with the **strong** accents so they pop.
   Blobs don't move when `prefers-reduced-motion` is on.
 - **Welcome side pictures** (`SideDoodles`, drawn as inline SVG, no image files or icon packs):
   left = work (laptop, coffee mug, calendar, sticky notes, pen, small chart), right = personal
   (plant, headphones, book, dumbbell, shopping bag, heart). Strong accents, loosely scattered,
   slightly tilted, 80% opacity, gentle float (off for reduced motion). Shown only when the
-  window is at least 960px wide, so they never overlap the card or name field.
-- **Official mode background:** sky + lilac (soft gradient behind the board).
+  window is at least 1080px wide (the card is wider now), so they never overlap the card or name
+  field. The old sky-blue parts are now lemon (work pictures) or lilac (the book).
+- **Official mode background:** the same "glows on a light base" style as Personal, in lilac +
+  lemon: lilac `#DDD6FE` glow top-left, lavender `#F3E8FF` glow top-right, lemon `#FEF3A0` glow
+  bottom-right, on a light base `#F5F0FF` → `#FFFBEA`. No sky blue.
 - **Personal mode background:** mint + peach, with a touch of pink. Built as soft "glows"
   (radial gradients) on a light base, because a straight mint → peach blend turns khaki in
   the middle.
@@ -571,9 +575,9 @@ Rules:
 - **Text stays dark everywhere**: `--text` `#0F172A` (9.7–16.6:1 on every pastel). The grey
   `--text-muted` `#475569` is fine on the soft shades (5.5–7.1:1) but **not** on lilac-strong
   or pink-strong (≈4.1:1), so strong accents are for shapes and illustrations, never behind text.
-- **Buttons and brand colour stay as they are**: `--official` `#1E3A8A` with white text (10.4:1)
-  sits nicely on the pastels. If a brighter brand blue is ever wanted, `#2563EB` (5.2:1 with
-  white) is the lightest allowed; `#3B82F6` fails (3.7:1).
+- **Brand colour is deep purple**: `--official` `#4C1D95` with white text (≈11:1; hover
+  `#3B0764` is darker still). Purple text on the lavender fill `#EDE9FE` and on every colour of
+  the Official background also passes AA.
 - **Unchanged:** priority badges (High / Medium / Low), the overdue red (`--overdue`, overdue
   badge) and the amber rolled-over badge keep their exact colours.
 - Pastel/text pairs are checked automatically in `src/styles/contrast.test.ts`.
@@ -581,7 +585,8 @@ Rules:
 **Responsive layout**
 - Board order: **Official first** (left / top), Personal second, in both modes.
 - Laptop: the focused list fills the width (`flex: 1`), cards in a grid
-  (`repeat(auto-fill, minmax(240px, 1fr))`). The other list is a 60px strip on its own side
+  (`repeat(auto-fill, minmax(240px, 1fr))`). **List view: two columns of rows when the window
+  is at least 1100px wide**, one column below that and on phones. The other list is a 60px strip on its own side
   (white, grey `--text-quiet` text, vertical "Personal · 2"). Switching animates `flex-grow` /
   `flex-basis` over 0.35s, and the cards fade in.
 - < 768px: the focused list fills the screen (one card per row); the strip becomes a 48px bar
@@ -747,7 +752,7 @@ is now the rule we build.
 25. Changing a task's planned day **by hand** clears its "rolled over" count (it's a fresh plan).
 
 **Added for the visual refresh**
-26. Colour direction: bright, cheerful **pastels** (sky, lilac, mint, peach, pink, lemon) for
+26. Colour direction: bright, cheerful **pastels** (lilac, mint, peach, pink, lemon; sky blue removed by decision 70) for
     the welcome screen and the Official / Personal mode backgrounds; text stays dark; buttons,
     priority badges and overdue red unchanged. Full palette in section 7.
 26. One **Task details** popup (opened from the board or the Task Pool) edits everything; sub-task
@@ -862,8 +867,8 @@ is now the rule we build.
     "You completed X%…" line and the "Completion %" on habit cards were removed.
 53. **Habit cards count all time:** "Done" = days ticked / days since the habit was added up to
     today (today only once ticked), e.g. "10 / 12 days". Same numbers in Week and Month views.
-54. **Habit colours:** each habit has its own pastel colour (sky, lilac, mint, peach, pink; lemon
-    stays for small highlights only). New habits get the least-used colour, so habits differ while
+54. **Habit colours:** each habit has its own pastel colour (lemon, lilac, mint, peach, pink;
+    "Sky blue" was replaced by "Lemon" in decision 71). New habits get the least-used colour, so habits differ while
     colours are left. Used on the Today card (left stripe, soft fill when done), the habit card
     (soft fill) and done squares / ticks (strong shade with a dark ✓). Changeable in Edit habit.
     Text stays dark on every colour (checked in `contrast.test.ts`). **Data version 3:**
@@ -884,7 +889,7 @@ is now the rule we build.
     can't be picked. "Time per task" counts sub-task sessions under their main task and uses the
     task's current name (or the saved name if the task was deleted for good).
 58. **Weekly focus chart:** the Monday–Sunday week of the chosen day, each bar stacked Official
-    (navy) + Personal (teal) with its hours written above it and a colour key below. Clicking a
+    (purple, decision 70) + Personal (teal) with its hours written above it and a colour key below. Clicking a
     bar opens that day; future days are greyed out. The scale rounds up to whole hours.
 
 **Owner's test of Sprint 6 (same PR)**
@@ -935,6 +940,55 @@ is now the rule we build.
     the row. Drag-and-drop works the same (reorder; drop on the strip to change category).
     Overdue rows keep the red border + "⏰ Overdue" badge. Rows are full width on phones. Many
     tasks → the page scrolls normally and the timer bar stays in view (sticky).
+
+**Owner's review of the Board layout update (same PR, 30 Nov 2026)**
+69. **More room for tasks on Today** (tasks used to start ~550px down; now the board starts about
+    300px down on a normal laptop, a little more when the backup reminder or test-mode banner
+    shows):
+    - **Slim timer bar:** one line, about 56px: status dot · status word · task name (› sub-task)
+      · Official/Personal pill · time · Pause · Stop. Clock digits kept but smaller (22px) and
+      shown only while a timer exists. Still sticky. Idle: "Pick a task" + Start, same size.
+      The sub-task choices (decision 65) become a small "What to time" drop-down on the bar.
+    - **Smaller greeting** (21px) with the quote on one small line right under it.
+    - **Date** ("MONDAY, 30 NOVEMBER") is bolder (800) and dark (`--text`).
+    - **One toolbar row:** Official mode | Personal mode on the left, Cards | List on the right
+      (placed right above the board, under the timer bar). On phones both still fit on one line
+      ("Official" / "Personal", icon-only Cards | List; the full words stay for screen readers).
+    - **List view in two columns** when the window is ≥ 1100px wide (rows fill left → right,
+      then down), one column below that and on phones. Drag-and-drop uses the grid strategy for
+      both views, so dragging works across the two columns.
+    - **Hint line** ("Click a task to pick it…") is smaller (12px) and shown **only until the
+      timer has been used 3 times** (`showBoardHint` in `src/logic/hints.ts`: each saved work
+      session counts as one use, a running / paused timer as one more). Nothing new is saved.
+      It will move into a help page later.
+70. **New Official colours, no sky blue:** `--official` deep purple `#4C1D95` (hover
+    `#3B0764`) replaces navy `#1E3A8A` everywhere it was used (Official buttons, column top
+    border, "Official" heading, logo, tabs, focus outline, weekly chart). `--official-soft`
+    light lavender `#EDE9FE` replaces light blue `#DBEAFE` (Official pill, chosen wizard
+    options, "Did you complete…?" popup, etc.). Official background and welcome background
+    as in section 7. The toast's "Undo" link is lemon, the backup popup's shield circle is
+    lilac → lemon.
+71. **The colour change covers the whole app** (owner's clarification: "don't change
+    Productivity / Habits" means don't change how they *work*):
+    - **Productivity:** Official timeline blocks, the Official summary tile / bar and the
+      Official weekly-chart bars use `--official` / `--official-soft`, so they are deep purple
+      and light lavender now.
+    - **Habits:** everything that used `--official` (chosen emoji, today's outline, headings,
+      arrows) is deep purple.
+    - **Habit colour "Sky blue" is gone**, replaced by **"Lemon"** (`--pastel-lemon` soft,
+      `--pastel-lemon-strong` `#FDE047` for done squares). Still 5 colours: lemon, lilac, mint,
+      peach, pink. Habits saved as `'sky'` become `'lemon'` automatically: every read of the
+      habits converts them, and app start / backup import rewrites the saved data
+      (`renameSkyHabits` in `storage.ts`). The data version stays 3, so the backup format is
+      unchanged and old backups still import.
+    - `--pastel-sky` / `--pastel-sky-strong` were removed from `tokens.css`.
+    - **Still left (reported to the owner):** the task card palette's "Sky" `#E0F2FE` and
+      "Blue" `#DBEAFE` colours in `src/logic/colors.ts`. They are saved on each task, so
+      swapping them needs a small data conversion like the habit one; not done in this PR.
+72. **Welcome screen:** card max-width 560px (was 440px), full width on phones, and it starts
+    about 11% from the top (24px on phones) instead of being centred vertically.
+    Unchanged by this review: session data, Productivity, Habits and the backup format
+    (data version stays 3).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

@@ -89,7 +89,7 @@ a focus timer with game-style celebrations, and automatic rollover.
   - **On phones** the strip becomes a thin bar under the focused list: "Personal · 2 ▸"
 - **Trello-style board look**:
   - Personal and Official are two **columns** (like Trello lists), with a coloured header
-    (Official = navy/blue, Personal = teal) and a task count
+    (Official = deep purple, Personal = teal) and a task count
   - Each task is a **card** with rounded corners, soft shadow and hover lift
   - **Each task card has its own colour**: auto-assigned from a pleasant palette when created
     (no two neighbouring cards the same colour); user can change it with a colour picker on the card
@@ -161,7 +161,7 @@ a focus timer with game-style celebrations, and automatic rollover.
 
 ## 7. Look & feel
 - Professional, attractive palette:
-  - Official: deep navy / blue tones
+  - Official: deep purple with lilac / lemon pastels (no sky blue; DESIGN.md decision 70)
   - Personal: teal / soft coral tones
   - Rolled-over: amber; Overdue: red
   - Clean neutral background, rounded cards, subtle shadows, modern font (e.g. Inter)
