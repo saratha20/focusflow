@@ -58,7 +58,7 @@ async function openApp(tasks: Task[]) {
       <App />
     </AppDataProvider>,
   );
-  await screen.findByText('Sunday, 29 November');
+  await screen.findByRole('button', { name: 'Today, 29 Nov' });
   return user;
 }
 
@@ -187,7 +187,7 @@ describe('rollover', () => {
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange')); // e.g. the laptop wakes up
     });
-    expect(await screen.findByText('Monday, 30 November')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Today, 30 Nov' })).toBeInTheDocument();
     expect(screen.getByText('From yesterday')).toBeInTheDocument();
   });
 });
@@ -330,7 +330,7 @@ describe('daily motivation', () => {
         <App />
       </AppDataProvider>,
     );
-    await screen.findByText('Monday, 30 November');
+    await screen.findByRole('button', { name: 'Today, 30 Nov' });
     const tomorrow = screen.getByRole('figure', { name: "Today's motivation" });
     expect(tomorrow).toHaveTextContent(quoteForDate('2026-11-30').text);
     expect(quoteForDate('2026-11-30').text).not.toBe(quoteForDate('2026-11-29').text);
@@ -345,6 +345,15 @@ describe('compact Today layout', () => {
     expect(mode.parentElement).toBe(view.parentElement);
     // Same row order: mode first (left), then the view switch (right).
     expect(mode.nextElementSibling).toBe(view);
+  });
+
+  it('shows the date in the Today tab ("Today · 29 Nov") and only "Hi <name> 👋" as the greeting', async () => {
+    await openAppWithView([]);
+    const tab = screen.getByRole('button', { name: 'Today, 29 Nov' });
+    expect(tab).toHaveTextContent('Today · 29 Nov');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Hi Priya 👋$/);
+    // The long date line is gone from the greeting area.
+    expect(screen.queryByText('Sunday, 29 November')).not.toBeInTheDocument();
   });
 
   it('shows the board hint to a new user', async () => {
@@ -377,6 +386,6 @@ async function openAppWithView(tasks: Task[]) {
       <App />
     </AppDataProvider>,
   );
-  await screen.findByText('Sunday, 29 November');
+  await screen.findByRole('button', { name: 'Today, 29 Nov' });
   return { view };
 }

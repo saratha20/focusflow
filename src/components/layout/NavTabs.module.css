@@ -9,12 +9,24 @@
 .tab {
   min-height: 40px;
   padding: 0 18px;
+  white-space: nowrap; /* "Today · 30 Nov" stays on one line */
   border: none;
   border-radius: var(--radius-tab);
   background: transparent;
   color: var(--text-muted);
   font-size: 14px;
   font-weight: 500;
+}
+
+/* The date in the Today tab: a little smaller and lighter than "Today", same colour as the
+   tab's text, so it stays readable on the active and the inactive tab. */
+.date {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dot {
+  white-space: pre;
 }
 
 .tab:hover {
@@ -53,5 +65,12 @@
     background: var(--surface-muted);
     box-shadow: none;
     color: var(--official);
+  }
+}
+
+/* Too narrow for "Today · 30 Nov" next to the other tabs: show just "Today". */
+@media (max-width: 479px) {
+  .date {
+    display: none;
   }
 }

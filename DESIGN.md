@@ -299,7 +299,7 @@ focusflow/
 |---|---|
 | `TodayPage` | Puts together, top to bottom: the heading, the backup reminder (when due), the slim timer bar (always shown here), **one toolbar row** (mode toggle left, "Cards \| List" right), the board and the hint line (only until the timer has been used 3 times). Tighter spacing (12px) than other tabs. |
 | `BoardViewToggle` | "Cards \| List" switch on the right of the toolbar row (same height as the mode toggle; icons only on phones); saves `settings.boardView`. |
-| `DayHeading` | Bold dark date line ("MONDAY, 30 NOVEMBER"), a smaller greeting (21px, 18px on phones) and today's quote on **one small line** under it (long quotes end in "…" on laptops; hover shows all; may wrap on phones). |
+| `DayHeading` | Only the greeting "Hi <name> 👋" (21px, 18px on phones, at most 2 lines) and today's quote on **one small line** under it. No date here (it's in the Today tab, decision 73) (long quotes end in "…" on laptops; hover shows all; may wrap on phones). |
 | `ModeToggle` | "Official mode / Personal mode" segmented button (Official first), on the left of the toolbar row; saves choice in settings. On phones the word "mode" is hidden (still read by screen readers) so it shares the line with Cards \| List. |
 | `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
 | `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid (or rows in a `<ul>` in List view). **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
@@ -990,6 +990,14 @@ is now the rule we build.
     about 11% from the top (24px on phones) instead of being centred vertically.
     Unchanged by this review: session data, Productivity, Habits and the backup format
     (data version stays 3).
+73. **Date in the Today tab** (replaces the date part of decision 69): the long date line is
+    removed from the greeting area. The header's Today tab reads **"Today · 30 Nov"** on one line
+    (the date a little smaller, 13px, and lighter, weight 500, in the tab's own text colour so it
+    is readable on the active and inactive tab). Same height as the other tabs. It uses the app's
+    date, so a `?today=` test link shows the pretend date. Screen readers hear "Today, 30 Nov".
+    Screens narrower than 480px (the phone bottom bar) show just "Today". The greeting is only
+    **"Hi <name> 👋"**, at most 2 lines; the one-line quote stays under it. The Habits tab keeps
+    its own date line.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

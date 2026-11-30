@@ -60,7 +60,7 @@ async function openApp(tasks: Task[]) {
   await saveTasks(tasks);
   const user = userEvent.setup();
   const view = renderApp();
-  await screen.findByText('Sunday, 29 November');
+  await screen.findByRole('button', { name: 'Today, 29 Nov' });
   return { user, view };
 }
 
@@ -83,7 +83,7 @@ describe('Cards | List view', () => {
 
     view.unmount();
     renderApp();
-    await screen.findByText('Sunday, 29 November');
+    await screen.findByRole('button', { name: 'Today, 29 Nov' });
     expect(viewButton('List')).toHaveAttribute('aria-pressed', 'true');
     expect(within(officialColumn()).getAllByRole('listitem')).toHaveLength(1);
   });

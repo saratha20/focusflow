@@ -3,21 +3,18 @@
   min-width: 0;
 }
 
-/* The date stands out: bold and dark. */
-.date {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
 .heading {
-  margin-top: 2px;
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+  /* At most 2 lines, even with a very long name. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Today's quote: one small line right under the greeting, with a soft accent bar. */

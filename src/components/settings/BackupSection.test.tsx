@@ -156,7 +156,7 @@ describe('restoring from the welcome screen', () => {
     const ask = await screen.findByRole('dialog', { name: 'Restore backup?' });
     await user.click(within(ask).getByRole('button', { name: 'Replace' }));
 
-    expect(await screen.findByText("Hi Priya, let's make today count.")).toBeInTheDocument();
+    expect(await screen.findByText('Hi Priya 👋')).toBeInTheDocument();
     expect(screen.getByText('Gym')).toBeInTheDocument();
     expect(screen.getByText('Backup restored')).toBeInTheDocument();
     // The backup was made today, so the reminder strip doesn't nag straight away.
@@ -178,7 +178,7 @@ describe('restoring from the welcome screen', () => {
 describe('backup reminder on the board', () => {
   it('is not shown when there are no tasks', async () => {
     renderApp();
-    await screen.findByText("Hi Priya, let's make today count.");
+    await screen.findByText('Hi Priya 👋');
     expect(screen.queryByText(/Last backup/)).not.toBeInTheDocument();
   });
 

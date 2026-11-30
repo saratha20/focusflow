@@ -61,7 +61,7 @@ async function openApp(tasks: Task[]) {
   await saveTasks(tasks);
   const user = userEvent.setup();
   const view = renderApp();
-  await screen.findByText('Sunday, 29 November');
+  await screen.findByRole('button', { name: 'Today, 29 Nov' });
   return { user, view };
 }
 
@@ -169,7 +169,7 @@ describe('focus timer', () => {
     vi.setSystemTime(at(9, 40));
     view.unmount();
     renderApp();
-    await screen.findByText('Sunday, 29 November');
+    await screen.findByRole('button', { name: 'Today, 29 Nov' });
     expectStatus('Paused', 'Official');
     expect(within(timerBar()).getByRole('timer')).toHaveTextContent('00:10:00');
     // The paused task is still the highlighted one after the refresh.
