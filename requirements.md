@@ -16,8 +16,9 @@ a focus timer with game-style celebrations, and automatic rollover.
   (optionally with a small count badge)
 - Clicking "Task Pool" opens a panel showing all pool tasks
 - Completed tasks disappear from the pool (and from the daily lists)
-- An always-available "Add to pool" input (also reachable while a timer is running,
-  e.g. a floating "+" button or keyboard shortcut `N`)
+- An always-available **"Add task"** button (header "+ Add task"; also reachable while a timer is
+  running, e.g. a floating "+" button or keyboard shortcut `N`). *(Was called "Add to pool" before
+  the Board layout update; the "Task Pool" name itself is unchanged.)*
 - When a task is added, the app asks:
   1. **When do you want to do this?** (planned date)
   2. **What is the last day to complete it?** (deadline; must be on/after planned date)
@@ -32,9 +33,10 @@ a focus timer with game-style celebrations, and automatic rollover.
 
 ### Sub-task rules
 - A task card shows sub-task progress, e.g. "2 / 4 sub-tasks" with a small progress bar
-- Opening the card shows a checklist of sub-tasks; ticking one marks it done
-- The timer can be started on the main task OR on a single sub-task; the timer bar then shows
-  "Main task › Sub-task", and the session is logged with both names
+- Opening the card's details (✏️) shows a checklist of sub-tasks; ticking one marks it done
+- The timer can be started on the main task OR on a single sub-task (pick the sub-task on the
+  timer bar, then Start); the timer bar then shows "Main task › Sub-task", and the session is
+  logged with both names
 - When the last sub-task is ticked, ask "All sub-tasks done — mark '<task>' as complete?"
   (Yes → celebration as in section 4)
 - A sub-task with its own planned date appears on that day's board inside its parent card
@@ -45,7 +47,7 @@ a focus timer with game-style celebrations, and automatic rollover.
 
 ## 1b. Task priority
 - Every task has a **priority: High, Medium or Low**. Default **Medium**.
-- In the Add-to-pool wizard it's a **one-click choice on the category / sub-tasks step**
+- In the Add task wizard it's a **one-click choice on the category / sub-tasks step**
   (not a separate step), pre-selected **Medium**.
 - Words like **"urgent", "asap", "important"** (also "urgently", "critical") in the task name
   pre-select **High**, with a short hint saying why. The user can change it.
@@ -93,13 +95,34 @@ a focus timer with game-style celebrations, and automatic rollover.
     (no two neighbouring cards the same colour); user can change it with a colour picker on the card
   - **Drag and drop** cards to reorder them, or drag a card onto the other list's strip to change
     its category (use the `@dnd-kit` library)
-  - Clicking a card opens a detail popup: edit name, dates, category, colour, notes
-- Each task card shows: name, priority badge, deadline, and a "Start" action
+  - Clicking a card **selects** it for the timer (see section 4); a small **✏️ (edit)** button on
+    each card opens the detail popup: edit name, dates, category, colour, notes
+- Each task card shows: name, priority badge, deadline (no Start button: there is one Start
+  button on the timer bar)
+- **Cards | List view:** a small "Cards | List" toggle at the top of the board (remembered in
+  settings and included in backups). **List** shows one slim, full-width row per task, in this
+  order: priority badge · title · due/overdue info · sub-task count ("2/4", only if it has
+  sub-tasks) · rolled-over info (if any). No "Official"/"Personal" label in the row (the board
+  already shows one category). Drag-and-drop works the same (reorder, drop on the strip to change
+  category), overdue rows keep the red overdue style, rows are full width on phones, and with many
+  tasks the page scrolls normally while the timer bar stays in view (sticky).
 - Cards in each list are sorted by priority (High, Medium, Low), then by the user's drag order
 
 ## 4. Focus timer
-- Selecting a task shows a timer bar with the **current task name** and the running time
-- Buttons: **Start**, **Pause / Resume**, **Stop**
+- **One Start button** (Board layout update): the timer bar is **always shown on the Today tab**.
+  With nothing selected it says **"Pick a task"** and Start is disabled.
+- **Clicking a task card / row selects it** (clear highlight + "Selected" tag) and its name
+  appears on the timer bar; **Start** then starts the timer on it. Cards / rows are selectable
+  with the keyboard (Tab, then Enter or Space).
+- **Sub-tasks:** a selected task's unfinished sub-tasks appear as small choices on the timer bar
+  ("Whole task", "Collect data", …); picking one shows "Task › Sub-task" and Start times just it.
+- While a timer is running or paused, clicking a **different** task asks
+  **"Switch to &lt;task&gt;? The current timer will stop."** (Cancel / Switch). Switch stops the
+  current timer exactly like Stop (same "Did you complete…?" question), then selects the new task.
+- The selection is cleared when the task is completed, deleted or moved off today.
+- Shows the **current task name** and the running time
+- Buttons: **Start**, **Pause / Resume**, **Stop** (all on the timer bar; on other tabs the bar
+  only shows while a timer exists)
 - Paused time is not counted
 - Timer must survive a page refresh (save start time / state in storage)
 - On **Stop**, ask: **"Did you complete this task?"**

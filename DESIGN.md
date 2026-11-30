@@ -120,11 +120,21 @@ export interface ActiveTimer {
 
 export type SoundTheme = 'arcade' | 'soft-chimes' | 'classic';
 
+/** How the Today board draws tasks: coloured cards in a grid, or slim one-line rows. */
+export type BoardView = 'cards' | 'list';
+
+/** The task (or sub-task) picked for the timer bar's Start button. Only kept in memory. */
+export interface TimerSelection {
+  taskId: Id;
+  subTaskId: Id | null;           // null = the whole task
+}
+
 export interface Settings {
   soundOn: boolean;
   volume: number;                 // 0 to 1
   soundTheme: SoundTheme;
   focusMode: Category;            // which column is large on the Today screen
+  boardView: BoardView;           // "Cards | List" toggle (default 'cards'; in backups via settings)
   timelineStartHour: number;      // default 6  (6 AM)
   timelineEndHour: number;        // default 24 (midnight)
 }
@@ -206,6 +216,7 @@ focusflow/
 │  │  ├─ priority.ts          High/Medium/Low, sort order, "urgent"/"asap" → High
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
 │  │  ├─ board.ts             which tasks show today, ordering (priority first), overdue flag
+│  │  ├─ selection.ts         which task is picked for Start, when a pick is cleared, "Switch to …?"
 │  │  ├─ colors.ts            card palette + "not same as neighbour" picker
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
@@ -222,6 +233,7 @@ focusflow/
 │  │  ├─ AppDataContext.tsx   loads everything from storage once, provides it to the app
 │  │  ├─ useTasks.ts          add / update / complete / move tasks (calls storage)
 │  │  ├─ useTimer.ts          timer actions + 1-second tick
+│  │  ├─ useTaskSelection.ts  the picked task for the timer bar (cleared when it leaves today)
 │  │  ├─ BackupProvider.tsx   last backup time, export/restore, reminder, auto-backup
 │  │  ├─ useAutoBackup.ts     auto-backup to a file (debounced writes, pause/reconnect)
 │  │  ├─ loadAppData.ts       loads everything on start (rollover, clears 30-day-old bin items)
@@ -235,9 +247,12 @@ focusflow/
 │  │  ├─ layout/              Header, NavTabs, Logo
 │  │  ├─ onboarding/          WelcomeScreen
 │  │  ├─ pool/                TaskPoolButton, TaskPoolPanel, AddTaskWizard (+ step files)
-│  │  ├─ today/               TodayPage, DayHeading, ModeToggle, Board, BoardColumn, TaskCard
+│  │  ├─ today/               TodayPage, DayHeading, ModeToggle, BoardViewToggle, Board,
+│  │  │                       BoardColumn, SortableTaskCard, TaskCard, TaskRow (+ small shared
+│  │  │                       parts: SelectTaskButton, EditTaskButton, DragHandle, TaskTag,
+│  │  │                       OverdueBadge)
 │  │  ├─ task-detail/         TaskDetailModal, SubTaskChecklist, ColorPicker
-│  │  ├─ timer/               TimerBar, StopTimerDialog
+│  │  ├─ timer/               TimerBar, TimerButtons, SubTaskPicker, StopTimerDialog
 │  │  ├─ celebrations/        CelebrationPopup, AllDoneScreen
 │  │  ├─ habits/              HabitsPage, TodayHabitList, HabitItem, HabitForm,
 │  │  │                       HabitOverview, WeekGrid, MonthGrid, HabitCalendar, HabitStats
@@ -264,8 +279,8 @@ focusflow/
 ### Layout and app shell
 | Component | What it does |
 |---|---|
-| `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (when a timer exists) and any open popups. Runs rollover on start. |
-| `Header` | Logo, `NavTabs`, `TaskPoolButton`, "Add to pool" button, settings (⚙) button. Visible on every tab. |
+| `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (always on Today; on other tabs only when a timer exists) and any open popups. Runs rollover on start. |
+| `Header` | Logo, `NavTabs`, `TaskPoolButton`, "+ Add task" button (tooltip "Add task (shortcut: N)"), settings (⚙) button. Visible on every tab. |
 | `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
 | `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs, a `WelcomeIllustration` in the card and `SideDoodles` on both sides. |
 
@@ -275,26 +290,31 @@ focusflow/
 | `TaskPoolButton` | "Task Pool" button with count badge; opens the pool panel. |
 | `TaskPoolPanel` | Side panel listing pool tasks (unscheduled first, then by planned date); schedule a task, open its details. |
 | `RecentlyDeleted` + `DeletedTaskRow` | "Recently deleted (N)" at the bottom of the pool (closed at first): Empty bin, and per task Restore / Delete forever (both "forever" actions ask first). |
-| `AddTaskWizard` | Step-by-step popup: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "Add to pool", the floating "+" button, or the `N` key. |
+| `AddTaskWizard` | Step-by-step popup titled **"Add task"**: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "+ Add task", the floating "+" button (aria-label "Add task"), the Task Pool's "+ Add task", or the `N` key. |
 | `SubTaskStep` | Inside the wizard: add sub-tasks one by one with "Add another" / "Done". |
 
 ### Today screen
 | Component | What it does |
 |---|---|
-| `TodayPage` | Puts together the heading, toggle, timer bar and board. |
+| `TodayPage` | Puts together the heading, mode toggle, timer bar (always shown here), "Cards \| List" toggle and board. |
+| `BoardViewToggle` | Small "Cards \| List" switch at the top right of the board; saves `settings.boardView`. |
 | `DayHeading` | Date line ("SUNDAY, 29 NOVEMBER") and today's motivational quote. |
 | `ModeToggle` | "Official mode / Personal mode" segmented button (Official first); saves choice in settings. |
 | `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
-| `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid. **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
-| `TaskCard` | Coloured card: label bar, title, sub-task progress, "Due …", rolled-over / overdue badges, Start button or "Running" tag. Click opens details. |
-| `TaskDetailModal` | Edit name, dates, category, colour, notes; sub-task checklist; delete task; start timer on a sub-task. |
+| `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid (or rows in a `<ul>` in List view). **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
+| `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
+| `TaskCard` | Coloured card: label bar, priority, ✏️, ⠿, title, sub-task progress, "Due …", rolled-over / overdue badges, and a "Selected" / "Running" / "Paused" tag. **Click selects it** for the timer; ✏️ opens details. |
+| `TaskRow` | List view: one slim full-width row (task colour as a left stripe): priority · title · due/overdue · "2/4" · rolled over · tag · ✏️ · ⠿. No category label. |
+| `SelectTaskButton` | The task name as a real `<button aria-pressed>` ("Select …") whose invisible layer covers the whole card / row, so a click anywhere selects it and Tab + Enter/Space works. ✏️ and ⠿ sit above that layer. |
+| `TaskDetailModal` | Opened by ✏️. Edit name, dates, category, colour, notes; sub-task checklist (shows "Running" on the timed sub-task, no ▶ buttons); delete task. |
 | `SubTaskChecklist` | Tick, add, edit, reorder, delete sub-tasks. Asks "mark the task complete?" when the last one is ticked. |
 | `ColorPicker` | Swatches from the card palette. |
 
 ### Timer and celebrations
 | Component | What it does |
 |---|---|
-| `TimerBar` | Dark bar: "WORKING ON · OFFICIAL", "Task › Sub-task", big HH:MM:SS, Pause/Resume and Stop. Shown on every tab. |
+| `TimerBar` | Dark bar: "WORKING ON · OFFICIAL" / "PAUSED" / "SELECTED", "Task › Sub-task", big HH:MM:SS, and `TimerButtons` (Start, or Pause/Resume + Stop). Always on Today ("Pick a task" + disabled Start when nothing is picked); on other tabs only while a timer exists. |
+| `SubTaskPicker` | On the timer bar before Start: "Whole task" + the selected task's unfinished sub-tasks, as small pressed/unpressed buttons. |
 | `StopTimerDialog` | "Did you complete this task?" → Yes / Not yet. |
 | `CelebrationPopup` | Confetti + "🎉 You completed '…' in 42 min!" + sound + mute icon. Re-used for sub-task / habit celebrations at smaller sizes. |
 | `AllDoneScreen` | Full-screen "All done for today!" with fanfare. |
@@ -461,8 +481,12 @@ function. Screens never wait for storage to redraw.
   Each takes `now` as a parameter. Pause/stop returns the finished `Session` to save.
   Elapsed time = sum of this run's saved sessions + (now − segmentStart if running).
   Because only timestamps are stored, a page refresh simply recalculates — nothing is lost.
-- **Board (`board.ts`)** — which tasks show on a given day, sorted by `order`, with flags
-  `isOverdue`, `isRolledOver`, `subTasksDone/Total`.
+- **Board (`board.ts`)** — which tasks show on a given day (`isOnDay`), sorted by `order`, with
+  flags `isOverdue`, `isRolledOver`, `subTasksDone/Total`.
+- **Selection (`selection.ts`)** — `checkSelection(selection, tasks, today)` clears a pick whose
+  task was completed, deleted or moved off today (and falls back to the whole task when the
+  picked sub-task is ticked); `clickTaskAction(activeTimer, taskId)` → select / nothing /
+  ask "Switch to …?"; `pickableSubTasks(task)` for the timer bar.
 - **Colours (`colors.ts`)** — `pickColor(neighbourColors)` returns a palette colour not equal to
   the card above/below.
 - **Habits (`habits.ts`)** — `currentStreak`, `bestStreak`, `completionRate(from, to)`,
@@ -561,8 +585,9 @@ Rules:
   (white, grey `--text-quiet` text, vertical "Personal · 2"). Switching animates `flex-grow` /
   `flex-basis` over 0.35s, and the cards fade in.
 - < 768px: the focused list fills the screen (one card per row); the strip becomes a 48px bar
-  under it ("Personal · 2 ▸"). Header tabs become a bottom tab bar; "Add to pool" becomes a
-  floating "+" button.
+  under it ("Personal · 2 ▸"). Header tabs become a bottom tab bar; "+ Add task" becomes a
+  floating "+" button (aria-label "Add task"). List view rows are full width and wrap onto two
+  lines (title on the first).
 - Minimum tap target 44px. Max content width 1360px.
 
 ---
@@ -684,7 +709,7 @@ is now the rule we build.
 7. The celebration says "completed in &lt;time&gt;" — **this session only, or total** time across
    all days? *Decision: total time from all sessions for that task.*
 8. Clicking **Start on another task** while one is running? *Decision: ask "Stop current task and
-   start this one?"*
+   start this one?"* *(Replaced by decision 64: clicking another task asks "Switch to …?".)*
 9. What happens to a timer left **running past midnight**? *Decision: keep running; the session is
    split across the two days in reports.*
 
@@ -752,7 +777,9 @@ is now the rule we build.
 31. **Stop saves first, then asks.** Pressing Stop saves the time straight away, then asks "Did you
     complete this task?". Closing the question (Esc / ✕) means "Not yet". Switching to another task
     ("Stop current task and start this one?") saves the time but doesn't ask about completion.
-32. A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
+    *(Switching changed in decision 64: it now asks "Did you complete…?" like Stop.)*
+32. *(Replaced by decisions 64–65: no Start / Resume / ▶ buttons on cards or sub-tasks any more.)*
+    A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
     and a "Running" tag. Sub-tasks get a ▶ button in Task details to time just that sub-task.
     Pressing ▶ closes Task details (so the timer bar can be seen) and starts the timer exactly like
     Start on a card (so "Switch tasks?" is asked if another timer is running). With unsaved changes
@@ -874,6 +901,40 @@ is now the rule we build.
     messages and celebrations alike, so the parts add up to the total.
 62. **Empty times read "0 min"** in both the Summary tiles and the weekly chart line
     ("0 min focused"). "Habits done" still shows "–" when there are no habits (it isn't a time).
+
+**Owner's "Board layout update" (before Sprint 7, 30 Nov 2026)**
+63. **"Add to pool" is now "Add task":** the header button "+ Add task" (shortcut `N` kept, tooltip
+    "Add task (shortcut: N)"), the wizard's title "Add task", the phone's floating "+"
+    (aria-label "Add task") and the Task Pool's "+ Add task" button. The **"Task Pool"** name
+    itself stays everywhere else.
+64. **One Start button.** No Start / Resume buttons on cards or rows, and no ▶ on sub-tasks in
+    Task details. The timer bar is **always shown on the Today tab** ("Pick a task" + a disabled
+    Start when nothing is picked; on other tabs it only shows while a timer exists, as before).
+    **Clicking a card / row selects it** (dark ring + "Selected" tag; the timed one keeps the
+    green ring + "Running", or the dark ring + "Paused") and its name appears on the bar; Start
+    starts the timer on it. Cards / rows are real buttons for the keyboard (Tab, Enter / Space).
+    While a timer is running **or paused**, clicking a **different** task asks "Switch to
+    &lt;task&gt;? The current timer will stop." (Cancel / Switch). **Switch = Stop** (time saved,
+    same "Did you complete…?" question), then the new task is selected (not started). Clicking
+    the task that is being timed does nothing. *(Replaces decisions 8, 31's switching part and 32.)*
+65. **Sub-tasks are picked on the timer bar:** after selecting a task, its unfinished sub-tasks
+    show as small choices ("Whole task", "Collect data", …). Picking one shows "Task ›
+    Sub-task"; sessions still save `subTaskId` and `subTaskTitle` exactly as before, so the
+    Productivity tab is unchanged. The choices are hidden while a timer exists (Stop, pick, Start
+    to time another sub-task). After Stop → "Not yet" the same task / sub-task stays selected.
+66. **Selection is cleared** when its task is completed, deleted or moved off today (a ticked
+    sub-task falls back to the whole task). It lives only in memory: after a refresh, a running /
+    paused timer shows its own task again; with no timer, nothing is picked.
+67. **✏️ opens Task details** (a small icon button on each card / row). Clicking the card itself
+    no longer opens details.
+68. **Cards | List view:** a small toggle at the top right of the board, saved as
+    `settings.boardView` (default `'cards'`; older saved settings simply get the default, so
+    **data version stays 3**) and therefore included in backups. List rows show, in order:
+    priority badge · title · due / overdue · sub-task count "2/4" (only with sub-tasks) ·
+    rolled-over info, plus the Selected / Running tag, ✏️ and ⠿. No "Official" / "Personal" in
+    the row. Drag-and-drop works the same (reorder; drop on the strip to change category).
+    Overdue rows keep the red border + "⏰ Overdue" badge. Rows are full width on phones. Many
+    tasks → the page scrolls normally and the timer bar stays in view (sticky).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
