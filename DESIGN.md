@@ -843,6 +843,23 @@ is now the rule we build.
     `migrateToV3()` gives existing habits colours in the order they were added; older backups get
     colours on import. Colours are part of backups like everything else.
 
+**Added during Sprint 6 (Productivity)**
+55. **Day timeline:** one block per work session (soft blue = Official, soft teal = Personal, with a
+    strong left edge and dark text), placed by clock time; breaks of 5 min or more get a quiet
+    "Break · 15 min" label. Blocks too short to write in still show their colour; their full
+    description ("Task, Official, 9:00 AM to 9:25 AM, 25 min") is in the tooltip and read out by
+    screen readers. The usual range is 6 AM – 12 AM (Settings), stretched to whole hours when a
+    session falls outside it.
+56. **Work in progress counts:** while the timer is running, the current stretch shows as a live
+    block ending "now" (dashed edge + "Running" tag) and is included in the totals and the chart.
+    A paused timer adds nothing (pausing already saved the session).
+57. **Day picker:** ‹ › arrows, a date box for any past day and a "Back to today" link; future days
+    can't be picked. "Time per task" counts sub-task sessions under their main task and uses the
+    task's current name (or the saved name if the task was deleted for good).
+58. **Weekly focus chart:** the Monday–Sunday week of the chosen day, each bar stacked Official
+    (navy) + Personal (teal) with its hours written above it and a colour key below. Clicking a
+    bar opens that day; future days are greyed out. The scale rounds up to whole hours.
+
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
     "This will overwrite your current data" confirmation.*
