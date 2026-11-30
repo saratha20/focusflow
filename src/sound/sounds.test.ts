@@ -5,8 +5,14 @@ import { MELODIES, melodyLength, midiToHz, playSound } from './sounds';
 const THEMES: SoundTheme[] = ['arcade', 'soft-chimes', 'classic'];
 
 describe('celebration sounds', () => {
-  it.each(THEMES)('%s theme has all four sounds', (theme) => {
-    expect(Object.keys(MELODIES[theme]).sort()).toEqual(['chime', 'fanfare', 'levelUp', 'pop']);
+  it.each(THEMES)('%s theme has all five sounds', (theme) => {
+    expect(Object.keys(MELODIES[theme]).sort()).toEqual([
+      'bigChime',
+      'chime',
+      'fanfare',
+      'levelUp',
+      'pop',
+    ]);
   });
 
   it.each(THEMES)('%s: lengths fit the requirements', (theme) => {
@@ -16,6 +22,9 @@ describe('celebration sounds', () => {
     expect(melodyLength(m.levelUp)).toBeLessThanOrEqual(3);
     expect(melodyLength(m.fanfare)).toBeGreaterThanOrEqual(2.5); // victory fanfare: ~3 s
     expect(melodyLength(m.fanfare)).toBeLessThanOrEqual(3.5);
+    // Habits: the "all habits done" chime is bigger (longer) than a single tick's chime.
+    expect(melodyLength(m.bigChime)).toBeGreaterThan(melodyLength(m.chime));
+    expect(melodyLength(m.bigChime)).toBeLessThanOrEqual(3);
   });
 
   it('turns note numbers into the right pitch', () => {

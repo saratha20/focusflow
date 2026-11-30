@@ -83,6 +83,7 @@ export interface Habit {
   id: Id;
   name: string;
   emoji: string | null;          // e.g. "💧"
+  color: HabitColor;             // 'sky' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3)
   createdAt: Timestamp;          // stats only count days from this date
   order: number;
 }
@@ -226,7 +227,8 @@ focusflow/
 │  │  ├─ loadAppData.ts       loads everything on start (rollover, clears 30-day-old bin items)
 │  │  ├─ useBinActions.ts     move to bin / restore / delete forever
 │  │  ├─ NoticeProvider.tsx   the short message at the bottom ("Task deleted · Undo")
-│  │  ├─ useHabits.ts
+│  │  ├─ useHabits.ts        habit actions for the Habits tab (tick + chimes + "all done")
+│  │  ├─ useHabitActions.ts  habit saving for AppDataProvider (add / edit, delete, tick)
 │  │  └─ useSettings.ts
 │  ├─ components/
 │  │  ├─ common/              Button, Modal, Badge, ProgressBar, IconButton
@@ -303,11 +305,16 @@ focusflow/
 | `HabitsPage` | Today's habit list on top, overview below. |
 | `TodayHabitList` / `HabitItem` | Click to tick/untick today; shows 🔥 streak. |
 | `HabitForm` | Add / edit habit (name + emoji); delete. |
-| `HabitOverview` | Week/Month switch with ‹ › arrows and the overall score line. |
+| `HabitOverview` | Week/Month switch with ‹ › arrows, the grid and the habit cards (no score line). |
 | `WeekGrid` | Habits × Mon–Sun grid, today highlighted, past days clickable. |
 | `MonthGrid` | Compact coloured squares for every day of the month. |
 | `HabitCalendar` | Calendar for one habit (opened from the month view). |
-| `HabitStats` | Done / total, %, current streak, best streak. |
+| `HabitStats` | Habit cards in the habit's colour: Done (all time), Streak now, Best streak. |
+| `HabitColorPicker` | Colour swatches in Add / Edit habit (same look as task colours). |
+| `DayCheck` | One tickable day square (✓ in the habit's colour = done, red ✗ = missed, empty with ring = today, dashed = future). Used by `WeekGrid` and `HabitCalendar`. |
+| `PeriodNav` | "‹ 30 Nov – 6 Dec ›" arrows (+ "This week" link) for the overview and the calendar. |
+| `EmojiChoice` | Optional emoji in `HabitForm`: suggestions, "None", or type your own. |
+| `StartingHabits` (onboarding/) | Welcome screen: tap habit ideas or type your own (optional). |
 
 ### Productivity tab
 | Component | What it does |
@@ -368,8 +375,8 @@ deleteFromBinForever(ids: Id[]): Promise<void>
 getHabits(): Promise<Habit[]>
 saveHabit(habit: Habit): Promise<void>
 deleteHabit(id: Id): Promise<void>          // also deletes its logs
-getHabitLogs(from: LocalDate, to: LocalDate): Promise<HabitLog[]>
-setHabitDone(habitId: Id, date: LocalDate, done: boolean): Promise<void>
+getHabitLogs(from?: LocalDate, to?: LocalDate): Promise<HabitLog[]>   // no dates = every tick
+setHabitDone(habitId: Id, date: LocalDate, done: boolean, tickedAt: Timestamp): Promise<void>
 
 // Sessions & timer
 getSessions(from: LocalDate, to: LocalDate): Promise<Session[]>
@@ -798,6 +805,43 @@ is now the rule we build.
     window) = ask again after 7 days; Don't ask again = never. Its memory is a note about this
     browser (not backed up). Test mode reads the real choice but saves its own copy, and only
     shows the popup once a "Later" has run out (turning on is disabled there).
+
+**Added during Sprint 5 (Habits)**
+46. **Counting days for habit stats:** only days from the habit's creation day up to today count.
+    **Today counts only once it's ticked** (the day isn't over, so an unticked today is not a
+    "miss" and the % doesn't drop every morning). Future days can't be ticked; days before the
+    habit existed can't be ticked either (shown as "–").
+47. **Streaks:** "current streak" counts days in a row ending today, or ending yesterday while
+    today isn't ticked yet (so the streak isn't shown as broken in the morning). "Best streak"
+    is the longest run ever.
+48. **Weeks start on Monday.** The overview can't go past the current week/month (nothing to tick
+    there); "This week" / "This month" jumps back.
+49. **Where past days are ticked:** in the week grid (big squares) and in a habit's calendar
+    (opened by clicking the habit in the month view). The month view's small squares are for
+    looking only; on phones they wrap onto two rows instead of scrolling sideways.
+50. **Sounds:** ticking a habit plays the soft `chime`; ticking the last of today's habits plays a
+    new, bigger `bigChime` with one confetti burst and the message "🎉 All habits done for today,
+    Priya!". Unticking is silent. Ticking a past day never triggers the "all done" celebration.
+51. **Starting habits** on the welcome screen: five ideas to tap (💧 Drink 2L water, 🏃 Exercise
+    20 min, 📚 Read 10 pages, 🧘 Meditate, 😴 Sleep before 11 PM) plus "type your own".
+    Optional. Habits and ticks are new saved items (`habits`, `habitLogs`), so the data version
+    stays 2 and they're included in backups automatically.
+
+**Owner's change request for Sprint 5 (same PR)**
+52. **Missed days are red:** a past day that wasn't ticked shows a red ✗ (week grid and habit
+    calendar) or a light-red square with a red border and a red ✗ (month view, also in its colour
+    key; the ✗ is 16px on laptops, 13px on phones), tokens `--missed-*`. Today stays an
+    empty box until ticked; future and "before it was added" days are unchanged. The overall
+    "You completed X%…" line and the "Completion %" on habit cards were removed.
+53. **Habit cards count all time:** "Done" = days ticked / days since the habit was added up to
+    today (today only once ticked), e.g. "10 / 12 days". Same numbers in Week and Month views.
+54. **Habit colours:** each habit has its own pastel colour (sky, lilac, mint, peach, pink; lemon
+    stays for small highlights only). New habits get the least-used colour, so habits differ while
+    colours are left. Used on the Today card (left stripe, soft fill when done), the habit card
+    (soft fill) and done squares / ticks (strong shade with a dark ✓). Changeable in Edit habit.
+    Text stays dark on every colour (checked in `contrast.test.ts`). **Data version 3:**
+    `migrateToV3()` gives existing habits colours in the order they were added; older backups get
+    colours on import. Colours are part of backups like everything else.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

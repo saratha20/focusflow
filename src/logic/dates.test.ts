@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as d from './dates';
 import {
   addDays,
   daysBetween,
@@ -74,5 +75,56 @@ describe('parsePretendDate', () => {
 describe('formatShortDate', () => {
   it('matches the mockup due-date style', () => {
     expect(formatShortDate('2026-12-02')).toBe('2 Dec');
+  });
+});
+
+// Weeks and months for the Habits tab. 30 Nov 2026 is a Monday.
+
+describe('weeks and months', () => {
+  it('weeks start on Monday', () => {
+    expect(d.startOfWeek('2026-11-30')).toBe('2026-11-30'); // Monday
+    expect(d.startOfWeek('2026-12-06')).toBe('2026-11-30'); // Sunday
+    expect(d.startOfWeek('2026-11-29')).toBe('2026-11-23'); // Sunday the week before
+  });
+
+  it('lists the seven days of a week, across a month change', () => {
+    expect(d.weekDays('2026-12-02')).toEqual([
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+  });
+
+  it('lists every day of a month (leap years too)', () => {
+    expect(d.monthDays('2026-11-17')).toHaveLength(30);
+    expect(d.monthDays('2026-11-17')[0]).toBe('2026-11-01');
+    expect(d.monthDays('2028-02-10')).toHaveLength(29);
+    expect(d.monthDays('2026-12-31').at(-1)).toBe('2026-12-31');
+  });
+
+  it('moves between months, across a year change', () => {
+    expect(d.addMonths('2026-12-15', 1)).toBe('2027-01-01');
+    expect(d.addMonths('2026-01-31', -1)).toBe('2025-12-01');
+    expect(d.startOfMonth('2026-11-29')).toBe('2026-11-01');
+  });
+
+  it('daysInRange includes both ends, and is empty when backwards', () => {
+    expect(d.daysInRange('2026-11-29', '2026-12-01')).toEqual([
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+    ]);
+    expect(d.daysInRange('2026-12-01', '2026-11-29')).toEqual([]);
+  });
+
+  it('formats week ranges and month names', () => {
+    expect(d.formatWeekRange('2026-11-30', '2026-11-30')).toBe('30 Nov – 6 Dec');
+    expect(d.formatWeekRange('2026-12-28', '2026-12-30')).toBe('28 Dec – 3 Jan 2027');
+    expect(d.formatMonthYear('2026-11-30')).toBe('November 2026');
+    expect(d.formatWeekdayShort('2026-11-30')).toBe('Mon');
   });
 });

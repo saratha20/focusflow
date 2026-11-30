@@ -7,6 +7,7 @@ import { nowMs, todayLocal } from '../logic/dates';
 import type {
   ActiveTimer,
   ClassifierMemory,
+  Habit,
   LocalDate,
   Session,
   Settings,
@@ -16,6 +17,8 @@ import type {
 import { AppDataContext, type AppData } from './appData';
 import { loadEverything, mergeTasks, rollTasksTo, type Loaded } from './loadAppData';
 import { useBinActions } from './useBinActions';
+import { useHabitActions } from './useHabitActions';
+import { createHabit, type HabitDraft } from '../logic/habits';
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -66,11 +69,22 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // "prev ? … : prev" just means: only change things once the data has loaded.
-  const completeOnboarding = useCallback(async (name: string) => {
-    const user: User = { name: name.trim(), onboardedAt: nowMs() };
-    await storage.saveUser(user);
-    setLoaded((prev) => (prev ? { ...prev, user } : prev));
-  }, []);
+  const completeOnboarding = useCallback(
+    async (name: string, startingHabits: HabitDraft[] = []) => {
+      const now = nowMs();
+      // Starting habits from the welcome screen are saved first, so the board opens with them.
+      const habits: Habit[] = [];
+      for (const draft of startingHabits) {
+        const habit = createHabit(draft, { now, existing: habits });
+        await storage.saveHabit(habit);
+        habits.push(habit);
+      }
+      const user: User = { name: name.trim(), onboardedAt: now };
+      await storage.saveUser(user);
+      setLoaded((prev) => (prev ? { ...prev, user, habits: [...prev.habits, ...habits] } : prev));
+    },
+    [],
+  );
 
   const updateSettings = useCallback(
     async (changes: Partial<Settings>) => {
@@ -91,6 +105,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setLoaded,
     loaded?.activeTimer?.taskId ?? null,
   );
+
+  const { putHabit, removeHabit, setHabitDone } = useHabitActions(setLoaded);
 
   const addSession = useCallback(async (session: Session) => {
     await storage.addSession(session);
@@ -123,6 +139,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             addSession,
             setActiveTimer,
             reloadData,
+            putHabit,
+            removeHabit,
+            setHabitDone,
           }
         : null,
     [
@@ -138,6 +157,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       addSession,
       setActiveTimer,
       reloadData,
+      putHabit,
+      removeHabit,
+      setHabitDone,
     ],
   );
 

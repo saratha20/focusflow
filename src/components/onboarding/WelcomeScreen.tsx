@@ -4,19 +4,19 @@ import { Logo } from '../layout/Logo';
 import { ImportBackupButton } from '../settings/ImportBackupButton';
 import { WelcomeIllustration } from './WelcomeIllustration';
 import { SideDoodles } from './SideDoodles';
+import { StartingHabits } from './StartingHabits';
+import type { HabitDraft } from '../../logic/habits';
 import { OFFICIAL_DOODLES } from './officialDoodles';
 import { PERSONAL_DOODLES } from './personalDoodles';
 import styles from './WelcomeScreen.module.css';
 
 const MAX_NAME_LENGTH = 40;
 
-/**
- * First visit only: asks the user's name, or restores a backup instead.
- * (Adding starting habits comes in Sprint 5.)
- */
+/** First visit only: asks the user's name and starting habits, or restores a backup instead. */
 export function WelcomeScreen() {
   const { completeOnboarding } = useAppData();
   const [name, setName] = useState('');
+  const [habits, setHabits] = useState<HabitDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -26,7 +26,7 @@ export function WelcomeScreen() {
     if (!trimmed) return;
     setSaving(true);
     try {
-      await completeOnboarding(trimmed);
+      await completeOnboarding(trimmed, habits);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setSaving(false);
@@ -62,6 +62,8 @@ export function WelcomeScreen() {
           autoComplete="given-name"
           autoFocus
         />
+        <StartingHabits value={habits} onChange={setHabits} />
+
         {error && (
           <p className={styles.error} role="alert">
             {error}

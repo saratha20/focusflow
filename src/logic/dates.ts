@@ -97,3 +97,65 @@ export function nowMs(): Timestamp {
 export function isPretendDateActive(): boolean {
   return currentPretendDate() !== null;
 }
+
+// ---------------------------------------------------------------------------
+// Weeks and months (Habits tab). Weeks start on Monday.
+// ---------------------------------------------------------------------------
+
+/** The Monday of the week that contains `day`. */
+export function startOfWeek(day: LocalDate): LocalDate {
+  const weekday = fromLocalDate(day).getDay(); // 0 = Sunday … 6 = Saturday
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/** Every day from `from` to `to`, both included (empty if `to` is before `from`). */
+export function daysInRange(from: LocalDate, to: LocalDate): LocalDate[] {
+  const count = daysBetween(from, to) + 1;
+  return Array.from({ length: Math.max(0, count) }, (_, i) => addDays(from, i));
+}
+
+/** The seven days (Monday to Sunday) of the week that contains `day`. */
+export function weekDays(day: LocalDate): LocalDate[] {
+  const monday = startOfWeek(day);
+  return daysInRange(monday, addDays(monday, 6));
+}
+
+/** The first day of the month that contains `day`, e.g. "2026-11-01". */
+export function startOfMonth(day: LocalDate): LocalDate {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** Every day of the month that contains `day`. */
+export function monthDays(day: LocalDate): LocalDate[] {
+  const first = startOfMonth(day);
+  const nextFirst = addMonths(first, 1);
+  return daysInRange(first, addDays(nextFirst, -1));
+}
+
+/** The first day of the month `n` months after the month of `day` (negative = earlier). */
+export function addMonths(day: LocalDate, n: number): LocalDate {
+  const date = fromLocalDate(startOfMonth(day));
+  return toLocalDate(new Date(date.getFullYear(), date.getMonth() + n, 1));
+}
+
+/** e.g. "November 2026". */
+export function formatMonthYear(day: LocalDate): string {
+  return format(fromLocalDate(day), 'MMMM yyyy');
+}
+
+/** e.g. "30 Nov – 6 Dec" (the year is added when the week isn't in the current year). */
+export function formatWeekRange(monday: LocalDate, today: LocalDate): string {
+  const sunday = addDays(monday, 6);
+  const text = `${formatShortDate(monday)} – ${formatShortDate(sunday)}`;
+  return sunday.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${sunday.slice(0, 4)}`;
+}
+
+/** e.g. "Mon" — column headings in the habit grids. */
+export function formatWeekdayShort(day: LocalDate): string {
+  return format(fromLocalDate(day), 'EEE');
+}
+
+/** e.g. "Monday 30 November" — read out by screen readers for a grid cell. */
+export function formatDayForReader(day: LocalDate): string {
+  return format(fromLocalDate(day), 'EEEE d MMMM');
+}

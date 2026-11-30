@@ -6,6 +6,8 @@ import type {
   ActiveTimer,
   ClassifierMemory,
   DeletedTask,
+  Habit,
+  HabitLog,
   LocalDate,
   Session,
   Settings,
@@ -23,6 +25,9 @@ export interface Loaded {
   classifierMemory: ClassifierMemory;
   sessions: Session[];
   activeTimer: ActiveTimer | null;
+  habits: Habit[];
+  /** Every habit tick ever (streaks can go back a long way). */
+  habitLogs: HabitLog[];
 }
 
 /** Replaces tasks with the same id, and adds new ones at the end. */
@@ -50,18 +55,39 @@ async function emptyOldBinEntries(bin: DeletedTask[], today: LocalDate): Promise
 
 /** Reads everything from storage, runs rollover for `today` and clears out the old bin entries. */
 export async function loadEverything(today: LocalDate): Promise<Loaded> {
-  const [user, settings, savedTasks, bin, classifierMemory, sessions, activeTimer] =
-    await Promise.all([
-      storage.getUser(),
-      storage.getSettings(),
-      storage.getTasks(),
-      storage.getDeletedTasks(),
-      storage.getClassifierMemory(),
-      storage.getSessions(),
-      storage.getActiveTimer(),
-    ]);
+  const [
+    user,
+    settings,
+    savedTasks,
+    bin,
+    classifierMemory,
+    sessions,
+    activeTimer,
+    habits,
+    habitLogs,
+  ] = await Promise.all([
+    storage.getUser(),
+    storage.getSettings(),
+    storage.getTasks(),
+    storage.getDeletedTasks(),
+    storage.getClassifierMemory(),
+    storage.getSessions(),
+    storage.getActiveTimer(),
+    storage.getHabits(),
+    storage.getHabitLogs(),
+  ]);
   // Rollover on opening the app: unfinished tasks from earlier days move to today.
   const tasks = await rollTasksTo(savedTasks, today);
   const deletedTasks = await emptyOldBinEntries(bin, today);
-  return { user, settings, tasks, deletedTasks, classifierMemory, sessions, activeTimer };
+  return {
+    user,
+    settings,
+    tasks,
+    deletedTasks,
+    classifierMemory,
+    sessions,
+    activeTimer,
+    habits,
+    habitLogs,
+  };
 }

@@ -1,0 +1,152 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.scroll {
+  padding: 2px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(110px, 26%) 1fr;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.row {
+  display: contents;
+}
+
+.squares {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 3px;
+}
+
+.dayNumber {
+  font-size: 10px;
+  text-align: center;
+  color: var(--text-quiet);
+}
+
+.dayNumber[data-today] {
+  color: var(--official);
+  font-weight: 700;
+}
+
+.habit {
+  min-height: var(--tap-min);
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-button);
+  background: transparent;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--official);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.habit:hover {
+  background: var(--surface-muted);
+}
+
+/* Filled in the habit's colour = done, red = missed, outline = today (not ticked yet),
+   dashed = future, dotted = before the habit existed. */
+.square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  min-width: 10px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.square[data-state='done'] {
+  background: var(--habit-strong);
+  border-color: var(--text-muted);
+}
+
+.square[data-state='missed'] {
+  background: var(--missed-bg);
+  border-color: var(--missed-border);
+  color: var(--missed-text);
+  font-weight: 800;
+  line-height: 1;
+  font-size: 16px; /* squares are about 20px on laptops (smaller on phones, see below) */
+}
+
+.square[data-state='future'] {
+  border-style: dashed;
+  border-color: var(--border);
+  background: var(--surface-muted);
+}
+
+.square[data-state='before'] {
+  border-style: dotted;
+  border-color: var(--border-strong);
+  background: transparent;
+  opacity: 0.6;
+}
+
+.square[data-today] {
+  outline: 2px solid var(--official);
+  outline-offset: 1px;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .square {
+  width: 16px;
+  font-size: 13px;
+}
+
+/* Phones: each habit's name sits above its squares, which wrap onto two rows. */
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .corner,
+  .header {
+    display: none;
+  }
+
+  .square[data-state='missed'] {
+    font-size: 13px; /* squares are about 16px on a 375px phone */
+  }
+
+  .squares {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    margin-bottom: 8px;
+  }
+}
