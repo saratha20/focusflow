@@ -7,8 +7,8 @@ import {
   formatHourMark,
   formatHours,
   liveSession,
+  placeBlocks,
   timelineBlocks,
-  timelineGaps,
   timelineHours,
   weeklyTotals,
 } from './productivity';
@@ -97,40 +97,63 @@ describe('timelineBlocks', () => {
 });
 
 describe('timelineHours', () => {
-  it('keeps the usual 6 AM – 12 AM range when everything fits', () => {
-    const blocks = timelineBlocks([session('a', at(30, 9), at(30, 10))], '2026-11-30');
-    expect(timelineHours(blocks, 6, 24)).toEqual({ startHour: 6, endHour: 24 });
+  it('uses the usual 6 AM – 12 AM range on a day with no sessions', () => {
+    expect(timelineHours([], 6, 24)).toEqual({ startHour: 6, endHour: 24 });
   });
 
-  it('grows to show a session at 1 AM (decision 19)', () => {
-    const blocks = timelineBlocks([session('a', at(30, 1, 15), at(30, 2))], '2026-11-30');
-    expect(timelineHours(blocks, 6, 24)).toEqual({ startHour: 1, endHour: 24 });
+  it('zooms in on the worked hours, plus one hour either side', () => {
+    const blocks = timelineBlocks(
+      [session('a', at(30, 9, 51), at(30, 9, 53)), session('b', at(30, 13), at(30, 14, 10))],
+      '2026-11-30',
+    );
+    expect(timelineHours(blocks, 6, 24)).toEqual({ startHour: 8, endHour: 16 });
   });
 
-  it('grows at the end too, to whole hours', () => {
-    const blocks = timelineBlocks([session('a', at(30, 20), at(30, 22, 10))], '2026-11-30');
-    expect(timelineHours(blocks, 8, 18)).toEqual({ startHour: 8, endHour: 23 });
+  it('shows a session at 1 AM (decision 19), never going outside the day', () => {
+    const night = timelineBlocks([session('a', at(30, 0, 30), at(30, 1))], '2026-11-30');
+    expect(timelineHours(night, 6, 24)).toEqual({ startHour: 0, endHour: 2 });
+    const late = timelineBlocks([session('a', at(30, 23), at(30, 23, 50))], '2026-11-30');
+    expect(timelineHours(late, 6, 24)).toEqual({ startHour: 22, endHour: 24 });
   });
 });
 
-describe('timelineGaps', () => {
-  it('finds breaks between blocks (pausing ends a session)', () => {
-    const blocks = timelineBlocks(
-      [
-        session('a', at(30, 9), at(30, 9, 25)),
-        session('b', at(30, 9, 40), at(30, 10)), // 15 min break before
-        session('c', at(30, 10, 2), at(30, 11)), // 2 min break: too short to mention
-      ],
-      '2026-11-30',
-    );
-    expect(timelineGaps(blocks)).toEqual([
-      {
-        start: at(30, 9, 25),
-        end: at(30, 9, 40),
-        startMinute: 9 * 60 + 25,
-        endMinute: 9 * 60 + 40,
-      },
+describe('placeBlocks', () => {
+  const options = {
+    hourPx: 60, // 1 px per minute keeps the sums easy
+    minHeight: 24,
+    liveMinHeight: 44,
+    spacing: 4,
+    minBreakMs: 5 * 60_000,
+  };
+  const place = (sessions: Session[]) =>
+    placeBlocks(timelineBlocks(sessions, '2026-11-30'), 6, options);
+
+  it('puts long blocks at their clock time and size', () => {
+    const [a] = place([session('a', at(30, 9), at(30, 10))]);
+    expect(a).toMatchObject({ top: 180, height: 60, breakBefore: null });
+  });
+
+  it('keeps two 1-minute sessions with a 1-minute pause apart (owner test, Sprint 6)', () => {
+    const [a, b] = place([
+      session('a', at(30, 9), at(30, 9, 1)),
+      session('b', at(30, 9, 2), at(30, 9, 3)),
     ]);
+    expect(a).toMatchObject({ top: 180, height: 24 }); // tall enough for the name
+    expect(b!.top).toBe(180 + 24 + 4); // pushed down, with a clear space between
+    expect(b!.breakBefore).toBeNull(); // 1 min is too short to label
+  });
+
+  it('gives the running block room for its Running tag', () => {
+    const live = session('live', at(30, 9), at(30, 9, 1));
+    expect(place([live])[0]!.height).toBe(44);
+  });
+
+  it('labels breaks of 5 minutes or more, with the space between the blocks', () => {
+    const [, b] = place([
+      session('a', at(30, 9), at(30, 9, 25)),
+      session('b', at(30, 9, 40), at(30, 10)),
+    ]);
+    expect(b!.breakBefore).toEqual({ ms: 15 * 60_000, top: 205, height: 15 });
   });
 });
 

@@ -20,8 +20,6 @@ import type {
 import { addDays, daysInRange, formatLongDate, fromLocalDate, toLocalDate } from './dates';
 import { habitStartDay, isHabitDone } from './habits';
 
-const MINUTE = 60_000;
-
 /** The first and last moment of a day (the end is the next day's midnight). */
 function dayBounds(day: LocalDate): { dayStart: Timestamp; dayEnd: Timestamp } {
   return {
@@ -117,47 +115,75 @@ export function timelineBlocks(sessions: Session[], day: LocalDate): TimelineBlo
 }
 
 /**
- * The hours the timeline shows: the usual range from Settings (e.g. 6 – 24), stretched to whole
- * hours so every block fits (decision 19: a session at 1 AM makes the timeline start at 1 AM).
+ * The hours the timeline shows. With sessions, it zooms in on the hours that were worked, plus
+ * one hour either side, so short sessions get plenty of room (owner's Sprint 6 test). This also
+ * covers decision 19: a session at 1 AM simply makes the timeline start at midnight.
+ * With no sessions, it's the usual range from Settings (e.g. 6 – 24).
  */
 export function timelineHours(
   blocks: TimelineBlock[],
   startHour: number,
   endHour: number,
 ): { startHour: number; endHour: number } {
-  let from = startHour;
-  let to = endHour;
-  for (const b of blocks) {
-    from = Math.min(from, Math.floor(b.startMinute / 60));
-    to = Math.max(to, Math.ceil(b.endMinute / 60));
-  }
-  return { startHour: Math.max(0, from), endHour: Math.min(24, to) };
+  if (blocks.length === 0) return { startHour, endHour };
+  const first = Math.min(...blocks.map((b) => Math.floor(b.startMinute / 60)));
+  const last = Math.max(...blocks.map((b) => Math.ceil(b.endMinute / 60)));
+  return { startHour: Math.max(0, first - 1), endHour: Math.min(24, last + 1) };
 }
 
-export interface TimelineGap {
-  start: Timestamp;
-  end: Timestamp;
-  /** Minutes after midnight, like the blocks. */
-  startMinute: number;
-  endMinute: number;
+export interface PlacedBlock {
+  block: TimelineBlock;
+  /** Pixels from the top of the timeline. */
+  top: number;
+  height: number;
+  /** The break just before this block (if long enough to mention) and the space it has. */
+  breakBefore: { ms: number; top: number; height: number } | null;
 }
 
-/** Breaks between blocks (at least `minMs` long), e.g. to write "Break · 15 min". */
-export function timelineGaps(blocks: TimelineBlock[], minMs = 5 * MINUTE): TimelineGap[] {
-  const gaps: TimelineGap[] = [];
-  let last: TimelineBlock | null = null; // the block that ends latest so far
-  for (const b of blocks) {
-    if (last && b.start - last.end >= minMs) {
-      gaps.push({
-        start: last.end,
-        end: b.start,
-        startMinute: last.endMinute,
-        endMinute: b.startMinute,
-      });
-    }
-    if (!last || b.end > last.end) last = b;
+export interface PlaceOptions {
+  /** Pixels for one hour. */
+  hourPx: number;
+  /** Every block is at least this tall, so its name fits (short sessions would be ~1px). */
+  minHeight: number;
+  /** The running block is at least this tall, so its "Running" tag and time fit. */
+  liveMinHeight: number;
+  /** Space always left between two separate blocks, so they never merge into one. */
+  spacing: number;
+  /** Breaks shorter than this aren't labelled (they still show as a small space). */
+  minBreakMs: number;
+}
+
+/**
+ * Where each block goes on the timeline. Blocks sit at their clock time, but are never shorter
+ * than `minHeight`; if that would make one overlap the block before it, it is pushed down just
+ * enough to leave `spacing` between them (owner's Sprint 6 test: short sessions merged).
+ */
+export function placeBlocks(
+  blocks: TimelineBlock[],
+  startHour: number,
+  options: PlaceOptions,
+): PlacedBlock[] {
+  const { hourPx, minHeight, liveMinHeight, spacing, minBreakMs } = options;
+  const toPx = (minute: number) => ((minute - startHour * 60) / 60) * hourPx;
+  const placed: PlacedBlock[] = [];
+  let prev: PlacedBlock | null = null;
+
+  for (const block of blocks) {
+    const prevBottom: number = prev ? prev.top + prev.height : -Infinity;
+    const top: number = Math.max(toPx(block.startMinute), prevBottom + spacing);
+    const height = Math.max(
+      toPx(block.endMinute) - toPx(block.startMinute),
+      block.live ? liveMinHeight : minHeight,
+    );
+    const breakMs: number = prev ? block.start - prev.block.end : 0;
+    const breakBefore: PlacedBlock['breakBefore'] =
+      prev && breakMs >= minBreakMs
+        ? { ms: breakMs, top: prevBottom, height: top - prevBottom }
+        : null;
+    prev = { block, top, height, breakBefore };
+    placed.push(prev);
   }
-  return gaps;
+  return placed;
 }
 
 // ---------------------------------------------------------------------------

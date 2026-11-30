@@ -112,10 +112,19 @@
 
 /* The stretch being timed right now: dashed bottom edge = "still growing". */
 .live {
-  border-bottom: 2px dashed var(--running-text);
+  outline: 2px dashed var(--running-text);
+  outline-offset: -2px;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .name {
+  min-width: 0;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -130,8 +139,9 @@
 }
 
 .running {
-  margin-left: 6px;
-  padding: 0 6px;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  font-size: 11px;
   border-radius: var(--radius-pill);
   background: var(--running-bg);
   color: var(--running-text);

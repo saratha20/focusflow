@@ -4,8 +4,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { AppDataProvider } from '../../state/AppDataContext';
-import { addSession } from '../../storage';
-import type { Session } from '../../types';
+import { addSession, saveActiveTimer, saveTask } from '../../storage';
+import type { Session, Task } from '../../types';
 
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 10, day, hour, minute).getTime();
@@ -116,5 +116,49 @@ describe('Productivity tab', () => {
     await openProductivity([session('night', at(30, 1), at(30, 1, 45))]);
     expect(within(timeline()).getByText('1 AM')).toBeInTheDocument();
     expect(within(timeline()).queryByText('12 AM')).toBeInTheDocument(); // midnight at the end
+  });
+
+  // Owner's Sprint 6 test: 1-minute sessions merged into one thin line, no Running tag.
+  it('keeps very short sessions apart and shows the Running tag', async () => {
+    const task: Task = {
+      id: 't1',
+      title: 'Prepare client report',
+      notes: '',
+      category: 'official',
+      priority: 'medium',
+      plannedDate: '2026-11-30',
+      originalPlannedDate: '2026-11-30',
+      deadline: null,
+      color: { bg: '#DBEAFE', label: '#2563EB' },
+      order: 0,
+      subTasks: [],
+      status: 'active',
+      createdAt: at(30, 8),
+      completedAt: null,
+      rolloverCount: 0,
+    };
+    await saveTask(task);
+    // Running since 3:58 PM ("now" is 4:00 PM).
+    await saveActiveTimer({
+      taskId: 't1',
+      subTaskId: null,
+      status: 'running',
+      segmentStart: at(30, 15, 58),
+      runStartedAt: at(30, 15, 50),
+    });
+    await openProductivity([
+      session('a', at(30, 15, 50), at(30, 15, 51)),
+      session('b', at(30, 15, 52), at(30, 15, 53)),
+    ]);
+
+    const blocks = within(timeline()).getAllByRole('listitem', { name: /to/ });
+    expect(blocks).toHaveLength(3);
+    const tops = blocks.map((b) => parseFloat(b.style.top));
+    const heights = blocks.map((b) => parseFloat(b.style.height));
+    // Each block starts below the end of the one before (no overlap, no merging).
+    expect(tops[1]).toBeGreaterThan(tops[0]! + heights[0]!);
+    expect(tops[2]).toBeGreaterThan(tops[1]! + heights[1]!);
+    expect(heights.every((h) => h >= 24)).toBe(true);
+    expect(within(blocks[2]!).getByText('Running')).toBeInTheDocument();
   });
 });
