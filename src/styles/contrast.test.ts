@@ -78,3 +78,24 @@ describe('pastel backgrounds keep text readable (WCAG AA ≥ 4.5:1)', () => {
     expect(contrast(token('surface'), token('official'))).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('habit colours and missed days (WCAG AA ≥ 4.5:1)', () => {
+  const names = ['sky', 'lilac', 'mint', 'peach', 'pink'];
+
+  it('habit cards: body and grey text on every soft habit colour', () => {
+    for (const n of names) {
+      expect(contrast(token('text-body'), token(`pastel-${n}`))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('text-muted'), token(`pastel-${n}`))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('done squares: the dark ✓ on every strong habit colour', () => {
+    for (const n of names) {
+      expect(contrast(token('text'), token(`pastel-${n}-strong`))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('missed days: the red ✗ on its light red square', () => {
+    expect(contrast(token('missed-text'), token('missed-bg'))).toBeGreaterThanOrEqual(4.5);
+  });
+});

@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { MAX_HABIT_NAME_LENGTH, SUGGESTED_HABITS } from '../../logic/habits';
+import { MAX_HABIT_NAME_LENGTH, pickHabitColor, SUGGESTED_HABITS } from '../../logic/habits';
 import { useHabits } from '../../state/useHabits';
-import type { Habit } from '../../types';
+import type { Habit, HabitColor } from '../../types';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { ConfirmDelete } from '../task-detail/ConfirmDelete';
 import form from '../common/Form.module.css';
 import { EmojiChoice } from './EmojiChoice';
+import { HabitColorPicker } from './HabitColorPicker';
 
 interface Props {
   /** null = add a new habit; otherwise edit this one. */
@@ -19,6 +20,8 @@ export function HabitForm({ habit, onClose }: Props) {
   const { habits, addHabit, updateHabit, deleteHabit } = useHabits();
   const [name, setName] = useState(habit?.name ?? '');
   const [emoji, setEmoji] = useState<string | null>(habit?.emoji ?? null);
+  // New habits start with the least-used colour, so each habit looks different.
+  const [color, setColor] = useState<HabitColor>(habit?.color ?? pickHabitColor(habits));
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const trimmed = name.trim();
@@ -29,8 +32,8 @@ export function HabitForm({ habit, onClose }: Props) {
     event.preventDefault(); // stop the browser reloading the page
     if (!trimmed || busy) return;
     setBusy(true);
-    if (habit) await updateHabit(habit.id, { name: trimmed, emoji });
-    else await addHabit({ name: trimmed, emoji });
+    if (habit) await updateHabit(habit.id, { name: trimmed, emoji, color });
+    else await addHabit({ name: trimmed, emoji, color });
     onClose();
   }
 
@@ -93,6 +96,7 @@ export function HabitForm({ habit, onClose }: Props) {
         )}
 
         <EmojiChoice value={emoji} onChange={setEmoji} />
+        <HabitColorPicker value={color} onChange={setColor} />
 
         <div className={form.actions}>
           {habit ? (

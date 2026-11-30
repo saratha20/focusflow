@@ -70,3 +70,31 @@ p {
   white-space: nowrap;
   border: 0;
 }
+
+/* Each habit's own colour (DESIGN.md decision 53). Put data-habit-color="mint" on an element
+   and use var(--habit-soft) for big areas, var(--habit-strong) for done squares and ticks.
+   Text on both stays dark (--text), which is readable on every pastel. */
+[data-habit-color='sky'] {
+  --habit-soft: var(--pastel-sky);
+  --habit-strong: var(--pastel-sky-strong);
+}
+
+[data-habit-color='lilac'] {
+  --habit-soft: var(--pastel-lilac);
+  --habit-strong: var(--pastel-lilac-strong);
+}
+
+[data-habit-color='mint'] {
+  --habit-soft: var(--pastel-mint);
+  --habit-strong: var(--pastel-mint-strong);
+}
+
+[data-habit-color='peach'] {
+  --habit-soft: var(--pastel-peach);
+  --habit-strong: var(--pastel-peach-strong);
+}
+
+[data-habit-color='pink'] {
+  --habit-soft: var(--pastel-pink);
+  --habit-strong: var(--pastel-pink-strong);
+}

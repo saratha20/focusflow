@@ -61,7 +61,8 @@
   background: var(--surface-muted);
 }
 
-/* Filled = done, outline = missed, dashed = future, dotted = before the habit existed. */
+/* Filled in the habit's colour = done, red = missed, outline = today (not ticked yet),
+   dashed = future, dotted = before the habit existed. */
 .square {
   display: inline-block;
   aspect-ratio: 1;
@@ -72,8 +73,13 @@
 }
 
 .square[data-state='done'] {
-  background: var(--personal);
-  border-color: var(--personal);
+  background: var(--habit-strong);
+  border-color: var(--text-muted);
+}
+
+.square[data-state='missed'] {
+  background: var(--missed-bg);
+  border-color: var(--missed-border);
 }
 
 .square[data-state='future'] {

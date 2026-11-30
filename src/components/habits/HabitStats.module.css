@@ -8,7 +8,9 @@
 }
 
 .item {
-  border: 1px solid var(--border);
+  border: 1px solid var(--habit-strong);
+  border-left-width: 6px;
+  background: var(--habit-soft); /* the habit's colour; text stays dark (--text) */
   border-radius: var(--radius-card);
   padding: 12px 14px;
   display: flex;
@@ -24,14 +26,14 @@
 .numbers {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 12px;
 }
 
 .numbers dt {
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-body);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

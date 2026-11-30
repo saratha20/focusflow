@@ -1,5 +1,6 @@
-/* Square for one day. Done = solid teal with ✓; missed = empty outline; today = navy ring;
-   future = faint dashed; before the habit existed = "–". Never colour alone. */
+/* Square for one day. Done = the habit's colour with ✓; missed = red ✗; today = navy ring
+   (empty until ticked); future = faint dashed; before the habit existed = "–".
+   Never colour alone: done and missed also have a mark. */
 .cell {
   position: relative;
   width: 100%;
@@ -20,13 +21,19 @@
 }
 
 .cell:hover:not(:disabled) {
-  border-color: var(--personal);
+  border-color: var(--text-muted);
 }
 
 .cell[data-state='done'] {
-  background: var(--personal);
-  border-color: var(--personal);
-  color: var(--surface);
+  background: var(--habit-strong);
+  border-color: var(--habit-strong);
+  color: var(--text);
+}
+
+.cell[data-state='missed'] {
+  background: var(--missed-bg);
+  border-color: var(--missed-border);
+  color: var(--missed-text);
 }
 
 .cell[data-today] {

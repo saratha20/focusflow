@@ -1,26 +1,27 @@
-import { bestStreak, currentStreak, habitLabel, habitStats } from '../../logic/habits';
+import { allTimeStats, bestStreak, currentStreak, habitLabel } from '../../logic/habits';
 import { useHabits } from '../../state/useHabits';
-import type { Habit, LocalDate } from '../../types';
+import type { Habit } from '../../types';
 import styles from './HabitStats.module.css';
 
 interface Props {
-  from: LocalDate;
-  to: LocalDate;
   /** Show only this habit (the calendar popup); otherwise every habit. */
   only?: Habit;
 }
 
-/** Per habit: days done / total days and % for the period, plus current and best streak. */
-export function HabitStats({ from, to, only }: Props) {
+/**
+ * One card per habit, in the habit's colour: days done since it was added (all time, so the
+ * same in the Week and Month views), the current streak and the best streak.
+ */
+export function HabitStats({ only }: Props) {
   const { habits, habitLogs, today } = useHabits();
   const list = only ? [only] : habits;
 
   return (
     <ul className={styles.list}>
       {list.map((habit) => {
-        const stats = habitStats(habit, habitLogs, from, to, today);
+        const stats = allTimeStats(habit, habitLogs, today);
         return (
-          <li key={habit.id} className={styles.item}>
+          <li key={habit.id} className={styles.item} data-habit-color={habit.color}>
             {!only && <span className={styles.name}>{habitLabel(habit)}</span>}
             <dl className={styles.numbers}>
               <div>
@@ -28,10 +29,6 @@ export function HabitStats({ from, to, only }: Props) {
                 <dd>
                   {stats.done} / {stats.total} {stats.total === 1 ? 'day' : 'days'}
                 </dd>
-              </div>
-              <div>
-                <dt>Completion</dt>
-                <dd>{stats.percent === null ? '—' : `${stats.percent}%`}</dd>
               </div>
               <div>
                 <dt>Streak now</dt>

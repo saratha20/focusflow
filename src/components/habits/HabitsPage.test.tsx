@@ -12,6 +12,7 @@ const habit = (id: string, name: string, order = 0): Habit => ({
   id,
   name,
   emoji: null,
+  color: 'mint',
   createdAt: new Date(2026, 10, 20, 9).getTime(),
   order,
 });
@@ -77,7 +78,12 @@ describe('Habits tab', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(tickButton(/^Walk the dog: not done yet/)).toBeInTheDocument();
-    expect((await getHabits())[0]).toMatchObject({ name: 'Walk the dog', emoji: '🚶' });
+    // The first habit gets the first pastel colour automatically.
+    expect((await getHabits())[0]).toMatchObject({
+      name: 'Walk the dog',
+      emoji: '🚶',
+      color: 'sky',
+    });
   });
 
   it('ticks and unticks today, and saves it', async () => {
@@ -121,8 +127,17 @@ describe('Habits tab', () => {
     expect(await getHabitLogs()).toEqual([
       expect.objectContaining({ habitId: 'w', date: '2026-11-27' }),
     ]);
-    // Last week: 1 of 7 days (the habit started on Friday 20 Nov, before that week).
-    expect(screen.getByText(/You completed 14% of your habits that week \(1 of 7\)/)).toBeVisible();
+    // Other past days are missed: a red ✗, and screen readers hear "missed".
+    const thursday = within(grid).getByRole('button', { name: /Water, Thursday 26 November/ });
+    expect(thursday).toHaveAccessibleName(/missed/);
+    expect(thursday).toHaveTextContent('✗');
+    // Today stays an empty box until it's ticked.
+    await user.click(screen.getByRole('button', { name: 'This week' }));
+    expect(within(grid).getByRole('button', { name: /\(today\)/ }).textContent).toBe('');
+    // The habit card counts all time: 1 of the 10 days since 20 Nov.
+    expect(screen.getByText('1 / 10 days')).toBeInTheDocument();
+    expect(screen.queryByText(/You completed/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Previous week' }));
     // Days before the habit existed can't be ticked.
     await user.click(screen.getByRole('button', { name: 'Previous week' }));
     expect(
@@ -170,5 +185,32 @@ describe('Habits tab', () => {
 
     expect(tickButton(/^Drink water: not done yet\. 🔥 1 day in a row/)).toBeInTheDocument();
     expect(await getHabitLogs()).toHaveLength(1);
+  });
+
+  it('changes a habit colour in Edit habit, and uses it on the cards', async () => {
+    const user = await openHabits([habit('w', 'Water')]);
+    const card = () => tickButton(/^Water/).closest('li')!;
+    expect(card()).toHaveAttribute('data-habit-color', 'mint');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Water' }));
+    expect(screen.getByRole('radio', { name: 'Mint' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Peach' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect((await getHabits())[0]?.color).toBe('peach');
+    expect(card()).toHaveAttribute('data-habit-color', 'peach');
+  });
+
+  it('habit cards show the same all-time numbers in the Week and Month views', async () => {
+    await setHabitDone('w', '2026-11-21', true, 1);
+    await setHabitDone('w', '2026-11-29', true, 1);
+    const user = await openHabits([habit('w', 'Water')]);
+    expect(screen.getByText('2 / 10 days')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Month' }));
+    expect(screen.getByText('2 / 10 days')).toBeInTheDocument();
+    // Ticking today adds today to the count.
+    await user.click(tickButton(/^Water/));
+    expect(screen.getByText('3 / 11 days')).toBeInTheDocument();
+    expect(screen.queryByText(/Completion/i)).not.toBeInTheDocument();
   });
 });

@@ -88,6 +88,11 @@
   --drop-zone: rgba(30, 58, 138, 0.06);
   --error-bg: #fef2f2;
 
+  /* Habit grids: a missed past day is a red ✗ (week grid / calendar) or a red square (month). */
+  --missed-text: #b91c1c; /* 6.5:1 on white */
+  --missed-border: #dc2626;
+  --missed-bg: #fef2f2;
+
   /* Fonts */
   --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;

@@ -45,7 +45,12 @@ export function MonthGrid({ days, onOpenCalendar }: Props) {
                     {`: ${stats.done} of ${stats.total} days done. Open calendar`}
                   </span>
                 </button>
-                <div className={styles.squares} style={columns} aria-hidden="true">
+                <div
+                  className={styles.squares}
+                  style={columns}
+                  data-habit-color={habit.color}
+                  aria-hidden="true"
+                >
                   {cells.map(({ day, state }) => (
                     <span
                       key={day}
@@ -62,7 +67,8 @@ export function MonthGrid({ days, onOpenCalendar }: Props) {
       </div>
       <ul className={styles.legend} aria-label="What the squares mean">
         <li>
-          <span className={styles.square} data-state="done" /> Done
+          <span className={styles.square} data-state="done" data-habit-color="mint" /> Done (in the
+          habit's colour)
         </li>
         <li>
           <span className={styles.square} data-state="missed" /> Missed

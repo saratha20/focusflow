@@ -7,7 +7,6 @@ import {
   monthDays,
   weekDays,
 } from '../../logic/dates';
-import { overallStats } from '../../logic/habits';
 import { useHabits } from '../../state/useHabits';
 import type { Habit } from '../../types';
 import { PeriodNav } from './PeriodNav';
@@ -19,9 +18,9 @@ import styles from './HabitOverview.module.css';
 
 type View = 'week' | 'month';
 
-/** Week / Month overview with ‹ › arrows, the overall score, the grid and each habit's stats. */
+/** Week / Month overview with ‹ › arrows, the grid, and each habit's all-time stats. */
 export function HabitOverview() {
-  const { habits, habitLogs, today } = useHabits();
+  const { today } = useHabits();
   const [view, setView] = useState<View>('week');
   const [anchor, setAnchor] = useState(today); // any day inside the period being shown
   const [calendarHabit, setCalendarHabit] = useState<Habit | null>(null);
@@ -30,12 +29,6 @@ export function HabitOverview() {
   const from = days[0]!;
   const to = days[days.length - 1]!;
   const isCurrent = from <= today && today <= to;
-  const score = overallStats(habits, habitLogs, from, to, today);
-  const when = isCurrent
-    ? `this ${view}`
-    : view === 'week'
-      ? 'that week'
-      : `in ${formatMonthYear(from)}`;
 
   const step = (direction: -1 | 1) =>
     setAnchor(view === 'week' ? addDays(from, 7 * direction) : addMonths(from, direction));
@@ -69,19 +62,13 @@ export function HabitOverview() {
         onToday={isCurrent ? null : () => setAnchor(today)}
       />
 
-      <p className={styles.score} role="status">
-        {score.percent === null
-          ? 'Nothing to count yet for this period.'
-          : `You completed ${score.percent}% of your habits ${when} (${score.done} of ${score.total}).`}
-      </p>
-
       {view === 'week' ? (
         <WeekGrid days={days} />
       ) : (
         <MonthGrid days={days} onOpenCalendar={setCalendarHabit} />
       )}
 
-      <HabitStats from={from} to={to} />
+      <HabitStats />
 
       {calendarHabit && (
         <HabitCalendar

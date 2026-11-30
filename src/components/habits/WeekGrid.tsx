@@ -50,6 +50,7 @@ export function WeekGrid({ days }: { days: LocalDate[] }) {
                   <td key={day} className={styles.cell}>
                     <DayCheck
                       habitName={habit.name}
+                      color={habit.color}
                       day={day}
                       state={state}
                       isToday={day === today}

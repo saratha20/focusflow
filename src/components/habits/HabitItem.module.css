@@ -2,6 +2,7 @@
   display: flex;
   align-items: stretch;
   border: 1px solid var(--border);
+  border-left: 6px solid var(--habit-strong); /* the habit's own colour */
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-task);
@@ -11,8 +12,8 @@
 }
 
 .item[data-done='true'] {
-  background: var(--personal-soft);
-  border-color: var(--personal);
+  background: var(--habit-soft);
+  border-color: var(--habit-strong);
 }
 
 .tick {
@@ -41,15 +42,15 @@
   justify-content: center;
   font-size: 17px;
   font-weight: 700;
-  color: var(--surface);
+  color: var(--text); /* dark ✓ stays readable on every pastel */
   transition:
     background-color 0.2s ease,
     transform 0.2s ease;
 }
 
 .item[data-done='true'] .box {
-  background: var(--personal);
-  border-color: var(--personal);
+  background: var(--habit-strong);
+  border-color: var(--text);
   animation: tick-pop 0.3s ease;
 }
 

@@ -56,6 +56,7 @@ export function HabitCalendar({ habit, startMonth, onClose }: Props) {
             <DayCheck
               key={day}
               habitName={habit.name}
+              color={habit.color}
               day={day}
               state={dayState(habit, habitLogs, day, today)}
               isToday={day === today}
@@ -65,7 +66,7 @@ export function HabitCalendar({ habit, startMonth, onClose }: Props) {
             </DayCheck>
           ))}
         </div>
-        <HabitStats from={days[0]!} to={days[days.length - 1]!} only={habit} />
+        <HabitStats only={habit} />
       </div>
     </Modal>
   );

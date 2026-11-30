@@ -13,7 +13,7 @@ interface Props {
 /** One habit in today's list: the big button ticks / unticks it, the ✎ button edits it. */
 export function HabitItem({ habit, done, streak, onToggle, onEdit }: Props) {
   return (
-    <li className={styles.item} data-done={done}>
+    <li className={styles.item} data-done={done} data-habit-color={habit.color}>
       <button
         type="button"
         className={styles.tick}

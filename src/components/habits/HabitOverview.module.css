@@ -48,15 +48,6 @@
   box-shadow: var(--shadow-tab);
 }
 
-.score {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-body);
-  background: var(--pastel-lemon);
-  padding: 10px 14px;
-  border-radius: var(--radius-button);
-}
-
 @media (max-width: 767px) {
   .card {
     padding: 16px;
