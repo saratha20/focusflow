@@ -982,9 +982,10 @@ is now the rule we build.
       (`renameSkyHabits` in `storage.ts`). The data version stays 3, so the backup format is
       unchanged and old backups still import.
     - `--pastel-sky` / `--pastel-sky-strong` were removed from `tokens.css`.
-    - **Still left (reported to the owner):** the task card palette's "Sky" `#E0F2FE` and
-      "Blue" `#DBEAFE` colours in `src/logic/colors.ts`. They are saved on each task, so
-      swapping them needs a small data conversion like the habit one; not done in this PR.
+    - **Rule (owner, 30 Nov 2026): blue is fine on cards, never on full-screen areas.** The
+      task card palette keeps its "Sky" `#E0F2FE` and "Blue" `#DBEAFE` colours
+      (`src/logic/colors.ts`), and blue is acceptable on habit cards too. Page backgrounds, the
+      welcome screen and other full-screen areas must never use blue or sky.
 72. **Welcome screen:** card max-width 560px (was 440px), full width on phones, and it starts
     about 11% from the top (24px on phones) instead of being centred vertically.
     Unchanged by this review: session data, Productivity, Habits and the backup format
