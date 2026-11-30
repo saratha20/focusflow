@@ -1,8 +1,11 @@
 import { createContext } from 'react';
+import type { HabitDraft } from '../logic/habits';
 import type {
   ActiveTimer,
   ClassifierMemory,
   DeletedTask,
+  Habit,
+  HabitLog,
   Id,
   LocalDate,
   Session,
@@ -26,8 +29,18 @@ export interface AppData {
   sessions: Session[];
   /** The focus timer that is running or paused, or null. */
   activeTimer: ActiveTimer | null;
-  /** Saves the name from the welcome screen. */
-  completeOnboarding: (name: string) => Promise<void>;
+  /** Habits (kept separate from tasks). */
+  habits: Habit[];
+  /** Every habit tick ("habit X was done on day Y"). */
+  habitLogs: HabitLog[];
+  /** Saves the name (and any starting habits) from the welcome screen. */
+  completeOnboarding: (name: string, startingHabits?: HabitDraft[]) => Promise<void>;
+  /** Adds a habit, or replaces the one with the same id. */
+  putHabit: (habit: Habit) => Promise<void>;
+  /** Deletes a habit and all its ticks. */
+  removeHabit: (id: Id) => Promise<void>;
+  /** Ticks (done = true) or unticks a habit for one day. */
+  setHabitDone: (habitId: Id, day: LocalDate, done: boolean) => Promise<void>;
   updateSettings: (changes: Partial<Settings>) => Promise<void>;
   /** Adds or replaces tasks (matched by id) on screen and in storage. */
   putTasks: (changed: Task[]) => Promise<void>;

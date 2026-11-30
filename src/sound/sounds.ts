@@ -6,8 +6,11 @@
 // played right after a click (Stop → "Yes", ticking a box, "Preview"), so this is always true.
 import type { Settings, SoundTheme } from '../types';
 
-/** The moments that have a sound. ("chime" is used by the Habits tab in a later sprint.) */
-export type SoundName = 'levelUp' | 'pop' | 'chime' | 'fanfare';
+/**
+ * The moments that have a sound: levelUp = task done, pop = sub-task ticked,
+ * chime = habit ticked, bigChime = all of today's habits done, fanfare = all tasks done.
+ */
+export type SoundName = 'levelUp' | 'pop' | 'chime' | 'bigChime' | 'fanfare';
 
 /** One note: which MIDI note (60 = middle C), when it starts and how long it lasts (seconds). */
 export interface Note {
@@ -46,6 +49,11 @@ export const MELODIES: Record<SoundTheme, Record<SoundName, Melody>> = {
     },
     pop: { wave: 'square', loudness: 0.1, notes: run([84, 91], 0, 0.05, 0.07) },
     chime: { wave: 'square', loudness: 0.1, notes: run([76, 83, 88], 0, 0.12, 0.35) },
+    bigChime: {
+      wave: 'square',
+      loudness: 0.1,
+      notes: [...run([76, 79, 83, 88], 0, 0.1, 0.25), ...chord([79, 83, 88], 0.45, 0.8)],
+    },
     fanfare: {
       wave: 'square',
       loudness: 0.1,
@@ -61,6 +69,11 @@ export const MELODIES: Record<SoundTheme, Record<SoundName, Melody>> = {
     levelUp: { wave: 'sine', loudness: 0.3, notes: run([72, 76, 79], 0, 0.18, 0.9) },
     pop: { wave: 'sine', loudness: 0.3, notes: [{ midi: 88, at: 0, length: 0.25 }] },
     chime: { wave: 'sine', loudness: 0.3, notes: run([79, 84], 0, 0.2, 1.1) },
+    bigChime: {
+      wave: 'sine',
+      loudness: 0.28,
+      notes: [...run([72, 76, 79, 84], 0, 0.18, 1.0), ...chord([76, 84, 88], 0.75, 1.2)],
+    },
     fanfare: {
       wave: 'sine',
       loudness: 0.28,
@@ -75,6 +88,11 @@ export const MELODIES: Record<SoundTheme, Record<SoundName, Melody>> = {
     },
     pop: { wave: 'triangle', loudness: 0.35, notes: [{ midi: 79, at: 0, length: 0.09 }] },
     chime: { wave: 'triangle', loudness: 0.3, notes: [{ midi: 84, at: 0, length: 0.9 }] },
+    bigChime: {
+      wave: 'triangle',
+      loudness: 0.3,
+      notes: [...run([72, 76, 79], 0, 0.15, 0.4), { midi: 84, at: 0.45, length: 1.0 }],
+    },
     fanfare: {
       wave: 'triangle',
       loudness: 0.3,

@@ -4,15 +4,16 @@
 // even though localStorage is instant — that way, when we switch to a real database
 // (e.g. Supabase), we only rewrite the inside of these functions and nothing else changes.
 //
-// So far: settings, user, tasks, classifier memory, work sessions, the running timer,
-// and backups (export/import, "last backup" time, and the auto-backup file handle).
-// Habits come in a later sprint.
+// Settings, user, tasks, classifier memory, habits and their ticks, work sessions,
+// the running timer, and backups (export/import, "last backup" time, the auto-backup file).
 import type {
   ActiveTimer,
   AutoBackupNudge,
   BackupFile,
   DeletedTask,
   ClassifierMemory,
+  Habit,
+  HabitLog,
   Id,
   LocalDate,
   Session,
@@ -34,6 +35,8 @@ type KeyName =
   | 'sessions'
   | 'activeTimer'
   | 'deletedTasks'
+  | 'habits'
+  | 'habitLogs'
   | 'lastBackupAt'
   | 'backupReminderHiddenUntil'
   | 'autoBackupNudge';
@@ -85,7 +88,8 @@ function notifyChange(fullKey: string): void {
 /** Bump this when the shape of saved data changes, and add a migration below. */
 // History: 1 = first version · 2 = tasks have a `priority` (older tasks become 'medium').
 // ("Recently deleted" added a NEW item, `deletedTasks`, without changing any existing data,
-// so it needed no new version: data and backups without it simply have an empty bin.)
+// so it needed no new version: data and backups without it simply have an empty bin.
+// Habits and their ticks are new items too, so they needed no new version either.)
 export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -270,6 +274,66 @@ export async function deleteFromBinForever(ids: Id[]): Promise<void> {
     key('deletedTasks'),
     readBin().filter((d) => !gone.has(d.task.id)),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Habits (kept separate from tasks) and their ticks ("habit X was done on day Y")
+// ---------------------------------------------------------------------------
+
+function readHabits(): Habit[] {
+  const habits = readKey<unknown>(key('habits'), []);
+  if (!Array.isArray(habits)) return [];
+  return (habits as Habit[]).filter((h) => h && typeof h.id === 'string');
+}
+
+function readHabitLogs(): HabitLog[] {
+  const logs = readKey<unknown>(key('habitLogs'), []);
+  if (!Array.isArray(logs)) return [];
+  return (logs as HabitLog[]).filter(
+    (l) => l && typeof l.habitId === 'string' && typeof l.date === 'string',
+  );
+}
+
+export async function getHabits(): Promise<Habit[]> {
+  return readHabits();
+}
+
+/** Adds a new habit, or replaces the saved habit with the same id. */
+export async function saveHabit(habit: Habit): Promise<void> {
+  writeKey(key('habits'), [...readHabits().filter((h) => h.id !== habit.id), habit]);
+}
+
+/** Deletes a habit AND all its ticks (the app warns the user first). */
+export async function deleteHabit(id: Id): Promise<void> {
+  writeKey(
+    key('habits'),
+    readHabits().filter((h) => h.id !== id),
+  );
+  writeKey(
+    key('habitLogs'),
+    readHabitLogs().filter((l) => l.habitId !== id),
+  );
+}
+
+/**
+ * Habit ticks. With `from` and `to` (both included), only those days;
+ * without them, every tick (needed for streaks, which can go back a long way).
+ */
+export async function getHabitLogs(from?: LocalDate, to?: LocalDate): Promise<HabitLog[]> {
+  const all = readHabitLogs();
+  if (!from || !to) return all;
+  return all.filter((l) => l.date >= from && l.date <= to);
+}
+
+/** Ticks (done = true) or unticks (done = false) a habit for one day. */
+export async function setHabitDone(
+  habitId: Id,
+  date: LocalDate,
+  done: boolean,
+  tickedAt: Timestamp,
+): Promise<void> {
+  const others = readHabitLogs().filter((l) => !(l.habitId === habitId && l.date === date));
+  writeKey(key('habitLogs'), done ? [...others, { habitId, date, tickedAt }] : others);
 }
 
 // ---------------------------------------------------------------------------
