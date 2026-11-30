@@ -1,0 +1,35 @@
+/* Small (64px) in the bottom-right corner of the board. The list keeps an empty strip at its
+   bottom for it (see BoardColumn.module.css), so it never overlaps cards, rows or the empty
+   message. It is also behind them (z-index -1 inside the list) and never clickable. */
+.plant {
+  position: absolute;
+  right: 14px;
+  bottom: 6px;
+  z-index: -1;
+  width: 64px;
+  height: 64px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+/* A very gentle sway from the bottom of the pot. */
+.sway {
+  transform-origin: 32px 62px;
+  animation: sway 7s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+/* The global rule only shortens animations; an endless one must be switched off fully. */
+@media (prefers-reduced-motion: reduce) {
+  .sway {
+    animation: none;
+  }
+}

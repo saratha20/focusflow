@@ -1,24 +1,32 @@
-// Connects a TaskCard to drag-and-drop (@dnd-kit) and to the focus timer.
+// Connects a task card (or list row) to drag-and-drop (@dnd-kit) and to the timer bar's
+// selection: clicking it picks it for Start; ✏️ opens Task details.
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { CardStatus } from '../../logic/board';
 import { useAppData } from '../../state/useAppData';
 import { useTimerFlow } from '../../state/useTimerFlow';
-import type { SubTask, Task } from '../../types';
+import type { BoardView, SubTask, Task } from '../../types';
 import { TaskCard } from './TaskCard';
+import { TaskRow } from './TaskRow';
+import type { SelectState } from './TaskTag';
 
 interface Props {
   task: Task;
   status: CardStatus;
   subTasksForDay: SubTask[];
-  large: boolean;
-  onOpen: () => void;
+  view: BoardView;
+  onEdit: () => void;
 }
 
-export function SortableTaskCard(props: Props) {
+export function SortableTaskCard({ view, ...props }: Props) {
   const { activeTimer } = useAppData();
-  const { requestStart } = useTimerFlow();
-  const timed = activeTimer?.taskId === props.task.id;
+  const { selected, select } = useTimerFlow();
+  const timed = activeTimer?.taskId === props.task.id ? activeTimer : null;
+  const selectState: SelectState = timed
+    ? timed.status
+    : selected?.taskId === props.task.id
+      ? 'selected'
+      : null;
   const {
     setNodeRef,
     setActivatorNodeRef,
@@ -29,12 +37,12 @@ export function SortableTaskCard(props: Props) {
     isDragging,
   } = useSortable({ id: props.task.id });
 
+  const View = view === 'list' ? TaskRow : TaskCard;
   return (
-    <TaskCard
+    <View
       {...props}
-      timerState={timed ? activeTimer.status : null}
-      // A paused timer on one of its sub-tasks resumes that sub-task; otherwise time the task.
-      onStart={() => requestStart(props.task.id, timed ? activeTimer.subTaskId : null)}
+      selectState={selectState}
+      onSelect={() => select(props.task.id, null)}
       cardRef={setNodeRef}
       cardListeners={listeners} // mouse / touch: drag the whole card
       handleRef={setActivatorNodeRef} // keyboard: only the ⠿ handle starts a drag

@@ -8,6 +8,7 @@ import {
   createHabit,
   currentStreak,
   dayState,
+  HABIT_COLORS,
   habitGrid,
   habitLabel,
   habitStats,
@@ -23,7 +24,7 @@ const TODAY = '2026-11-30'; // a Monday
 const habit = (id: string, createdOn = '2026-11-01', order = 0): Habit => {
   const [y, m, d] = createdOn.split('-').map(Number);
   const createdAt = new Date(y!, m! - 1, d!, 9).getTime();
-  return { id, name: id, emoji: null, color: 'sky', createdAt, order };
+  return { id, name: id, emoji: null, color: 'lemon', createdAt, order };
 };
 
 const logs = (habitId: string, days: string[]): HabitLog[] =>
@@ -40,7 +41,7 @@ describe('createHabit', () => {
       id: 'new',
       name: 'Read',
       emoji: null,
-      color: 'lilac', // both existing habits are sky, so the next unused colour
+      color: 'lilac', // both existing habits are lemon, so the next unused colour
       createdAt: 123,
       order: 5,
     });
@@ -199,11 +200,11 @@ describe('habit colours', () => {
   const coloured = (color: Habit['color']) => ({ ...habit('x'), color });
 
   it('picks the colour used least, so habits look different while colours are left', () => {
-    expect(pickHabitColor([])).toBe('sky');
-    expect(pickHabitColor([coloured('sky'), coloured('lilac')])).toBe('mint');
-    const allFive = (['sky', 'lilac', 'mint', 'peach', 'pink'] as const).map(coloured);
-    expect(pickHabitColor(allFive)).toBe('sky'); // all used once → start again
-    expect(pickHabitColor([...allFive, coloured('sky')])).toBe('lilac');
+    expect(pickHabitColor([])).toBe('lemon');
+    expect(pickHabitColor([coloured('lemon'), coloured('lilac')])).toBe('mint');
+    const allFive = (['lemon', 'lilac', 'mint', 'peach', 'pink'] as const).map(coloured);
+    expect(pickHabitColor(allFive)).toBe('lemon'); // all used once → start again
+    expect(pickHabitColor([...allFive, coloured('lemon')])).toBe('lilac');
   });
 
   it('gives older habits without a colour one each, in the order they were added', () => {
@@ -212,13 +213,22 @@ describe('habit colours', () => {
     const old = [
       { ...plain, id: 'b', order: 1 },
       { ...plain, id: 'a', order: 0 },
-      { ...habit('c'), color: 'sky' as const, order: 2 },
+      { ...habit('c'), color: 'lemon' as const, order: 2 },
     ];
     const result = withHabitColors(old);
     expect(result.map((h) => [h.id, h.color])).toEqual([
       ['b', 'mint'],
       ['a', 'lilac'],
-      ['c', 'sky'], // kept its own colour
+      ['c', 'lemon'], // kept its own colour
     ]);
+  });
+
+  it('turns the old "Sky blue" colour into Lemon (no sky blue anywhere any more)', () => {
+    const old = { ...habit('a'), color: 'sky' } as unknown as Habit;
+    expect(withHabitColors([old, { ...habit('b'), color: 'pink' }]).map((h) => h.color)).toEqual([
+      'lemon',
+      'pink',
+    ]);
+    expect(HABIT_COLORS).toEqual(['lemon', 'lilac', 'mint', 'peach', 'pink']);
   });
 });

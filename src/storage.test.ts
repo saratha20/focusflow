@@ -60,6 +60,14 @@ describe('settings', () => {
     expect(loaded.soundTheme).toBe(DEFAULT_SETTINGS.soundTheme);
   });
 
+  it('the board view is "cards" by default (also for settings saved before it existed)', async () => {
+    expect(DEFAULT_SETTINGS.boardView).toBe('cards');
+    localStorage.setItem('focusflow:settings', JSON.stringify({ focusMode: 'personal' }));
+    expect((await getSettings()).boardView).toBe('cards');
+    await saveSettings({ ...(await getSettings()), boardView: 'list' });
+    expect((await getSettings()).boardView).toBe('list');
+  });
+
   it('falls back to defaults if saved data is damaged', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage.setItem('focusflow:settings', '{not json');

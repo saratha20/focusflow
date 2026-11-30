@@ -1,52 +1,70 @@
-/* Matches the dark "Current task timer" bar in today-screen-mockup.html. */
-.bar {
-  position: sticky; /* stays in view while scrolling */
-  top: 8px;
-  z-index: 10;
+/* The compact dark timer box: two lines of text on the left, small buttons on the right. */
+.box {
+  flex: 0 1 340px;
+  min-width: 260px;
+  max-width: 340px;
+  min-height: 56px;
   background: var(--timer-bg);
   color: var(--surface);
-  border-radius: var(--radius-panel);
-  padding: 18px 24px;
+  border-radius: var(--radius-card);
+  padding: 6px 6px 6px 12px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 8px;
+}
+
+/* On Habits / Productivity (only while a timer exists): sticky at the top right. */
+.onOtherTab {
+  flex: none; /* the page is a column: don't stretch the box's height */
+  position: sticky;
+  top: 8px;
+  z-index: 10;
+  align-self: flex-end;
+  width: 320px;
+}
+
+.lines {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.line1,
+.line2 {
+  height: 22px; /* fixed, so the box stays 56px whatever is shown */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .dot {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--running-dot);
-  box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.2);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
   animation: pulse 1.6s ease-in-out infinite;
 }
 
 .pausedDot {
   background: var(--text-subtle);
-  box-shadow: 0 0 0 5px rgba(148, 163, 184, 0.2);
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2);
   animation: none;
 }
 
-.what {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-subtle);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
+/* A long name ends in "…" (hovering shows all of it). */
 .name {
-  margin-top: 2px;
-  font-size: 19px;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sep {
@@ -55,32 +73,70 @@
 }
 
 .clock {
+  flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 36px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
-.buttons {
-  display: flex;
-  gap: 10px;
+/* No timer yet: 00:00:00 in a quieter colour. */
+.idleClock {
+  color: var(--text-subtle);
 }
 
+/* "Working on" / "Paused" / "Selected" in small capitals after the time. */
+.status {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.buttons {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.start,
 .pause,
 .stop {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
   min-height: var(--tap-min);
-  padding: 0 18px;
+  min-width: var(--tap-min);
   border-radius: var(--radius-button);
   color: var(--surface);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
+.start {
+  padding: 0 12px;
+  border: none;
+  background: var(--running-bg);
+  color: var(--running-text);
+}
+
+.start:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.start:disabled {
+  background: var(--timer-button);
+  color: var(--text-subtle);
+  cursor: not-allowed;
+}
+
 .pause {
+  padding: 0;
   border: 1px solid var(--timer-button-border);
   background: var(--timer-button);
 }
@@ -90,6 +146,7 @@
 }
 
 .stop {
+  padding: 0;
   border: none;
   background: var(--stop);
 }
@@ -107,34 +164,28 @@
   white-space: nowrap;
 }
 
-/* Phones: smaller padding and clock; the buttons share the full width. */
+/* Phones: the box is full width. */
 @media (max-width: 767px) {
-  .bar {
-    padding: 14px 16px;
-    gap: 12px;
+  .box,
+  .onOtherTab {
+    flex-basis: auto;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
   }
 
-  .name {
-    font-size: 16px;
-  }
-
-  .clock {
-    font-size: 28px;
-  }
-
-  .buttons {
-    flex: 1 1 100%;
-  }
-
-  .buttons > button {
-    flex: 1;
-    justify-content: center;
+  /* Room for the bigger "What to time" menu on phones. */
+  .line2 {
+    height: auto;
+    min-height: 22px;
+    flex-wrap: wrap;
+    row-gap: 6px;
   }
 }
 
 @keyframes pulse {
   50% {
-    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.08);
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.08);
   }
 }
 

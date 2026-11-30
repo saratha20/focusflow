@@ -41,47 +41,53 @@ export function WelcomeScreen() {
       {/* Work pictures on the left, personal pictures on the right (wide screens only). */}
       <SideDoodles side="left" doodles={OFFICIAL_DOODLES} />
       <SideDoodles side="right" doodles={PERSONAL_DOODLES} />
+      {/* Laptop (≥ 900px): two columns, so the whole card fits without scrolling.
+          Left: intro + name, with Start at the bottom. Right: picture + starting habits.
+          Narrower: one column, and Start sticks to the bottom of the screen. */}
       <form className={styles.card} onSubmit={handleSubmit}>
-        <Logo />
-        <WelcomeIllustration />
-        <h1 className={styles.title}>Welcome! Let's get you set up.</h1>
-        <p className={styles.text}>
-          FocusFlow helps you plan your day, focus on one task at a time and build good habits.
-        </p>
-
-        <label htmlFor="welcome-name" className={styles.label}>
-          What should we call you?
-        </label>
-        <input
-          id="welcome-name"
-          className={styles.input}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={MAX_NAME_LENGTH}
-          placeholder="Your first name"
-          autoComplete="given-name"
-          autoFocus
-        />
-        <StartingHabits value={habits} onChange={setHabits} />
-
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
+        <div className={styles.intro}>
+          <Logo />
+          <h1 className={styles.title}>Welcome! Let's get you set up.</h1>
+          <p className={styles.text}>
+            FocusFlow helps you plan your day, focus on one task at a time and build good habits.
           </p>
-        )}
+          <label htmlFor="welcome-name" className={styles.label}>
+            What should we call you?
+          </label>
+          <input
+            id="welcome-name"
+            className={styles.input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={MAX_NAME_LENGTH}
+            placeholder="Your first name"
+            autoComplete="given-name"
+            autoFocus
+          />
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
 
-        <button type="submit" className={styles.button} disabled={!trimmed || saving}>
-          Let's start
-        </button>
+        <div className={styles.habits}>
+          <WelcomeIllustration />
+          <StartingHabits value={habits} onChange={setHabits} />
+        </div>
 
-        {/* After clearing site data, bring everything back in one go (name included). */}
-        <p className={styles.restore}>
-          Have a backup? <ImportBackupButton look="link" />
-        </p>
-
-        <p className={styles.note}>
-          🔒 Your data is saved only in this browser — nothing is sent to a server.
-        </p>
+        <div className={styles.actions}>
+          <button type="submit" className={styles.button} disabled={!trimmed || saving}>
+            Let's start
+          </button>
+          {/* After clearing site data, bring everything back in one go (name included). */}
+          <p className={styles.restore}>
+            Have a backup? <ImportBackupButton look="link" />
+          </p>
+          <p className={styles.note}>
+            🔒 Your data is saved only in this browser — nothing is sent to a server.
+          </p>
+        </div>
       </form>
     </div>
   );

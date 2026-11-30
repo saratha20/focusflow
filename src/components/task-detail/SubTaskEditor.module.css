@@ -63,11 +63,6 @@
   color: var(--text);
 }
 
-.startTool {
-  color: var(--personal);
-  font-size: 13px;
-}
-
 .runningTag {
   align-self: center;
   margin-right: 4px;

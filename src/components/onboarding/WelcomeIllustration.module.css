@@ -1,7 +1,7 @@
 /* Colours come from the pastel "strong" accents in tokens.css. */
 .art {
   width: 100%;
-  max-width: 260px;
+  max-width: 200px; /* compact, so the welcome card fits on a laptop screen */
   height: auto;
   align-self: center;
 }
@@ -33,7 +33,7 @@
 }
 
 .clock {
-  fill: var(--pastel-sky-strong);
+  fill: var(--pastel-lemon-strong);
 }
 
 .clockFace {

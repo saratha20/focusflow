@@ -1,12 +1,17 @@
+/* The one list on the board: full width, white, coloured top border. */
 .column {
+  position: relative; /* the plant drawing is placed in its corner */
+  isolation: isolate; /* keeps the drawing behind the cards, inside this list */
   min-width: 0;
+  min-height: 220px;
+  background: var(--surface);
+  /* The bottom 76px are kept free for the small daily drawing (BoardPlant), so it never
+     overlaps a card, row or the empty message. */
+  padding: 14px 18px 76px;
   border-radius: var(--radius-panel);
-  /* Smoothly grow / shrink when the mode changes. */
-  transition:
-    flex-grow 0.35s ease,
-    flex-basis 0.35s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  box-shadow: var(--shadow-card);
+  border-top: 5px solid var(--column-color);
+  transition: background-color 0.15s ease;
 }
 
 .personal {
@@ -19,16 +24,7 @@
   --column-soft: var(--official-soft);
 }
 
-/* ---- In focus: fills the board ---- */
-.focused {
-  flex: 1 1 0;
-  background: var(--surface);
-  padding: 18px;
-  box-shadow: var(--shadow-card);
-  border-top: 5px solid var(--column-color);
-}
-
-.focused.over {
+.over {
   background: var(--drop-zone);
 }
 
@@ -36,12 +32,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .name {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--column-color);
 }
@@ -55,16 +51,6 @@
   border-radius: var(--radius-pill);
 }
 
-.inFocus {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--surface);
-  background: var(--column-color);
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-}
-
 /* As many cards per row as fit. */
 .cards {
   display: grid;
@@ -74,65 +60,33 @@
   animation: fade-in 0.35s ease;
 }
 
+/* "List" view: slim rows, one column on narrower screens and phones... */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  animation: fade-in 0.35s ease;
+}
+
+/* ...and two columns side by side on wide screens (rows fill left → right, then down). */
+@media (min-width: 1100px) {
+  .rows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+}
+
 .empty {
-  grid-column: 1 / -1;
   font-size: 13px;
   color: var(--text-muted);
   text-align: center;
   padding: 18px 8px;
   border: 2px dashed var(--border);
   border-radius: var(--radius-card);
-}
-
-/* ---- Not in focus: a slim, quiet strip ---- */
-.strip {
-  flex: 0 0 60px;
-  align-self: stretch;
-  min-height: 220px;
-  display: flex;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.strip:hover {
-  background: var(--surface-muted);
-}
-
-/* While a card is dragged over the strip, show it will land in that category. */
-.strip.over {
-  background: var(--column-soft);
-  border: 2px dashed var(--column-color);
-}
-
-.stripButton {
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 18px 0;
-  border: none;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--text-quiet);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  animation: fade-in 0.35s ease;
-}
-
-.stripButton:hover,
-.over .stripButton {
-  color: var(--text-muted);
-}
-
-.stripText {
-  writing-mode: vertical-rl; /* written top-to-bottom */
-  white-space: nowrap;
-}
-
-.arrow {
-  display: none; /* only on phones */
+  background: var(--surface); /* stays readable over the plant drawing */
 }
 
 @keyframes fade-in {
@@ -141,44 +95,20 @@
   }
 }
 
-/* ---- Phones: the strip becomes a thin bar under the focused list ---- */
 @media (max-width: 767px) {
-  .focused {
-    flex-basis: 100%;
-    padding: 14px;
+  .column {
+    padding: 14px 14px 76px;
   }
 
   .cards {
     grid-template-columns: 1fr;
-  }
-
-  .strip {
-    flex: 0 0 auto;
-    width: 100%;
-    min-height: 0;
-    order: 1; /* always below the focused list */
-  }
-
-  .stripButton {
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
-    min-height: 48px;
-  }
-
-  .stripText {
-    writing-mode: horizontal-tb;
-  }
-
-  .arrow {
-    display: inline;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .column,
   .cards,
-  .stripButton {
+  .rows {
     transition: none;
     animation: none;
   }

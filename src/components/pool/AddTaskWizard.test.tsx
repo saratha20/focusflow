@@ -23,17 +23,17 @@ async function openApp() {
       <App />
     </AppDataProvider>,
   );
-  await screen.findByText("Hi Priya, let's make today count.");
+  await screen.findByRole('heading', { name: 'Hi Priya 👋' });
   return user;
 }
 
 async function startAdding(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add to pool' }));
+  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add task' }));
   await user.type(screen.getByLabelText('What do you need to do?'), name);
   await user.click(screen.getByRole('button', { name: 'Next' }));
 }
 
-describe('Add to pool wizard', () => {
+describe('Add task wizard', () => {
   it('auto-detects an Official task and saves it', async () => {
     const user = await openApp();
     await startAdding(user, 'Prepare Q4 client report');
@@ -152,6 +152,22 @@ describe('Add to pool wizard', () => {
   });
 });
 
+describe('"Add task" naming (owner\'s Board layout update)', () => {
+  it('header button, its N tooltip, the popup title and the phone "+" all say "Add task"', async () => {
+    const user = await openApp();
+    const header = within(screen.getByRole('banner')).getByRole('button', { name: 'Add task' });
+    expect(header).toHaveTextContent('Add task');
+    expect(header).toHaveAttribute('title', 'Add task (shortcut: N)');
+    expect(header).toHaveAttribute('aria-keyshortcuts', 'N');
+    // The floating "+" (phones) has the same name; the header has the other one.
+    expect(screen.getAllByRole('button', { name: 'Add task' })).toHaveLength(2);
+    expect(screen.queryByText(/Add to pool/)).not.toBeInTheDocument();
+
+    await user.keyboard('n');
+    expect(screen.getByRole('dialog', { name: 'Add task' })).toBeInTheDocument();
+  });
+});
+
 describe('N shortcut and the Task Pool', () => {
   it('opens the wizard with N, and an unscheduled task can be scheduled from the pool', async () => {
     const user = await openApp();
@@ -182,9 +198,7 @@ describe('N shortcut and the Task Pool', () => {
 
   it('does not open the wizard when N is typed into a text box', async () => {
     const user = await openApp();
-    await user.click(
-      within(screen.getByRole('banner')).getByRole('button', { name: 'Add to pool' }),
-    );
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add task' }));
     await user.type(screen.getByLabelText('What do you need to do?'), 'Plan');
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.getByLabelText('What do you need to do?')).toHaveValue('Plan');

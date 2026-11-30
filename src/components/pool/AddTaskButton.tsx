@@ -15,18 +15,18 @@ const PlusIcon = () => (
   </svg>
 );
 
-/** Navy "+ Add to pool" button in the header (laptops). Shortcut: press N. */
-export function AddToPoolButton({ onClick }: { onClick: () => void }) {
+/** Navy "+ Add task" button in the header (laptops). Shortcut: press N. */
+export function AddTaskButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
       className={styles.add}
       onClick={onClick}
       aria-keyshortcuts="N"
-      title="Add to pool (shortcut: N)"
+      title="Add task (shortcut: N)"
     >
       <PlusIcon />
-      Add to pool
+      Add task
     </button>
   );
 }
@@ -34,7 +34,7 @@ export function AddToPoolButton({ onClick }: { onClick: () => void }) {
 /** Round floating "+" button in the bottom-right corner (phones), above the tab bar. */
 export function FloatingAddButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className={styles.fab} onClick={onClick} aria-label="Add to pool">
+    <button type="button" className={styles.fab} onClick={onClick} aria-label="Add task">
       <PlusIcon />
     </button>
   );

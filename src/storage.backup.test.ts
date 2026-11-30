@@ -103,6 +103,12 @@ describe('exportBackup', () => {
     );
   });
 
+  it('includes the "Cards | List" board view (it is part of settings)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, boardView: 'list' });
+    const backup = await exportBackup(1);
+    expect(backup.data.settings).toMatchObject({ boardView: 'list' });
+  });
+
   it('includes data added in future versions automatically (any focusflow: item)', async () => {
     localStorage.setItem('focusflow:habits', JSON.stringify([{ id: 'h1' }]));
     expect((await exportBackup(1)).data.habits).toEqual([{ id: 'h1' }]);

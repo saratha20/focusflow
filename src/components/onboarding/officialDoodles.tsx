@@ -16,7 +16,7 @@ export const OFFICIAL_DOODLES: Doodle[] = [
         <rect className={s.lilac} x="10" y="12" width="44" height="30" rx="4" />
         <rect className={s.white} x="14" y="16" width="36" height="22" rx="2" />
         <path className={s.ink} d="M22 27 l4 4 l8 -8" />
-        <path className={s.sky} d="M4 44 h56 l-4 8 h-48 z" />
+        <path className={s.lemon} d="M4 44 h56 l-4 8 h-48 z" />
       </>
     ),
   },
@@ -45,7 +45,7 @@ export const OFFICIAL_DOODLES: Doodle[] = [
     art: (
       <>
         <rect className={s.white} x="8" y="12" width="48" height="44" rx="6" />
-        <path className={s.sky} d="M8 18 a6 6 0 0 1 6 -6 h36 a6 6 0 0 1 6 6 v8 h-48 z" />
+        <path className={s.lemon} d="M8 18 a6 6 0 0 1 6 -6 h36 a6 6 0 0 1 6 6 v8 h-48 z" />
         <path className={s.ink} d="M20 8 v8 M44 8 v8" />
         {[0, 1, 2].map((row) =>
           [0, 1, 2, 3].map((col) => (
@@ -97,7 +97,7 @@ export const OFFICIAL_DOODLES: Doodle[] = [
       <>
         <rect className={s.lilac} x="10" y="27" width="38" height="10" rx="3" />
         <rect className={s.pink} x="6" y="27" width="8" height="10" rx="3" />
-        <path className={s.sky} d="M48 27 l10 5 l-10 5 z" />
+        <path className={s.lemon} d="M48 27 l10 5 l-10 5 z" />
         <path className={s.ink} d="M18 27 v-4 h14" />
       </>
     ),
@@ -112,7 +112,7 @@ export const OFFICIAL_DOODLES: Doodle[] = [
     art: (
       <>
         <rect className={s.white} x="6" y="8" width="52" height="48" rx="8" />
-        <rect className={s.sky} x="15" y="32" width="8" height="16" rx="2" />
+        <rect className={s.lemon} x="15" y="32" width="8" height="16" rx="2" />
         <rect className={s.mint} x="28" y="22" width="8" height="26" rx="2" />
         <rect className={s.pink} x="41" y="15" width="8" height="33" rx="2" />
       </>

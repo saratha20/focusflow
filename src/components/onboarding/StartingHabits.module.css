@@ -1,5 +1,5 @@
 .box {
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
   border: none;
   display: flex;
@@ -10,7 +10,7 @@
 
 .legend {
   padding: 0;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -20,20 +20,22 @@
   color: var(--text-muted);
 }
 
+/* Compact grid of ideas: as many 150px+ columns as fit (2–3 on a laptop). */
 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
 }
 
 .chip {
   min-height: var(--tap-min);
-  padding: 0 14px;
+  padding: 0 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 

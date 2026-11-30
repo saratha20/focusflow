@@ -67,6 +67,30 @@
   color: var(--text-muted);
 }
 
+/* Today's quote, with a soft accent bar. */
+.quote {
+  margin: 4px 0 0;
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--pastel-lilac-strong);
+  max-width: 44ch;
+  text-align: left;
+}
+
+.quoteText {
+  margin: 0;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+.author {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 .rest {
   font-size: 15px;
   color: var(--text-muted);

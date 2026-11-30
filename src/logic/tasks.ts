@@ -13,7 +13,7 @@ import type {
 import { pickColor } from './colors';
 import { daysBetween, formatShortDate } from './dates';
 
-/** What the "Add to pool" wizard collects before a Task is created. */
+/** What the "Add task" wizard collects before a Task is created. */
 export interface SubTaskDraft {
   title: string;
   plannedDate: LocalDate | null;

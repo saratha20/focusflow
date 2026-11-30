@@ -1,4 +1,4 @@
-/* Square for one day. Done = the habit's colour with ✓; missed = red ✗; today = navy ring
+/* Square for one day. Done = the habit's colour with ✓; missed = red ✗; today = purple ring
    (empty until ticked); future = faint dashed; before the habit existed = "–".
    Never colour alone: done and missed also have a mark. */
 .cell {

@@ -64,7 +64,7 @@ const findNudge = () =>
 
 /** Waits long enough that the popup would have appeared, then checks it did not. */
 async function expectNoNudge() {
-  await screen.findByText("Hi Priya, let's make today count.");
+  await screen.findByRole('heading', { name: 'Hi Priya 👋' });
   await new Promise((resolve) => setTimeout(resolve, 2000));
   expect(screen.queryByRole('dialog', { name: /Protect your tasks/ })).not.toBeInTheDocument();
 }

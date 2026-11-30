@@ -32,7 +32,7 @@
 .main {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 24px var(--gutter) 40px;
+  padding: 16px var(--gutter) 40px;
   display: flex;
   flex-direction: column;
   gap: 20px;

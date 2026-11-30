@@ -1,0 +1,34 @@
+.greeting {
+  flex: 1 1 220px; /* takes the free space on the left of the row */
+  min-width: 0;
+  font-size: 21px;
+  font-weight: 400; /* "Hi" in the normal font, regular */
+  line-height: 0.95; /* two lines of the handwriting fit the 58px row: it never grows */
+  overflow-wrap: break-word; /* wrap at spaces; only very long words are broken */
+  /* At most 2 lines, then "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  padding-bottom: 2px; /* room for letters that hang below the line (g, y) */
+}
+
+/* The name in handwriting, deep purple (11:1 on the white row), like a greeting card. */
+.name {
+  font-family: var(--font-hand);
+  font-size: 31px;
+  font-weight: 600;
+  color: var(--official);
+}
+
+@media (max-width: 767px) {
+  .greeting {
+    flex-basis: 100%;
+    font-size: 19px;
+  }
+
+  .name {
+    font-size: 28px;
+  }
+}

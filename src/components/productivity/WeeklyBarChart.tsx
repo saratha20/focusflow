@@ -13,7 +13,7 @@ interface Props {
   onSelect: (day: LocalDate) => void;
 }
 
-/** Focused hours per day for one week: Official (navy) stacked under Personal (teal). */
+/** Focused hours per day for one week: Official (purple) stacked under Personal (teal). */
 export function WeeklyBarChart({ totals, selected, today, onSelect }: Props) {
   const maxHours = chartMaxHours(totals);
   const weekMs = totals.reduce((sum, t) => sum + t.totalMs, 0);

@@ -56,7 +56,7 @@ export interface DeletedTask {
 }
 
 /** A habit's own colour: one of the pastel colours (DESIGN.md section 7). */
-export type HabitColor = 'sky' | 'lilac' | 'mint' | 'peach' | 'pink';
+export type HabitColor = 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink';
 
 export interface Habit {
   id: Id;
@@ -99,11 +99,21 @@ export interface ActiveTimer {
 
 export type SoundTheme = 'arcade' | 'soft-chimes' | 'classic';
 
+/** How the Today board draws tasks: coloured cards in a grid, or slim one-line rows. */
+export type BoardView = 'cards' | 'list';
+
+/** The task (or one of its sub-tasks) picked for the timer bar's Start button. */
+export interface TimerSelection {
+  taskId: Id;
+  subTaskId: Id | null; // null = the whole task
+}
+
 export interface Settings {
   soundOn: boolean;
   volume: number; // 0 to 1
   soundTheme: SoundTheme;
   focusMode: Category; // which column is large on the Today screen
+  boardView: BoardView; // "Cards | List" toggle on the Today board (default 'cards')
   timelineStartHour: number; // default 6  (6 AM)
   timelineEndHour: number; // default 24 (midnight)
 }

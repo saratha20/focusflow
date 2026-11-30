@@ -10,7 +10,7 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 /**
  * The app's standard button.
- * primary = navy, secondary = white with border, ghost = no border,
+ * primary = purple, secondary = white with border, ghost = no border,
  * danger = red text (e.g. "Delete task"), dangerFilled = solid red (the final "Delete").
  */
 // forwardRef lets other components reach the real <button>, e.g. to put the cursor on it.

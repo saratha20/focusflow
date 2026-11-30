@@ -8,7 +8,7 @@ interface Props {
   onChange: (category: Category) => void;
 }
 
-/** Two-button switch: Personal (teal) / Official (navy). */
+/** Two-button switch: Personal (teal) / Official (purple). */
 export function CategoryToggle({ value, onChange }: Props) {
   const labelId = useId();
   return (

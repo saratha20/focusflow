@@ -1,13 +1,46 @@
-.top {
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The one row under the header: greeting left, controls right. About 64px tall.
+   Sticky, with a frosted background so cards scrolling underneath don't show through. */
+.row {
+  position: sticky;
+  top: 6px;
+  z-index: 10;
+  min-height: 64px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 16px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--radius-panel);
+  background: var(--toolbar-bg);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-card);
+}
+
+/* Timer box, then Official | Personal, then Cards | List. Never split up: if the row is too
+   narrow the whole group moves to a second line, kept on the right. */
+.controls {
+  flex-shrink: 0; /* never squash the switches; wrap to a new line instead */
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toggles {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-muted);
   text-align: center;
 }
@@ -16,7 +49,24 @@
   display: none;
 }
 
+/* Phones: greeting, then the timer box, then the two switches, stacked. */
 @media (max-width: 767px) {
+  .row {
+    padding: 10px;
+  }
+
+  .controls {
+    flex: 1 1 100%;
+    min-width: 0; /* a long task name is cut with "…" instead of widening the page */
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .toggles {
+    justify-content: space-between;
+  }
+
   .laptopHint {
     display: none;
   }

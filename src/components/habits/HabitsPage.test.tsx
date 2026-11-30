@@ -55,7 +55,7 @@ describe('welcome screen', () => {
     await user.type(screen.getByLabelText('Your own habit'), 'Stretch{Enter}');
     await user.click(screen.getByRole('button', { name: "Let's start" }));
 
-    await screen.findByText("Hi Priya, let's make today count.");
+    await screen.findByRole('heading', { name: 'Hi Priya 👋' });
     expect((await getHabits()).map((h) => [h.emoji, h.name])).toEqual([
       ['💧', 'Drink 2L water'],
       [null, 'Stretch'],
@@ -82,7 +82,7 @@ describe('Habits tab', () => {
     expect((await getHabits())[0]).toMatchObject({
       name: 'Walk the dog',
       emoji: '🚶',
-      color: 'sky',
+      color: 'lemon',
     });
   });
 

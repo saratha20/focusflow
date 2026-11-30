@@ -1,3 +1,5 @@
+import { formatShortDate } from '../../logic/dates';
+import { useAppData } from '../../state/useAppData';
 import type { TabId } from '../../types';
 import styles from './NavTabs.module.css';
 
@@ -12,8 +14,14 @@ interface Props {
   onTabChange: (tab: TabId) => void;
 }
 
-/** Today / Habits / Productivity switcher. A pill in the header on laptops, a bottom bar on phones. */
+/**
+ * Today / Habits / Productivity switcher. A pill in the header on laptops, a bottom bar on phones.
+ * The Today tab also shows the date on the same line: "Today · 30 Nov" (the app's date, so a
+ * ?today= test link shows the pretend date). Very narrow phones show just "Today".
+ */
 export function NavTabs({ activeTab, onTabChange }: Props) {
+  const { today } = useAppData();
+  const shortDate = formatShortDate(today);
   return (
     <nav aria-label="Main" className={styles.nav}>
       {TABS.map((tab) => (
@@ -23,8 +31,15 @@ export function NavTabs({ activeTab, onTabChange }: Props) {
           className={tab.id === activeTab ? `${styles.tab} ${styles.active}` : styles.tab}
           aria-current={tab.id === activeTab ? 'page' : undefined}
           onClick={() => onTabChange(tab.id)}
+          aria-label={tab.id === 'today' ? `Today, ${shortDate}` : undefined}
         >
           {tab.label}
+          {tab.id === 'today' && (
+            <span className={styles.date} aria-hidden="true">
+              <span className={styles.dot}> · </span>
+              {shortDate}
+            </span>
+          )}
         </button>
       ))}
     </nav>

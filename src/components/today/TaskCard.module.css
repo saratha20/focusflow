@@ -2,7 +2,7 @@
   position: relative;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
-  padding: 12px;
+  padding: 18px;
   box-shadow: var(--shadow-task);
   cursor: grab;
   touch-action: manipulation;
@@ -14,10 +14,6 @@
 .card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-hover);
-}
-
-.large {
-  padding: 18px;
 }
 
 .overdue {
@@ -34,8 +30,8 @@
 .top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 2px;
+  margin: -6px -6px 8px 0;
 }
 
 .label {
@@ -46,54 +42,15 @@
 
 .priority {
   margin-left: auto;
-  margin-right: 6px;
+  margin-right: 2px;
   line-height: 1;
-}
-
-.handle {
-  width: 32px;
-  height: 28px;
-  margin: -8px -6px -8px 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  opacity: 0.45;
-  cursor: grab;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.card:hover .handle,
-.handle:focus-visible {
-  opacity: 1;
 }
 
 .title {
   margin: 0;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
-}
-
-.large .title {
-  font-size: 17px;
-}
-
-.titleButton {
-  padding: 0;
-  border: none;
-  background: none;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.titleButton:hover {
-  text-decoration: underline;
 }
 
 .subToday {
@@ -145,64 +102,22 @@
   color: var(--text-body);
 }
 
-.rolled,
-.overdueBadge {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-}
-
-.rolled {
-  color: var(--rolled-text);
-  background: var(--rolled-bg);
-}
-
-/* Red OUTLINE pill with a clock, so it can't be confused with the solid red HIGH badge. */
-.overdueBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--overdue-badge-text);
-  background: var(--overdue-badge-bg);
-  border: 1.5px solid var(--overdue-badge-border);
-  padding: 1px 7px;
-}
-
-.start {
+.tag {
   margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 8px;
-  background: var(--card-button);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
 }
 
-.start:hover {
-  background: var(--card-button-hover);
-}
-
-/* The card being timed gets a soft green ring, plus the "Running" tag (text, not colour alone). */
+/* The card being timed gets a soft green ring; the picked (or paused) card a dark ring.
+   Both also show a text tag ("Running" / "Paused" / "Selected"), not colour alone. */
 .running {
   box-shadow:
-    0 0 0 2px var(--running-dot),
+    0 0 0 3px var(--running-dot),
     var(--shadow-task);
 }
 
-.runningTag {
-  margin-left: auto;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--running-text);
-  background: var(--running-bg);
-  padding: 4px 10px;
-  border-radius: 8px;
+.selected {
+  box-shadow:
+    0 0 0 3px var(--selected-ring),
+    var(--shadow-task);
 }
 
 @media (prefers-reduced-motion: reduce) {

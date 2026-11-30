@@ -25,7 +25,7 @@ import type {
 
 import { addDays, fromLocalDate, isPretendDateActive } from './logic/dates';
 import { BACKUP_FORMAT_VERSION } from './logic/backup';
-import { withHabitColors } from './logic/habits';
+import { hasOldSkyColor, withHabitColors } from './logic/habits';
 
 type KeyName =
   | 'schemaVersion'
@@ -99,6 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 0.7,
   soundTheme: 'arcade',
   focusMode: 'official',
+  boardView: 'cards', // older saved settings without it get this default when read
   timelineStartHour: 6,
   timelineEndHour: 24,
 };
@@ -142,6 +143,8 @@ function writeKey(key: string, value: unknown): void {
  * upgrades older saved data to the new shape ("migrations").
  */
 export async function initStorage(): Promise<void> {
+  // Runs every time (no new data version, so the backup format is unchanged).
+  renameSkyHabits();
   const saved = readKey<number | null>(key('schemaVersion'), null);
   if (saved === SCHEMA_VERSION) return;
   // Run each upgrade step the saved data hasn't had yet, oldest first.
@@ -158,6 +161,16 @@ function migrateToV2(): void {
     key('tasks'),
     tasks.map((t: Partial<Task>) => ({ ...t, priority: t.priority ?? 'medium' })),
   );
+}
+
+/**
+ * The habit colour "Sky blue" was replaced by "Lemon" (DESIGN.md decision 71). Saved habits,
+ * also ones just imported from an old backup, are rewritten from 'sky' to 'lemon'.
+ */
+function renameSkyHabits(): void {
+  const habits = readKey<unknown>(key('habits'), []);
+  if (!Array.isArray(habits) || !habits.some((h) => h && hasOldSkyColor(h))) return;
+  writeKey(key('habits'), withHabitColors(habits as Partial<Habit>[]));
 }
 
 /** Version 3 added habit colours: every existing habit gets its own pastel colour. */

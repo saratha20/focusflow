@@ -83,7 +83,7 @@ export interface Habit {
   id: Id;
   name: string;
   emoji: string | null;          // e.g. "💧"
-  color: HabitColor;             // 'sky' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3)
+  color: HabitColor;             // 'lemon' | 'lilac' | 'mint' | 'peach' | 'pink' (data version 3; old 'sky' → 'lemon', decision 71)
   createdAt: Timestamp;          // stats only count days from this date
   order: number;
 }
@@ -120,11 +120,21 @@ export interface ActiveTimer {
 
 export type SoundTheme = 'arcade' | 'soft-chimes' | 'classic';
 
+/** How the Today board draws tasks: coloured cards in a grid, or slim one-line rows. */
+export type BoardView = 'cards' | 'list';
+
+/** The task (or sub-task) picked for the timer bar's Start button. Only kept in memory. */
+export interface TimerSelection {
+  taskId: Id;
+  subTaskId: Id | null;           // null = the whole task
+}
+
 export interface Settings {
   soundOn: boolean;
   volume: number;                 // 0 to 1
   soundTheme: SoundTheme;
   focusMode: Category;            // which column is large on the Today screen
+  boardView: BoardView;           // "Cards | List" toggle (default 'cards'; in backups via settings)
   timelineStartHour: number;      // default 6  (6 AM)
   timelineEndHour: number;        // default 24 (midnight)
 }
@@ -206,6 +216,9 @@ focusflow/
 │  │  ├─ priority.ts          High/Medium/Low, sort order, "urgent"/"asap" → High
 │  │  ├─ timer.ts             start / pause / resume / stop / elapsed maths
 │  │  ├─ board.ts             which tasks show today, ordering (priority first), overdue flag
+│  │  ├─ selection.ts         which task is picked for Start, when a pick is cleared, "Switch to …?"
+│  │  ├─ dailyPlant.ts        plantForDate(): which of the 7 board drawings to show today
+│  │  ├─ hints.ts             showBoardHint(): the board hint only until the timer is used 3 times
 │  │  ├─ colors.ts            card palette + "not same as neighbour" picker
 │  │  ├─ habits.ts            streaks, completion %, week/month grids
 │  │  ├─ productivity.ts      day summary, timeline blocks, weekly totals
@@ -222,6 +235,7 @@ focusflow/
 │  │  ├─ AppDataContext.tsx   loads everything from storage once, provides it to the app
 │  │  ├─ useTasks.ts          add / update / complete / move tasks (calls storage)
 │  │  ├─ useTimer.ts          timer actions + 1-second tick
+│  │  ├─ useTaskSelection.ts  the picked task for the timer bar (cleared when it leaves today)
 │  │  ├─ BackupProvider.tsx   last backup time, export/restore, reminder, auto-backup
 │  │  ├─ useAutoBackup.ts     auto-backup to a file (debounced writes, pause/reconnect)
 │  │  ├─ loadAppData.ts       loads everything on start (rollover, clears 30-day-old bin items)
@@ -235,9 +249,12 @@ focusflow/
 │  │  ├─ layout/              Header, NavTabs, Logo
 │  │  ├─ onboarding/          WelcomeScreen
 │  │  ├─ pool/                TaskPoolButton, TaskPoolPanel, AddTaskWizard (+ step files)
-│  │  ├─ today/               TodayPage, DayHeading, ModeToggle, Board, BoardColumn, TaskCard
+│  │  ├─ today/               TodayPage, DayHeading, ModeToggle, BoardViewToggle, Board,
+│  │  │                       BoardColumn, SortableTaskCard, TaskCard, TaskRow (+ small shared
+│  │  │                       parts: SelectTaskButton, EditTaskButton, DragHandle, TaskTag,
+│  │  │                       OverdueBadge)
 │  │  ├─ task-detail/         TaskDetailModal, SubTaskChecklist, ColorPicker
-│  │  ├─ timer/               TimerBar, StopTimerDialog
+│  │  ├─ timer/               TimerBar, TimerButtons, SubTaskPicker, StopTimerDialog
 │  │  ├─ celebrations/        CelebrationPopup, AllDoneScreen
 │  │  ├─ habits/              HabitsPage, TodayHabitList, HabitItem, HabitForm,
 │  │  │                       HabitOverview, WeekGrid, MonthGrid, HabitCalendar, HabitStats
@@ -264,10 +281,10 @@ focusflow/
 ### Layout and app shell
 | Component | What it does |
 |---|---|
-| `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (when a timer exists) and any open popups. Runs rollover on start. |
-| `Header` | Logo, `NavTabs`, `TaskPoolButton`, "Add to pool" button, settings (⚙) button. Visible on every tab. |
-| `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). |
-| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs, a `WelcomeIllustration` in the card and `SideDoodles` on both sides. |
+| `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (always on Today; on other tabs only when a timer exists) and any open popups. Runs rollover on start. |
+| `Header` | Logo, `NavTabs`, `HeaderQuote` (today's quote in a handwritten font, centred in the free space; hidden below 1200px), `TaskPoolButton`, "+ Add task" button (tooltip "Add task (shortcut: N)"), settings (⚙) button. Visible on every tab. |
+| `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). The Today tab reads "Today · 30 Nov" (just "Today" under 480px). Active tab: deep purple fill, white text; inactive: darker semi-bold text (decision 74). |
+| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs and `SideDoodles` on both sides. **≥ 900px: a wide two-column card** (left: logo, title, text, name, Start, restore, note; right: `WelcomeIllustration` + compact `StartingHabits`) that fits without scrolling. Narrower: one column with a sticky Start button (decision 75). |
 
 ### Task pool and adding tasks
 | Component | What it does |
@@ -275,29 +292,34 @@ focusflow/
 | `TaskPoolButton` | "Task Pool" button with count badge; opens the pool panel. |
 | `TaskPoolPanel` | Side panel listing pool tasks (unscheduled first, then by planned date); schedule a task, open its details. |
 | `RecentlyDeleted` + `DeletedTaskRow` | "Recently deleted (N)" at the bottom of the pool (closed at first): Empty bin, and per task Restore / Delete forever (both "forever" actions ask first). |
-| `AddTaskWizard` | Step-by-step popup: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "Add to pool", the floating "+" button, or the `N` key. |
+| `AddTaskWizard` | Step-by-step popup titled **"Add task"**: name → planned date → deadline → category (only if classifier is unsure) → sub-tasks? Opened by "+ Add task", the floating "+" button (aria-label "Add task"), the Task Pool's "+ Add task", or the `N` key. |
 | `SubTaskStep` | Inside the wizard: add sub-tasks one by one with "Add another" / "Done". |
 
 ### Today screen
 | Component | What it does |
 |---|---|
-| `TodayPage` | Puts together the heading, toggle, timer bar and board. |
-| `DayHeading` | Date line ("SUNDAY, 29 NOVEMBER") and today's motivational quote. |
-| `ModeToggle` | "Official mode / Personal mode" segmented button (Official first); saves choice in settings. |
-| `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
-| `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid. **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
-| `TaskCard` | Coloured card: label bar, title, sub-task progress, "Due …", rolled-over / overdue badges, Start button or "Running" tag. Click opens details. |
-| `TaskDetailModal` | Edit name, dates, category, colour, notes; sub-task checklist; delete task; start timer on a sub-task. |
+| `TodayPage` | **One sticky row** (about 64px, frosted white): `Greeting` on the left; on the right, as one group that wraps together: the compact timer box, `ModeToggle`, `BoardViewToggle`. Then the backup reminder (when due), the board and the hint line (only until the timer has been used 3 times). Phones: greeting, timer box, switches stacked. |
+| `BoardViewToggle` | "Cards \| List" switch, last in the Today row (icons only on phones); saves `settings.boardView`. |
+| `Greeting` | "Hi Bannishika Banerjee 👋" ("Hi" regular, the name in purple handwriting, decision 76): each word of the name capitalised (display only, `displayName` in `src/logic/names.ts`), at most 2 lines then "…", full text on hover. No date (it's in the Today tab) and no quote (it's on the All-done screen). |
+| `ModeToggle` | "Official \| Personal" segmented button (Official first) with a count badge on each ("Official 3"), in the Today row; saves choice in settings. While a card is dragged, the other button is a drop target ("Drop to move"). |
+| `Board` | Shows only the chosen list at full width, inside the `@dnd-kit` drag area (`useBoardDrag`), which also wraps the sticky row so the switch can take drops. Dropping a card on the other switch button changes its category (`finishDrop` in `logic/board.ts`). |
+| `BoardColumn` | The one list: full width, coloured top border, title, task count, cards in a grid (or rows in a `<ul>` in List view), and the small daily drawing `BoardPlant` (7 pictures, one per day) in a reserved strip at the bottom-right. No side strip and no "IN FOCUS" pill any more. |
+| `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
+| `TaskCard` | Coloured card: label bar, priority, ✏️, ⠿, title, sub-task progress, "Due …", rolled-over / overdue badges, and a "Selected" / "Running" / "Paused" tag. **Click selects it** for the timer; ✏️ opens details. |
+| `TaskRow` | List view: one slim full-width row (task colour as a left stripe): priority · title · due/overdue · "2/4" · rolled over · tag · ✏️ · ⠿. No category label. |
+| `SelectTaskButton` | The task name as a real `<button aria-pressed>` ("Select …") whose invisible layer covers the whole card / row, so a click anywhere selects it and Tab + Enter/Space works. ✏️ and ⠿ sit above that layer. |
+| `TaskDetailModal` | Opened by ✏️. Edit name, dates, category, colour, notes; sub-task checklist (shows "Running" on the timed sub-task, no ▶ buttons); delete task. |
 | `SubTaskChecklist` | Tick, add, edit, reorder, delete sub-tasks. Asks "mark the task complete?" when the last one is ticked. |
 | `ColorPicker` | Swatches from the card palette. |
 
 ### Timer and celebrations
 | Component | What it does |
 |---|---|
-| `TimerBar` | Dark bar: "WORKING ON · OFFICIAL", "Task › Sub-task", big HH:MM:SS, Pause/Resume and Stop. Shown on every tab. |
+| `TimerBar` | **Compact** dark box, 260–340px wide (full width on phones), not a full-width bar. Line 1: status dot · "Task › Sub-task" (cut with "…", full name on hover) · Official/Personal pill. Line 2: HH:MM:SS (18px mono) + "WORKING ON" / "PAUSED" / "SELECTED" (+ the "What to time" menu before Start). Right: `TimerButtons` — small Start (icon + word), or icon-only Pause/Resume and Stop (tooltip + aria-label, 44px). Idle: "Pick a task", 00:00:00, disabled Start. On Today it sits in the sticky row; on other tabs it shows only while a timer exists, sticky at the top right. |
+| `SubTaskPicker` | Small "What to time" drop-down on line 2 of the timer box before Start: "Whole task" + the picked task's unfinished sub-tasks (its own line on phones). |
 | `StopTimerDialog` | "Did you complete this task?" → Yes / Not yet. |
 | `CelebrationPopup` | Confetti + "🎉 You completed '…' in 42 min!" + sound + mute icon. Re-used for sub-task / habit celebrations at smaller sizes. |
-| `AllDoneScreen` | Full-screen "All done for today!" with fanfare. |
+| `AllDoneScreen` | Full-screen "All done for today!" with fanfare, day stats and **today's motivational quote** (moved here from the Today screen). |
 
 ### Habits tab
 | Component | What it does |
@@ -461,8 +483,12 @@ function. Screens never wait for storage to redraw.
   Each takes `now` as a parameter. Pause/stop returns the finished `Session` to save.
   Elapsed time = sum of this run's saved sessions + (now − segmentStart if running).
   Because only timestamps are stored, a page refresh simply recalculates — nothing is lost.
-- **Board (`board.ts`)** — which tasks show on a given day, sorted by `order`, with flags
-  `isOverdue`, `isRolledOver`, `subTasksDone/Total`.
+- **Board (`board.ts`)** — which tasks show on a given day (`isOnDay`), sorted by `order`, with
+  flags `isOverdue`, `isRolledOver`, `subTasksDone/Total`.
+- **Selection (`selection.ts`)** — `checkSelection(selection, tasks, today)` clears a pick whose
+  task was completed, deleted or moved off today (and falls back to the whole task when the
+  picked sub-task is ticked); `clickTaskAction(activeTimer, taskId)` → select / nothing /
+  ask "Switch to …?"; `pickableSubTasks(task)` for the timer bar.
 - **Colours (`colors.ts`)** — `pickColor(neighbourColors)` returns a palette colour not equal to
   the card above/below.
 - **Habits (`habits.ts`)** — `currentStreak`, `bestStreak`, `completionRate(from, to)`,
@@ -489,7 +515,7 @@ function. Screens never wait for storage to redraw.
 | `--border` | `#E2E8F0` | Header line |
 | `--text` | `#0F172A` | Main text, timer bar background |
 | `--text-muted` | `#475569` | Date line, hints |
-| `--official` / `--official-soft` | `#1E3A8A` / `#DBEAFE` | Official column, primary buttons |
+| `--official` / `--official-hover` / `--official-soft` | `#4C1D95` / `#3B0764` / `#EDE9FE` | Deep purple: Official column, primary buttons, logo, focus outline. Light lavender: Official pill, chosen wizard options, popups (decision 70) |
 | `--personal` / `--personal-soft` | `#0F766E` / `#CCFBF1` | Personal column |
 | `--running` | `#34D399` (dot), `#A7F3D0`/`#065F46` (tag) | Running indicator |
 | `--stop` | `#F43F5E` | Stop button |
@@ -501,7 +527,7 @@ function. Screens never wait for storage to redraw.
 | `--priority-low-text` / `-border` | `#475569` (6.2–7.6:1 on white and card colours) / `#94A3B8` | Outline "▼ Low" badge |
 
 Badge contrast (priority and Overdue) is checked automatically by `src/styles/contrast.test.ts`.
-| Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
+| Fonts | Inter 400–700; JetBrains Mono 500–600; Caveat 500–600 (Google Fonts) | UI text; timer digits; the handwritten daily quote in the header |
 | Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
 | Motion | column `flex-grow .35s ease`, card hover `.25s ease` | |
@@ -517,23 +543,26 @@ Each colour has a soft shade (large areas) and a stronger accent (illustrations,
 
 | Token (soft / strong) | Soft | Strong accent | Name |
 |---|---|---|---|
-| `--pastel-sky` / `--pastel-sky-strong` | `#BAE6FD` | `#7DD3FC` | Sky blue |
 | `--pastel-lilac` / `--pastel-lilac-strong` | `#DDD6FE` | `#C4B5FD` | Lilac |
 | `--pastel-mint` / `--pastel-mint-strong` | `#A7F3D0` | `#6EE7B7` | Mint |
 | `--pastel-peach` / `--pastel-peach-strong` | `#FED7AA` | `#FDBA74` | Peach |
 | `--pastel-pink` / `--pastel-pink-strong` | `#FBCFE8` | `#F9A8D4` | Soft pink |
-| `--pastel-lemon` | `#FEF9C3` | — | Lemon (small highlights only) |
+| `--pastel-lemon` / `--pastel-lemon-strong` | `#FEF9C3` | `#FDE047` | Lemon (small highlights, pictures, and the Lemon habit colour) |
 
 Where they go:
-- **Welcome screen:** background gradient sky → lilac → peach, with large blurred blobs in mint
-  and pink behind the content. Illustrations are coloured with the **strong** accents so they pop.
+- **Welcome screen:** background gradient lilac → lemon → peach, with large blurred blobs in
+  mint and pink behind the content. The card is up to 560px wide (full width on phones) and starts
+  about 11% from the top instead of being centred. Illustrations are coloured with the **strong** accents so they pop.
   Blobs don't move when `prefers-reduced-motion` is on.
 - **Welcome side pictures** (`SideDoodles`, drawn as inline SVG, no image files or icon packs):
   left = work (laptop, coffee mug, calendar, sticky notes, pen, small chart), right = personal
   (plant, headphones, book, dumbbell, shopping bag, heart). Strong accents, loosely scattered,
   slightly tilted, 80% opacity, gentle float (off for reduced motion). Shown only when the
-  window is at least 960px wide, so they never overlap the card or name field.
-- **Official mode background:** sky + lilac (soft gradient behind the board).
+  window is at least 1080px wide (the card is wider now), so they never overlap the card or name
+  field. The old sky-blue parts are now lemon (work pictures) or lilac (the book).
+- **Official mode background:** the same "glows on a light base" style as Personal, in lilac +
+  lemon: lilac `#DDD6FE` glow top-left, lavender `#F3E8FF` glow top-right, lemon `#FEF3A0` glow
+  bottom-right, on a light base `#F5F0FF` → `#FFFBEA`. No sky blue.
 - **Personal mode background:** mint + peach, with a touch of pink. Built as soft "glows"
   (radial gradients) on a light base, because a straight mint → peach blend turns khaki in
   the middle.
@@ -547,9 +576,9 @@ Rules:
 - **Text stays dark everywhere**: `--text` `#0F172A` (9.7–16.6:1 on every pastel). The grey
   `--text-muted` `#475569` is fine on the soft shades (5.5–7.1:1) but **not** on lilac-strong
   or pink-strong (≈4.1:1), so strong accents are for shapes and illustrations, never behind text.
-- **Buttons and brand colour stay as they are**: `--official` `#1E3A8A` with white text (10.4:1)
-  sits nicely on the pastels. If a brighter brand blue is ever wanted, `#2563EB` (5.2:1 with
-  white) is the lightest allowed; `#3B82F6` fails (3.7:1).
+- **Brand colour is deep purple**: `--official` `#4C1D95` with white text (≈11:1; hover
+  `#3B0764` is darker still). Purple text on the lavender fill `#EDE9FE` and on every colour of
+  the Official background also passes AA.
 - **Unchanged:** priority badges (High / Medium / Low), the overdue red (`--overdue`, overdue
   badge) and the amber rolled-over badge keep their exact colours.
 - Pastel/text pairs are checked automatically in `src/styles/contrast.test.ts`.
@@ -557,12 +586,12 @@ Rules:
 **Responsive layout**
 - Board order: **Official first** (left / top), Personal second, in both modes.
 - Laptop: the focused list fills the width (`flex: 1`), cards in a grid
-  (`repeat(auto-fill, minmax(240px, 1fr))`). The other list is a 60px strip on its own side
-  (white, grey `--text-quiet` text, vertical "Personal · 2"). Switching animates `flex-grow` /
-  `flex-basis` over 0.35s, and the cards fade in.
-- < 768px: the focused list fills the screen (one card per row); the strip becomes a 48px bar
-  under it ("Personal · 2 ▸"). Header tabs become a bottom tab bar; "Add to pool" becomes a
-  floating "+" button.
+  (`repeat(auto-fill, minmax(240px, 1fr))`). **List view: two columns of rows when the window
+  is at least 1100px wide**, one column below that and on phones. Only the chosen list is shown
+  (no strip, decision 75); switching fades the cards in.
+- < 768px: the chosen list fills the screen (one card per row). Header tabs become a bottom tab bar; "+ Add task" becomes a
+  floating "+" button (aria-label "Add task"). List view rows are full width and wrap onto two
+  lines (title on the first).
 - Minimum tap target 44px. Max content width 1360px.
 
 ---
@@ -684,7 +713,7 @@ is now the rule we build.
 7. The celebration says "completed in &lt;time&gt;" — **this session only, or total** time across
    all days? *Decision: total time from all sessions for that task.*
 8. Clicking **Start on another task** while one is running? *Decision: ask "Stop current task and
-   start this one?"*
+   start this one?"* *(Replaced by decision 64: clicking another task asks "Switch to …?".)*
 9. What happens to a timer left **running past midnight**? *Decision: keep running; the session is
    split across the two days in reports.*
 
@@ -722,7 +751,7 @@ is now the rule we build.
 25. Changing a task's planned day **by hand** clears its "rolled over" count (it's a fresh plan).
 
 **Added for the visual refresh**
-26. Colour direction: bright, cheerful **pastels** (sky, lilac, mint, peach, pink, lemon) for
+26. Colour direction: bright, cheerful **pastels** (lilac, mint, peach, pink, lemon; sky blue removed by decision 70) for
     the welcome screen and the Official / Personal mode backgrounds; text stays dark; buttons,
     priority badges and overdue red unchanged. Full palette in section 7.
 26. One **Task details** popup (opened from the board or the Task Pool) edits everything; sub-task
@@ -734,7 +763,8 @@ is now the rule we build.
 28. **Focus layout (owner's change request, replaces the 65 / 35 split):** Official always first;
     the selected mode fills the board; the other list is a slim, quiet strip with only its name
     and count (no task names or badges). Click the strip to switch; drop a card on it to move the
-    card there. On phones the strip is a thin bar under the focused list.
+    card there. On phones the strip is a thin bar under the focused list. *(The strip was removed
+    in decision 75: the other list is reached with the Official | Personal switch.)*
 
 29. **Task priority (owner's feature request):** High / Medium / Low, default Medium; one-click
     choice on the wizard's sub-tasks step; "urgent", "urgently", "asap", "important", "critical"
@@ -752,7 +782,9 @@ is now the rule we build.
 31. **Stop saves first, then asks.** Pressing Stop saves the time straight away, then asks "Did you
     complete this task?". Closing the question (Esc / ✕) means "Not yet". Switching to another task
     ("Stop current task and start this one?") saves the time but doesn't ask about completion.
-32. A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
+    *(Switching changed in decision 64: it now asks "Did you complete…?" like Stop.)*
+32. *(Replaced by decisions 64–65: no Start / Resume / ▶ buttons on cards or sub-tasks any more.)*
+    A paused task's card shows **Resume** instead of Start; the card being timed shows a green ring
     and a "Running" tag. Sub-tasks get a ▶ button in Task details to time just that sub-task.
     Pressing ▶ closes Task details (so the timer bar can be seen) and starts the timer exactly like
     Start on a card (so "Switch tasks?" is asked if another timer is running). With unsaved changes
@@ -835,8 +867,8 @@ is now the rule we build.
     "You completed X%…" line and the "Completion %" on habit cards were removed.
 53. **Habit cards count all time:** "Done" = days ticked / days since the habit was added up to
     today (today only once ticked), e.g. "10 / 12 days". Same numbers in Week and Month views.
-54. **Habit colours:** each habit has its own pastel colour (sky, lilac, mint, peach, pink; lemon
-    stays for small highlights only). New habits get the least-used colour, so habits differ while
+54. **Habit colours:** each habit has its own pastel colour (lemon, lilac, mint, peach, pink;
+    "Sky blue" was replaced by "Lemon" in decision 71). New habits get the least-used colour, so habits differ while
     colours are left. Used on the Today card (left stripe, soft fill when done), the habit card
     (soft fill) and done squares / ticks (strong shade with a dark ✓). Changeable in Edit habit.
     Text stays dark on every colour (checked in `contrast.test.ts`). **Data version 3:**
@@ -857,7 +889,7 @@ is now the rule we build.
     can't be picked. "Time per task" counts sub-task sessions under their main task and uses the
     task's current name (or the saved name if the task was deleted for good).
 58. **Weekly focus chart:** the Monday–Sunday week of the chosen day, each bar stacked Official
-    (navy) + Personal (teal) with its hours written above it and a colour key below. Clicking a
+    (purple, decision 70) + Personal (teal) with its hours written above it and a colour key below. Clicking a
     bar opens that day; future days are greyed out. The scale rounds up to whole hours.
 
 **Owner's test of Sprint 6 (same PR)**
@@ -874,6 +906,164 @@ is now the rule we build.
     messages and celebrations alike, so the parts add up to the total.
 62. **Empty times read "0 min"** in both the Summary tiles and the weekly chart line
     ("0 min focused"). "Habits done" still shows "–" when there are no habits (it isn't a time).
+
+**Owner's "Board layout update" (before Sprint 7, 30 Nov 2026)**
+63. **"Add to pool" is now "Add task":** the header button "+ Add task" (shortcut `N` kept, tooltip
+    "Add task (shortcut: N)"), the wizard's title "Add task", the phone's floating "+"
+    (aria-label "Add task") and the Task Pool's "+ Add task" button. The **"Task Pool"** name
+    itself stays everywhere else.
+64. **One Start button.** No Start / Resume buttons on cards or rows, and no ▶ on sub-tasks in
+    Task details. The timer bar is **always shown on the Today tab** ("Pick a task" + a disabled
+    Start when nothing is picked; on other tabs it only shows while a timer exists, as before).
+    **Clicking a card / row selects it** (dark ring + "Selected" tag; the timed one keeps the
+    green ring + "Running", or the dark ring + "Paused") and its name appears on the bar; Start
+    starts the timer on it. Cards / rows are real buttons for the keyboard (Tab, Enter / Space).
+    While a timer is running **or paused**, clicking a **different** task asks "Switch to
+    &lt;task&gt;? The current timer will stop." (Cancel / Switch). **Switch = Stop** (time saved,
+    same "Did you complete…?" question), then the new task is selected (not started). Clicking
+    the task that is being timed does nothing. *(Replaces decisions 8, 31's switching part and 32.)*
+65. **Sub-tasks are picked on the timer bar:** after selecting a task, its unfinished sub-tasks
+    show as small choices ("Whole task", "Collect data", …). Picking one shows "Task ›
+    Sub-task"; sessions still save `subTaskId` and `subTaskTitle` exactly as before, so the
+    Productivity tab is unchanged. The choices are hidden while a timer exists (Stop, pick, Start
+    to time another sub-task). After Stop → "Not yet" the same task / sub-task stays selected.
+66. **Selection is cleared** when its task is completed, deleted or moved off today (a ticked
+    sub-task falls back to the whole task). It lives only in memory: after a refresh, a running /
+    paused timer shows its own task again; with no timer, nothing is picked.
+67. **✏️ opens Task details** (a small icon button on each card / row). Clicking the card itself
+    no longer opens details.
+68. **Cards | List view:** a small toggle at the top right of the board, saved as
+    `settings.boardView` (default `'cards'`; older saved settings simply get the default, so
+    **data version stays 3**) and therefore included in backups. List rows show, in order:
+    priority badge · title · due / overdue · sub-task count "2/4" (only with sub-tasks) ·
+    rolled-over info, plus the Selected / Running tag, ✏️ and ⠿. No "Official" / "Personal" in
+    the row. Drag-and-drop works the same (reorder; drop on the strip to change category).
+    Overdue rows keep the red border + "⏰ Overdue" badge. Rows are full width on phones. Many
+    tasks → the page scrolls normally and the timer bar stays in view (sticky).
+
+**Owner's review of the Board layout update (same PR, 30 Nov 2026)**
+69. **More room for tasks on Today** (tasks used to start ~550px down; now the board starts about
+    300px down on a normal laptop, a little more when the backup reminder or test-mode banner
+    shows):
+    - **Slim timer bar:** one line, about 56px: status dot · status word · task name (› sub-task)
+      · Official/Personal pill · time · Pause · Stop. Clock digits kept but smaller (22px) and
+      shown only while a timer exists. Still sticky. Idle: "Pick a task" + Start, same size.
+      The sub-task choices (decision 65) become a small "What to time" drop-down on the bar.
+    - **Smaller greeting** (21px) with the quote on one small line right under it.
+    - **Date** ("MONDAY, 30 NOVEMBER") is bolder (800) and dark (`--text`).
+    - **One toolbar row:** Official mode | Personal mode on the left, Cards | List on the right
+      (placed right above the board, under the timer bar). On phones both still fit on one line
+      ("Official" / "Personal", icon-only Cards | List; the full words stay for screen readers).
+    - **List view in two columns** when the window is ≥ 1100px wide (rows fill left → right,
+      then down), one column below that and on phones. Drag-and-drop uses the grid strategy for
+      both views, so dragging works across the two columns.
+    - **Hint line** ("Click a task to pick it…") is smaller (12px) and shown **only until the
+      timer has been used 3 times** (`showBoardHint` in `src/logic/hints.ts`: each saved work
+      session counts as one use, a running / paused timer as one more). Nothing new is saved.
+      It will move into a help page later.
+70. **New Official colours, no sky blue:** `--official` deep purple `#4C1D95` (hover
+    `#3B0764`) replaces navy `#1E3A8A` everywhere it was used (Official buttons, column top
+    border, "Official" heading, logo, tabs, focus outline, weekly chart). `--official-soft`
+    light lavender `#EDE9FE` replaces light blue `#DBEAFE` (Official pill, chosen wizard
+    options, "Did you complete…?" popup, etc.). Official background and welcome background
+    as in section 7. The toast's "Undo" link is lemon, the backup popup's shield circle is
+    lilac → lemon.
+71. **The colour change covers the whole app** (owner's clarification: "don't change
+    Productivity / Habits" means don't change how they *work*):
+    - **Productivity:** Official timeline blocks, the Official summary tile / bar and the
+      Official weekly-chart bars use `--official` / `--official-soft`, so they are deep purple
+      and light lavender now.
+    - **Habits:** everything that used `--official` (chosen emoji, today's outline, headings,
+      arrows) is deep purple.
+    - **Habit colour "Sky blue" is gone**, replaced by **"Lemon"** (`--pastel-lemon` soft,
+      `--pastel-lemon-strong` `#FDE047` for done squares). Still 5 colours: lemon, lilac, mint,
+      peach, pink. Habits saved as `'sky'` become `'lemon'` automatically: every read of the
+      habits converts them, and app start / backup import rewrites the saved data
+      (`renameSkyHabits` in `storage.ts`). The data version stays 3, so the backup format is
+      unchanged and old backups still import.
+    - `--pastel-sky` / `--pastel-sky-strong` were removed from `tokens.css`.
+    - **Rule (owner, 30 Nov 2026): blue is fine on cards, never on full-screen areas.** The
+      task card palette keeps its "Sky" `#E0F2FE` and "Blue" `#DBEAFE` colours
+      (`src/logic/colors.ts`), and blue is acceptable on habit cards too. Page backgrounds, the
+      welcome screen and other full-screen areas must never use blue or sky.
+72. **Welcome screen:** card max-width 560px (was 440px), full width on phones, and it starts
+    about 11% from the top (24px on phones) instead of being centred vertically.
+    Unchanged by this review: session data, Productivity, Habits and the backup format
+    (data version stays 3).
+73. **Date in the Today tab** (replaces the date part of decision 69): the long date line is
+    removed from the greeting area. The header's Today tab reads **"Today · 30 Nov"** on one line
+    (the date a little smaller, 13px, and lighter, weight 500, in the tab's own text colour so it
+    is readable on the active and inactive tab). Same height as the other tabs. It uses the app's
+    date, so a `?today=` test link shows the pretend date. Screen readers hear "Today, 30 Nov".
+    Screens narrower than 480px (the phone bottom bar) show just "Today". The greeting is only
+    **"Hi <name> 👋"**, at most 2 lines; the one-line quote stays under it. The Habits tab keeps
+    its own date line.
+74. **Final Today layout: ONE row** (owner, 30 Nov 2026; replaces the layout parts of decisions
+    69 and 73 — the separate timer row and toggle row are gone):
+    - A sticky row under the header, about 64px: **"Hi <Full Name> 👋"** on the left, flexible
+      space, then on the right (10px gaps) **[compact timer box] [Official | Personal]
+      [Cards | List]**. Frosted white background (`--toolbar-bg`) so cards scrolling underneath
+      don't show through.
+    - **Greeting:** each word of the name capitalised for display ("bannishika banerjee" →
+      "Bannishika Banerjee"; the saved name is unchanged). At most 2 lines (wraps at spaces), then
+      "…" (line-clamp 2); full text on hover. **No quote on Today**: the daily quote now shows on
+      the "All done for today!" screen.
+    - **Compact timer box** (260–340px): line 1 = dot · name (› sub-task) · Official/Personal
+      pill; line 2 = time (18px mono) + status word. Pause / Stop are icon-only 44px buttons with
+      a tooltip and aria-label; Start is a small icon + "Start" button. Idle: "Pick a task",
+      00:00:00, disabled Start. Both lines have a fixed height, so the box stays the same size.
+    - **Toggle labels** are just "Official" and "Personal".
+    - **Header tabs:** active = deep purple fill + white text ("Today" and "· 2 Dec" both
+      white); inactive = `--text-body`, semi-bold. "Today · 2 Dec" kept.
+    - **Responsive:** the right group never splits; when the row is too narrow it moves to a second
+      line as one unit, right-aligned (e.g. at 900px). Phones (< 768px): greeting, timer box
+      (full width), switches stacked; no sideways scrolling (long names are cut with "…").
+    - **Result** measured at 1366×768: the board starts **171px** from the top of the page with
+      the real date (header 76px + row 66px + gaps), 206px with the test-mode banner, and about
+      60px lower when the backup reminder shows. That is a little higher up than the 230–260px
+      goal, so there is more room for tasks.
+75. **Round 3 (owner, 30 Nov 2026):**
+    - **Daily quote in the header**, centred in the free space between the tabs and Task Pool,
+      in the free Google font **Caveat** (18px, soft purple-grey `--quote-text` `#5B4B7A`,
+      7.9:1 on white). One line; long quotes end in "…"; full quote on hover. Hidden below
+      1200px wide and on phones. It is not in the Today content any more; it is still on the
+      "All done for today!" screen.
+    - **No more side strip.** The board shows only the chosen list, full width. To move a task
+      to the other category, drag it onto the **other button of the Official | Personal switch**:
+      while dragging, that button gets a dashed outline, a soft fill and a "Drop to move" bubble
+      (solid outline + slight zoom when the card is right over it); dropping moves the task to
+      the end of that category. The keyboard-friendly way is the existing **Category: Personal |
+      Official** switch in Task details (✏️). The "IN FOCUS" pill was removed (only one list is
+      shown, so it said nothing).
+    - **Count badges** on the switch: "Official 3" / "Personal 2" (screen readers hear
+      "Official (3 tasks)").
+    - **Plant drawing** (`BoardPlant`): an original potted plant with lilac / lemon / pink
+      flowers and mint leaves, in the welcome doodles' style, bottom-right of the board, behind
+      the cards, not clickable, hidden from screen readers. A very gentle sway (±2°, 7s) that
+      stops with `prefers-reduced-motion`.
+    - **Welcome screen without scrolling on a laptop:** from 900px wide the card is up to 880px
+      wide with two columns (left: logo, title, text, name, Start, restore, note; right: picture
+      and a compact habit grid of 150px+ columns, 13px chips). Page top padding 5vh, card padding
+      24px, gaps 10px, title 22px. Measured: the card is 428px tall, so 1366×768 and 1280×720
+      don't scroll. Below 900px: one column (intro, habits, then Start), and the Start button
+      sticks to the bottom of the screen while scrolling. The page uses `overflow: clip` so that
+      works. The disabled Start button is solid lavender (not see-through). The side doodles
+      show from 1200px wide.
+76. **Round 4 polish (owner, 30 Nov 2026):**
+    - **Header quote: the full quote on up to 2 lines** (line-clamp 2, then "…"; full quote on
+      hover). Same Caveat 18px; line-height 1.1, so 2 lines are about 40px and the header keeps
+      its height (77px measured).
+    - **Daily board drawing:** 7 original pastel doodles in the welcome style — tulip,
+      succulent, sunflower, fern, small cactus, daisy, lavender — 64px, picked by the app's date
+      (`plantForDate` in `src/logic/dailyPlant.ts`: day number since 1970, mod 7, like the
+      quote). Same day = same picture, the next day = the next one, so any 7 days in a row show
+      all 7; `?today=` shows that day's picture. The list keeps a 76px empty strip at its bottom
+      for it, so it never overlaps the empty message, cards or rows (and it is still behind them,
+      not clickable, hidden from screen readers). Gentle ±2° sway, off with reduced motion.
+    - **Greeting like a card:** "Hi" in the normal font (regular weight), the name in Caveat
+      31px (28px on phones), semi-bold, deep purple `--official` (11:1 on the white row, tested).
+      Still at most 2 lines, then "…", full greeting on hover. Line-height 0.95 so even a
+      2-line name keeps the row at 66px (measured).
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear

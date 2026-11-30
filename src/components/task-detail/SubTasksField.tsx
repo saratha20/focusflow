@@ -10,12 +10,10 @@ interface Props {
   parentDeadline: LocalDate | null;
   onChange: (subTasks: EditableSubTask[]) => void;
   onTick: (subTaskId: Id, done: boolean) => void;
-  /** ▶ clicked on a saved sub-task. */
-  onStart: (subTaskId: Id) => void;
 }
 
 export function SubTasksField(props: Props) {
-  const { taskId, subTasks, parentDeadline, onChange, onTick, onStart } = props;
+  const { taskId, subTasks, parentDeadline, onChange, onTick } = props;
   const { activeTimer } = useAppData();
   const doneCount = subTasks.filter((s) => s.done).length;
   const running = activeTimer?.taskId === taskId && activeTimer.status === 'running';
@@ -35,7 +33,6 @@ export function SubTasksField(props: Props) {
         parentDeadline={parentDeadline}
         onChange={onChange}
         onTick={onTick}
-        onStart={onStart}
         runningSubTaskId={running ? activeTimer.subTaskId : null}
       />
     </div>
