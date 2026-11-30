@@ -281,9 +281,9 @@ focusflow/
 | Component | What it does |
 |---|---|
 | `App` | Shows `WelcomeScreen` if no user yet; otherwise `Header`, the active tab, the `TimerBar` (always on Today; on other tabs only when a timer exists) and any open popups. Runs rollover on start. |
-| `Header` | Logo, `NavTabs`, `TaskPoolButton`, "+ Add task" button (tooltip "Add task (shortcut: N)"), settings (⚙) button. Visible on every tab. |
+| `Header` | Logo, `NavTabs`, `HeaderQuote` (today's quote in a handwritten font, centred in the free space; hidden below 1200px), `TaskPoolButton`, "+ Add task" button (tooltip "Add task (shortcut: N)"), settings (⚙) button. Visible on every tab. |
 | `NavTabs` | Today / Habits / Productivity switcher (pill style from mockup). The Today tab reads "Today · 30 Nov" (just "Today" under 480px). Active tab: deep purple fill, white text; inactive: darker semi-bold text (decision 74). |
-| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs, a `WelcomeIllustration` in the card and `SideDoodles` on both sides. |
+| `WelcomeScreen` | First visit: asks the user's name and lets them add starting habits. Pastel gradient, blurred blobs and `SideDoodles` on both sides. **≥ 900px: a wide two-column card** (left: logo, title, text, name, Start, restore, note; right: `WelcomeIllustration` + compact `StartingHabits`) that fits without scrolling. Narrower: one column with a sticky Start button (decision 75). |
 
 ### Task pool and adding tasks
 | Component | What it does |
@@ -300,9 +300,9 @@ focusflow/
 | `TodayPage` | **One sticky row** (about 64px, frosted white): `Greeting` on the left; on the right, as one group that wraps together: the compact timer box, `ModeToggle`, `BoardViewToggle`. Then the backup reminder (when due), the board and the hint line (only until the timer has been used 3 times). Phones: greeting, timer box, switches stacked. |
 | `BoardViewToggle` | "Cards \| List" switch, last in the Today row (icons only on phones); saves `settings.boardView`. |
 | `Greeting` | "Hi Bannishika Banerjee 👋": each word of the name capitalised (display only, `displayName` in `src/logic/names.ts`), at most 2 lines then "…", full text on hover. No date (it's in the Today tab) and no quote (it's on the All-done screen). |
-| `ModeToggle` | "Official \| Personal" segmented button (Official first), in the Today row; saves choice in settings. |
-| `Board` | Holds the two lists (Official first) and the `@dnd-kit` drag-and-drop context; dropping a card on the other list's strip changes its category. |
-| `BoardColumn` | One list. **In focus:** fills the board width, coloured top border, title, task count, "IN FOCUS" pill, cards in a grid (or rows in a `<ul>` in List view). **Not in focus:** a slim quiet strip (60px) showing only "Personal · 2" vertically; click it to switch mode, drop a card on it to move the card there. Animates between the two. |
+| `ModeToggle` | "Official \| Personal" segmented button (Official first) with a count badge on each ("Official 3"), in the Today row; saves choice in settings. While a card is dragged, the other button is a drop target ("Drop to move"). |
+| `Board` | Shows only the chosen list at full width, inside the `@dnd-kit` drag area (`useBoardDrag`), which also wraps the sticky row so the switch can take drops. Dropping a card on the other switch button changes its category (`finishDrop` in `logic/board.ts`). |
+| `BoardColumn` | The one list: full width, coloured top border, title, task count, cards in a grid (or rows in a `<ul>` in List view), and the decorative `BoardPlant` in the bottom-right corner behind the cards. No side strip and no "IN FOCUS" pill any more. |
 | `SortableTaskCard` | Connects a card / row to drag-and-drop and to the timer selection; draws `TaskCard` or `TaskRow` depending on the view. |
 | `TaskCard` | Coloured card: label bar, priority, ✏️, ⠿, title, sub-task progress, "Due …", rolled-over / overdue badges, and a "Selected" / "Running" / "Paused" tag. **Click selects it** for the timer; ✏️ opens details. |
 | `TaskRow` | List view: one slim full-width row (task colour as a left stripe): priority · title · due/overdue · "2/4" · rolled over · tag · ✏️ · ⠿. No category label. |
@@ -526,7 +526,7 @@ function. Screens never wait for storage to redraw.
 | `--priority-low-text` / `-border` | `#475569` (6.2–7.6:1 on white and card colours) / `#94A3B8` | Outline "▼ Low" badge |
 
 Badge contrast (priority and Overdue) is checked automatically by `src/styles/contrast.test.ts`.
-| Fonts | Inter 400–700; JetBrains Mono 500–600 | UI text; timer digits |
+| Fonts | Inter 400–700; JetBrains Mono 500–600; Caveat 500–600 (Google Fonts) | UI text; timer digits; the handwritten daily quote in the header |
 | Radii | 16px columns/timer, 12px cards, 10px buttons, 999px pills | |
 | Shadows | `0 1px 3px rgba(15,23,42,.06)`; hover `0 8px 18px rgba(15,23,42,.12)` + lift 2px | |
 | Motion | column `flex-grow .35s ease`, card hover `.25s ease` | |
@@ -586,11 +586,9 @@ Rules:
 - Board order: **Official first** (left / top), Personal second, in both modes.
 - Laptop: the focused list fills the width (`flex: 1`), cards in a grid
   (`repeat(auto-fill, minmax(240px, 1fr))`). **List view: two columns of rows when the window
-  is at least 1100px wide**, one column below that and on phones. The other list is a 60px strip on its own side
-  (white, grey `--text-quiet` text, vertical "Personal · 2"). Switching animates `flex-grow` /
-  `flex-basis` over 0.35s, and the cards fade in.
-- < 768px: the focused list fills the screen (one card per row); the strip becomes a 48px bar
-  under it ("Personal · 2 ▸"). Header tabs become a bottom tab bar; "+ Add task" becomes a
+  is at least 1100px wide**, one column below that and on phones. Only the chosen list is shown
+  (no strip, decision 75); switching fades the cards in.
+- < 768px: the chosen list fills the screen (one card per row). Header tabs become a bottom tab bar; "+ Add task" becomes a
   floating "+" button (aria-label "Add task"). List view rows are full width and wrap onto two
   lines (title on the first).
 - Minimum tap target 44px. Max content width 1360px.
@@ -764,7 +762,8 @@ is now the rule we build.
 28. **Focus layout (owner's change request, replaces the 65 / 35 split):** Official always first;
     the selected mode fills the board; the other list is a slim, quiet strip with only its name
     and count (no task names or badges). Click the strip to switch; drop a card on it to move the
-    card there. On phones the strip is a thin bar under the focused list.
+    card there. On phones the strip is a thin bar under the focused list. *(The strip was removed
+    in decision 75: the other list is reached with the Official | Personal switch.)*
 
 29. **Task priority (owner's feature request):** High / Medium / Low, default Medium; one-click
     choice on the wizard's sub-tasks step; "urgent", "urgently", "asap", "important", "critical"
@@ -1022,6 +1021,33 @@ is now the rule we build.
       the real date (header 76px + row 66px + gaps), 206px with the test-mode banner, and about
       60px lower when the backup reminder shows. That is a little higher up than the 230–260px
       goal, so there is more room for tasks.
+75. **Round 3 (owner, 30 Nov 2026):**
+    - **Daily quote in the header**, centred in the free space between the tabs and Task Pool,
+      in the free Google font **Caveat** (18px, soft purple-grey `--quote-text` `#5B4B7A`,
+      7.9:1 on white). One line; long quotes end in "…"; full quote on hover. Hidden below
+      1200px wide and on phones. It is not in the Today content any more; it is still on the
+      "All done for today!" screen.
+    - **No more side strip.** The board shows only the chosen list, full width. To move a task
+      to the other category, drag it onto the **other button of the Official | Personal switch**:
+      while dragging, that button gets a dashed outline, a soft fill and a "Drop to move" bubble
+      (solid outline + slight zoom when the card is right over it); dropping moves the task to
+      the end of that category. The keyboard-friendly way is the existing **Category: Personal |
+      Official** switch in Task details (✏️). The "IN FOCUS" pill was removed (only one list is
+      shown, so it said nothing).
+    - **Count badges** on the switch: "Official 3" / "Personal 2" (screen readers hear
+      "Official (3 tasks)").
+    - **Plant drawing** (`BoardPlant`): an original potted plant with lilac / lemon / pink
+      flowers and mint leaves, in the welcome doodles' style, bottom-right of the board, behind
+      the cards, not clickable, hidden from screen readers. A very gentle sway (±2°, 7s) that
+      stops with `prefers-reduced-motion`.
+    - **Welcome screen without scrolling on a laptop:** from 900px wide the card is up to 880px
+      wide with two columns (left: logo, title, text, name, Start, restore, note; right: picture
+      and a compact habit grid of 150px+ columns, 13px chips). Page top padding 5vh, card padding
+      24px, gaps 10px, title 22px. Measured: the card is 428px tall, so 1366×768 and 1280×720
+      don't scroll. Below 900px: one column (intro, habits, then Start), and the Start button
+      sticks to the bottom of the screen while scrolling. The page uses `overflow: clip` so that
+      works. The disabled Start button is solid lavender (not see-through). The side doodles
+      show from 1200px wide.
 
 **Data**
 21. **Import backup**: replace everything, or merge? *Decision: replace, after a clear
